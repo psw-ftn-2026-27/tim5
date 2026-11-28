@@ -1,0 +1,20 @@
+// Pages of the Games module use the module's own accent.
+:host {
+  --color-accent: var(--color-accent-games);
+  --color-accent-text: var(--color-accent-games-text);
+}
+
+// Wider than the global .card--narrow: an answer row holds a field, a checkbox and a button.
+.card--narrow {
+  max-width: 40rem;
+}
+
+.answer {
+  align-items: flex-end;
+  display: flex;
+  gap: var(--space-4);
+}
+
+.answer .field {
+  flex: 1;
+}

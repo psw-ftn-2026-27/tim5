@@ -20,15 +20,22 @@ backend/
   Host.Tests/                      ArchUnitNET architecture tests            [platform]
   Shared/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
-                                   DomainException, NotFoundException       [platform]
+                                   DomainException, NotFoundException;
+                                   Images/: UploadedImage (shared aggregate),
+                                   ImageFile (value object), UploadQuota
+                                   (domain service)                          [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
-                                   module, per-schema migrations history)    [platform]
+                                   module, per-schema migrations history);
+                                   ConfigureUploadedImages (EF mapping each
+                                   module using images calls from its own
+                                   DbContext, so the table is in its schema) [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
                                    reseed, test JWTs), WellKnownUsers        [platform]
   Modules/
     Identity/
       Identity/                    single project, platform-owned, see below [platform]
+      Identity.Contracts/          IIdentityApi: usernames for other modules  [platform]
       Identity.Tests/                                                        [platform]
     <Name>/
       <Name>.Api/                  API controllers, speaking Application DTOs
@@ -59,7 +66,9 @@ The compiler enforces the layering instead of a reviewer having to spot it.
   `<FrameworkReference Include="Microsoft.AspNetCore.App" />`.
 - `Infrastructure` references `Application`, `Domain`, and `Shared.Infrastructure`.
 - A module may reference another module's `Contracts` project and nothing else from it.
-- No module references `Identity`. Other modules carry a `UserId` as a plain ID.
+- No module references `Identity`. Other modules carry a `UserId` as a plain ID. A
+  module that needs usernames references `Identity.Contracts` from its `Application`,
+  the same way it would reference another module's `Contracts`.
 - `Host.Api` references every module's `Infrastructure` (for DI) and `Api` (for controller
   discovery), plus the `Identity` project.
 
@@ -77,15 +86,22 @@ carry versionless `PackageReference` lines. `Directory.Build.props` turns on nul
 reference types and treats warnings as errors, solution-wide. Both files are
 platform-owned.
 
-AutoMapper is pinned to 16.1.1 and runs without a license key; this is a settled
+AutoMapper is pinned to 16.3.0 and runs without a license key; this is a settled
 platform decision. Do not change the version or add a license key.
 
 ## Identity
 
 Identity is a deliberate exception to the module structure: one platform-owned project
-that students use but never modify or reference. It holds ASP.NET Core Identity on the
-`identity` schema, register/login endpoints issuing JWTs, and role seeding at startup
-(`administrator`, `explorer`); the details live in the project itself.
+that feature teams use but never modify or reference. It holds ASP.NET Core Identity on
+the `identity` schema, register/login endpoints issuing JWTs (registration takes an
+email, a unique username and a password; login is by email), and role seeding at
+startup (`administrator`, `explorer`); the details live in the project itself.
+
+Its public surface toward other modules is `Identity.Contracts`, which references
+nothing. `IIdentityApi` offers `SearchByUsernameAsync(term, limit)` and
+`GetByIdsAsync(userIds)`, both returning `UserSummaryDto(UserId, Username)` and nothing
+more; the implementation lives in the `Identity` project. Extending it follows the same
+rule as any contract: minimal, and only for a need a module actually has.
 
 What matters outside it: token validation is configured in `Host.Api`; role checks are
 `[Authorize(Roles = ...)]` attributes on controllers or actions. Controllers read the
@@ -114,7 +130,8 @@ Related use cases form a group with its own folder and use-case-named classes:
   injects `I<Aggregate>Repository` and `IUnitOfWork`. A command method loads the
   aggregate, calls a method on it, and saves once.
 - `<UseCaseGroup>Queries` for reads. Public sealed class, no interface. Constructor
-  injects `I<Aggregate>ReadRepository`, plus `I<Aggregate>Repository` when a read needs a
+  injects `I<Aggregate>ReadRepository` (or its group's read repositories once that one is
+  split, see **Read side**), plus `I<Aggregate>Repository` when a read needs a
   domain-computed value, plus other modules' contracts when it composes data across
   modules. Returns DTOs, never mutates, never saves (an architecture test forbids a
   `*Queries` class from depending on `IUnitOfWork`).
@@ -142,12 +159,14 @@ Interfaces that do belong, all declared in `Application` and implemented in
 `Infrastructure`:
 
 - `I<Aggregate>Repository` for the write side, returning aggregates
-- `I<Aggregate>ReadRepository` for the read side, returning DTOs
+- `I<Aggregate>ReadRepository` for the read side, returning DTOs (split by use case once it
+  outgrows itself, see **Read side**)
 - `IUnitOfWork`
 
 Plus `I<Name>Api` in `Contracts`, implemented in `Application`.
 
-**Repositories.** One per aggregate root, concrete and named. No `IRepository<T>`, no
+**Repositories.** One per aggregate root, concrete and named, with its interface in the
+aggregate-named folder. The write repository is never split. No `IRepository<T>`, no
 `Find(Expression<Func<T, bool>>)`, no `IQueryable` crossing out of `Infrastructure`. Methods
 are named after what the module actually needs and return aggregates.
 
@@ -159,6 +178,20 @@ Commands call it exactly once, at the end. This is the transaction boundary.
 projecting directly to DTOs. Aggregates may also expose side-effect-free
 query methods that return values derived from their own state; commands use them as guards,
 and a read use case may reuse them instead of duplicating the derivation in SQL.
+
+By default there is one `I<Aggregate>ReadRepository` per aggregate, in the aggregate-named
+folder. When it outgrows itself (the maintainability analyzer flags a metric such as CBO on
+it or its implementation), it may be split by use case:
+
+- Each new interface serves the reads of one use-case group and lives in that group's
+  folder. It is named after the group (`ITourAuthoringReadRepository`) or, when a group
+  needs more than one, after the use case it serves (`ITourPreviewReadRepository`,
+  `ITourSearchReadRepository` in `TourBrowsing/`).
+- Reads that belong to no single group, such as those behind the module's contract, stay
+  in `I<Aggregate>ReadRepository` in the aggregate-named folder.
+- Implementations stay in `Infrastructure/Persistence/<Aggregate>/`, one class per interface.
+- Split only when the analyzer flags it, not in advance. The platform team approves the
+  split in the pull request.
 
 Deciding how to answer a request, in order:
 

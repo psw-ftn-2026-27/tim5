@@ -1,12 +1,22 @@
 export type TourDifficulty = 'Easy' | 'Moderate' | 'Hard';
 
-export type TourStatus = 'Draft' | 'Published';
+export type TourStatus = 'Draft' | 'Published' | 'Archived';
 
 export type TransportMode = 'Walking' | 'Bicycle' | 'Car';
 
 export interface TransportTimeDto {
   transport: TransportMode;
   minutes: number;
+}
+
+export interface GroupSizeDto {
+  min: number;
+  max: number;
+}
+
+export interface PriceDto {
+  isFree: boolean;
+  amount: number;
 }
 
 export interface TourDto {
@@ -18,6 +28,8 @@ export interface TourDto {
   tags: string[];
   status: TourStatus;
   publishedAt: string | null;
+  archivedAt: string | null;
+  recommendedGroupSize: GroupSizeDto | null;
   transportTimes: TransportTimeDto[];
 }
 
@@ -26,4 +38,145 @@ export interface CreateTourDto {
   description: string;
   difficulty: TourDifficulty;
   tags: string[];
+  recommendedGroupSize: GroupSizeDto;
+}
+
+export interface LocationDto {
+  latitude: number;
+  longitude: number;
+}
+
+export interface KeyPointDto {
+  id: string;
+  name: string;
+  description: string;
+  imageId: string;
+  imageUrl: string;
+  secret: string | null;
+  isPublic: boolean;
+  order: number;
+  location: LocationDto;
+}
+
+export interface TourWithKeyPointsDto {
+  id: string;
+  name: string;
+  status: TourStatus;
+  lengthInKm: number | null;
+  keyPoints: KeyPointDto[];
+}
+
+export interface AddKeyPointDto {
+  name: string;
+  description: string;
+  imageId: string;
+  secret: string | null;
+  isPublic: boolean;
+  location: LocationDto;
+}
+
+export interface ChangeKeyPointDto {
+  name: string;
+  description: string;
+  imageId: string;
+  secret: string | null;
+  isPublic: boolean;
+  location: LocationDto;
+}
+
+export interface TourLengthDto {
+  lengthInKm: number;
+}
+
+export interface UploadedImageDto {
+  id: string;
+  url: string;
+}
+
+export type TourSortOrder =
+  | 'Newest'
+  | 'DifficultyAscending'
+  | 'DifficultyDescending'
+  | 'PriceAscending'
+  | 'PriceDescending';
+
+export interface TourSearchCriteriaDto {
+  name: string | null;
+  difficulties: TourDifficulty[] | null;
+  tags: string[] | null;
+  transports: TransportMode[] | null;
+  minPrice: number | null;
+  maxPrice: number | null;
+  sort: TourSortOrder;
+}
+
+// Price comes from the Payment module: null means the tour is not for sale, 0 means it is free.
+export interface PublishedTourDto {
+  id: string;
+  authorId: string;
+  name: string;
+  description: string;
+  difficulty: TourDifficulty;
+  tags: string[];
+  status: TourStatus;
+  publishedAt: string | null;
+  archivedAt: string | null;
+  recommendedGroupSize: GroupSizeDto | null;
+  transportTimes: TransportTimeDto[];
+  price: number | null;
+}
+
+export interface TouristPositionDto {
+  latitude: number;
+  longitude: number;
+  markedAt: string;
+}
+export interface PublicKeyPointDto {
+  id: string;
+  name: string;
+  description: string;
+  imageUrl: string;
+  location: LocationDto;
+}
+
+// A key point the buyer completed in any of their executions, the only kind whose secret the preview shows.
+export interface CompletedKeyPointSecretDto {
+  keyPointId: string;
+  name: string;
+  secret: string | null;
+}
+
+export interface TourPreviewDto {
+  id: string;
+  name: string;
+  description: string;
+  difficulty: TourDifficulty;
+  tags: string[];
+  lengthInKm: number | null;
+  transportTimes: TransportTimeDto[];
+  publicKeyPoints: PublicKeyPointDto[];
+  isPurchased: boolean;
+  hasActiveExecution: boolean;
+  completedKeyPoints: CompletedKeyPointSecretDto[];
+  hasCompletedTour: boolean;
+}
+
+export interface NextKeyPointDto {
+  name: string;
+  location: LocationDto;
+}
+
+export interface CompletedKeyPointDto {
+  keyPointId: string;
+  name: string;
+  reachedAt: string;
+  secret: string | null;
+}
+
+export interface ActiveTourExecutionDto {
+  tourId: string;
+  tourName: string;
+  currentPosition: LocationDto;
+  nextKeyPoint: NextKeyPointDto;
+  completedKeyPoints: CompletedKeyPointDto[];
 }

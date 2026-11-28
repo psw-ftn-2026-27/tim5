@@ -5,37 +5,102 @@
     <p class="links">
       <a routerLink="/exploration/mine">My tours</a>
       <a routerLink="/exploration/create">Create tour</a>
+      <a routerLink="/exploration/simulator">Simulator</a>
+      @if (activeExecution.hasValue()) {
+        <a routerLink="/exploration/execution">My active tour</a>
+      }
     </p>
   }
 
-  <div class="filters">
-    <div class="field">
-      <label for="name-filter">Search by name</label>
-      <input id="name-filter" type="search" [formField]="form.name" />
+  <form class="card stack" (submit)="search($event)">
+    <div class="toolbar">
+      <div class="field">
+        <label for="name-filter">Part of the name</label>
+        <input id="name-filter" type="search" [formField]="form.name" />
+      </div>
+
+      <div class="field">
+        <label for="tags-filter">Tags, separated by commas</label>
+        <input id="tags-filter" type="search" [formField]="form.tags" />
+      </div>
+
+      <div class="field">
+        <label for="min-price">Price from (EC)</label>
+        <input id="min-price" type="number" [formField]="form.minPrice" />
+        @for (message of form.minPrice().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="max-price">Price to (EC)</label>
+        <input id="max-price" type="number" [formField]="form.maxPrice" />
+        @for (message of form.maxPrice().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="sort">Sort by</label>
+        <select id="sort" [formField]="form.sort">
+          <option value="Newest">Newest</option>
+          <option value="DifficultyAscending">Difficulty, easiest first</option>
+          <option value="DifficultyDescending">Difficulty, hardest first</option>
+          <option value="PriceAscending">Price, lowest first</option>
+          <option value="PriceDescending">Price, highest first</option>
+        </select>
+      </div>
     </div>
 
-    <div class="field">
-      <label for="difficulty-filter">Difficulty</label>
-      <select id="difficulty-filter" [formField]="form.difficulty">
-        <option value="">All</option>
-        <option value="Easy">Easy</option>
-        <option value="Moderate">Moderate</option>
-        <option value="Hard">Hard</option>
-      </select>
+    <div class="toolbar">
+      <fieldset>
+        <legend>Difficulty</legend>
+        <label><input type="checkbox" [formField]="form.easy" /> Easy</label>
+        <label><input type="checkbox" [formField]="form.moderate" /> Moderate</label>
+        <label><input type="checkbox" [formField]="form.hard" /> Hard</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Transport type</legend>
+        <label><input type="checkbox" [formField]="form.walking" /> Walking</label>
+        <label><input type="checkbox" [formField]="form.bicycle" /> Bicycle</label>
+        <label><input type="checkbox" [formField]="form.car" /> Car</label>
+      </fieldset>
     </div>
-  </div>
+
+    <button class="button button--primary" type="submit">Search</button>
+  </form>
 
   @if (tours.isLoading()) {
-    <p>Loading tours...</p>
+    <p class="meta">Loading tours...</p>
   } @else if (tours.error()) {
     <p class="error">Could not load tours. Log in and try again.</p>
-  } @else if (visibleTours().length === 0) {
-    <p>No tours match the filter.</p>
-  } @else {
-    <div class="grid">
-      @for (tour of visibleTours(); track tour.id) {
-        <app-tour-card [tour]="tour" />
-      }
-    </div>
+  } @else if (tours.hasValue()) {
+    @if (tours.value().items.length === 0) {
+      <p class="meta">No tours match your search.</p>
+    } @else {
+      <div class="grid">
+        @for (tour of tours.value().items; track tour.id) {
+          <app-tour-card [tour]="tour" />
+        }
+      </div>
+
+      <p class="meta">Tours found: {{ tours.value().totalCount }}</p>
+
+      <div class="actions">
+        <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+          Previous
+        </button>
+        <span class="meta">Page {{ page() }}</span>
+        <button
+          class="button"
+          type="button"
+          [disabled]="isLastPage(tours.value().totalCount)"
+          (click)="nextPage()"
+        >
+          Next
+        </button>
+      </div>
+    }
   }
 </div>

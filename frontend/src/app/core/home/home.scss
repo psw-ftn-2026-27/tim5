@@ -1,0 +1,9 @@
+:host {
+  display: flow-root;
+  block-size: 100%;
+  margin-block-start: 0;
+}
+
+.home-content {
+  --container-width: var(--home-content-width);
+}

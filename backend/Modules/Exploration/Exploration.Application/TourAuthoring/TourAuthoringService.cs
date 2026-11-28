@@ -20,7 +20,8 @@ public sealed class TourAuthoringService
 
     public async Task<TourDto> CreateAsync(Guid authorId, CreateTourDto dto)
     {
-        var tour = new Tour(authorId, dto.Name, dto.Description, dto.Difficulty, dto.Tags);
+        var groupSize = new GroupSize(dto.RecommendedGroupSize.Min, dto.RecommendedGroupSize.Max);
+        var tour = new Tour(authorId, dto.Name, dto.Description, dto.Difficulty, dto.Tags, groupSize);
 
         _tourRepository.Add(tour);
         await _unitOfWork.SaveChangesAsync();
@@ -36,11 +37,27 @@ public sealed class TourAuthoringService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    public async Task PublishAsync(Guid tourId, Guid authorId)
+    public async Task ArchiveAsync(Guid tourId, Guid authorId)
     {
         var tour = await GetOwnedTourAsync(tourId, authorId);
 
-        tour.Publish();
+        tour.Archive();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task ReactivateAsync(Guid tourId, Guid authorId)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+
+        tour.Reactivate();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task ChangeRecommendedGroupSizeAsync(Guid tourId, Guid authorId, GroupSizeDto dto)
+    {
+        var tour = await GetOwnedTourAsync(tourId, authorId);
+
+        tour.ChangeRecommendedGroupSize(new GroupSize(dto.Min, dto.Max));
         await _unitOfWork.SaveChangesAsync();
     }
 

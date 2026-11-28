@@ -35,10 +35,24 @@ public sealed class TourAuthoringController : ControllerBase
         return NoContent();
     }
 
-    [HttpPost("{id:guid}/publish")]
-    public async Task<ActionResult> Publish(Guid id)
+    [HttpPost("{id:guid}/archive")]
+    public async Task<ActionResult> Archive(Guid id)
     {
-        await _authoringService.PublishAsync(id, User.GetUserId());
+        await _authoringService.ArchiveAsync(id, User.GetUserId());
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/reactivate")]
+    public async Task<ActionResult> Reactivate(Guid id)
+    {
+        await _authoringService.ReactivateAsync(id, User.GetUserId());
+        return NoContent();
+    }
+
+    [HttpPut("{id:guid}/recommended-group-size")]
+    public async Task<ActionResult> ChangeRecommendedGroupSize(Guid id, GroupSizeDto dto)
+    {
+        await _authoringService.ChangeRecommendedGroupSizeAsync(id, User.GetUserId(), dto);
         return NoContent();
     }
 
@@ -46,5 +60,11 @@ public sealed class TourAuthoringController : ControllerBase
     public async Task<ActionResult<List<TourDto>>> GetMine()
     {
         return await _authoringQueries.GetByAuthorAsync(User.GetUserId());
+    }
+
+    [HttpGet("mine/{id:guid}")]
+    public async Task<ActionResult<TourWithKeyPointsDto>> GetMineWithKeyPoints(Guid id)
+    {
+        return await _authoringQueries.GetOwnedTourWithKeyPointsAsync(id, User.GetUserId());
     }
 }

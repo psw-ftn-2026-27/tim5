@@ -1,0 +1,99 @@
+<section class="discover" aria-labelledby="explore">
+  <div class="container">
+    <div class="section-heading">
+      <p class="eyebrow">A place to begin</p>
+      <h2 id="explore" tabindex="-1">Discover Your Way</h2>
+      <p>Follow a route into the outdoors, or see a destination through someone else's story.
+        Choose where your next chapter begins.</p>
+    </div>
+
+    <div class="discovery-grid">
+      <article class="discovery-card featured" id="tours" tabindex="-1" aria-labelledby="tours-title">
+        <img src="/images/home/gallery-nature.webp" alt="Turquoise Lake Sorapiss beneath rocky peaks and autumn trees"
+          width="1600" height="1067" loading="lazy" />
+        <div class="card-content">
+          <p class="eyebrow">Take the scenic route</p>
+          <h3 id="tours-title">Explore Tours</h3>
+          <p>Find a route that draws you outside. Browse published tours and discover the places
+            behind each story.</p>
+          <div class="card-access">
+            @if (loggedIn()) {
+              <a class="button discovery-primary" routerLink="/exploration">Browse tours <span aria-hidden="true">↗</span></a>
+            } @else {
+              <p class="account-note">Browsing tours requires an account.</p>
+              <div class="card-actions">
+                <a class="button discovery-primary" routerLink="/login">Log in <span aria-hidden="true">↗</span></a>
+                <a class="button discovery-secondary" routerLink="/register">Register</a>
+              </div>
+            }
+          </div>
+        </div>
+      </article>
+
+      <article class="discovery-card" id="blogs" tabindex="-1" aria-labelledby="blogs-title">
+        <img src="/images/home/gallery-city.webp" alt="Venice's Grand Canal and rooftops in warm evening light"
+          width="1600" height="1067" loading="lazy" />
+        <div class="card-content">
+          <p class="eyebrow">A different point of view</p>
+          <h3 id="blogs-title">Read Stories</h3>
+          <p>See a destination through someone else's eyes. Read experiences and ideas shared
+            by the Explorer community.</p>
+          <div class="card-access">
+            @if (loggedIn()) {
+              <a class="button discovery-secondary" routerLink="/social">Browse blogs <span aria-hidden="true">↗</span></a>
+            } @else {
+              <p class="account-note">Reading blogs requires an account.</p>
+              <div class="card-actions">
+                <a class="button discovery-secondary" routerLink="/login">Log in <span aria-hidden="true">↗</span></a>
+                <a class="button discovery-secondary" routerLink="/register">Register</a>
+              </div>
+            }
+          </div>
+        </div>
+      </article>
+      <article class="discovery-card" aria-labelledby="games-title">
+        <img src="/images/home/card-games-biking.webp" alt="Mountain biker riding a rocky trail above distant alpine peaks"
+          width="1600" height="900" loading="lazy" />
+        <div class="card-content">
+          <p class="eyebrow">A work in progress</p>
+          <h3 id="games-title">Games &amp; Challenges</h3>
+          <p>Visit the Games module. Its landing page is still in development; playing challenges
+            is not available yet.</p>
+          <div class="card-access">
+            @if (loggedIn()) {
+              <a class="button discovery-secondary" routerLink="/games">Open Games <span aria-hidden="true">↗</span></a>
+            } @else {
+              <p class="account-note">Log in to continue to the module. Gameplay is still in development.</p>
+              <div class="card-actions">
+                <a class="button discovery-secondary" routerLink="/login">Log in <span aria-hidden="true">↗</span></a>
+                <a class="button discovery-secondary" routerLink="/register">Register</a>
+              </div>
+            }
+          </div>
+        </div>
+      </article>
+
+      <article class="discovery-card" aria-labelledby="payment-title">
+        <img src="/images/home/card-payment-retreat.webp" alt="Warmly illuminated wooden retreat with a fire pit among forested mountains"
+          width="1600" height="900" loading="lazy" />
+        <div class="card-content">
+          <p class="eyebrow">Your account, your access</p>
+          <h3 id="payment-title">Payment &amp; Wallet</h3>
+          <p>Open Payment to find the wallet tools available for your account role.
+            Tour purchases are not available yet.</p>
+          <div class="card-access">
+            @if (loggedIn()) {
+              <a class="button discovery-secondary" routerLink="/payment">Open Payment <span aria-hidden="true">↗</span></a>
+            } @else {
+              <p class="account-note">Wallet tools require an account with the appropriate role.</p>
+              <div class="card-actions">
+                <a class="button discovery-secondary" routerLink="/login">Log in <span aria-hidden="true">↗</span></a>
+                <a class="button discovery-secondary" routerLink="/register">Register</a>
+              </div>
+            }
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>

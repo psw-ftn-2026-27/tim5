@@ -1,0 +1,52 @@
+<div class="stack">
+  <h1>My wallet</h1>
+
+  @if (wallet.isLoading()) {
+    <p class="meta">Loading your wallet...</p>
+  } @else if (wallet.error()) {
+    <p class="error">Could not load your wallet. Log in and try again.</p>
+  } @else if (wallet.value(); as current) {
+    <p class="balance">Balance: {{ current.balance }} EC</p>
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Type</th>
+          <th scope="col">Item</th>
+          <th scope="col">Amount</th>
+          <th scope="col">Time</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (transaction of current.transactions; track $index) {
+          <tr>
+            <td>{{ transaction.type }}</td>
+            <td>{{ transaction.type === 'GiftCardPurchase' ? 'Gift card' : transaction.name }}</td>
+            <td>
+              @if (
+                (transaction.type === 'Purchase' || transaction.type === 'GiftCardPurchase') &&
+                transaction.amount !== 0
+              ) {
+                -{{ transaction.amount }} EC
+              } @else {
+                {{ transaction.amount }} EC
+              }
+            </td>
+            <td>{{ localTime(transaction.occurredAt) }}</td>
+            <td>
+              @if (transaction.reversedAt) {
+                <span class="badge">Reversed</span>
+                <span class="meta">{{ localTime(transaction.reversedAt) }}</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="meta">You have no transactions yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

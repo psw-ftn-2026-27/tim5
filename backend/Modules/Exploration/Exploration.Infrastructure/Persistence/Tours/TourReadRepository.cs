@@ -1,7 +1,6 @@
 using Exploration.Application.Tours;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
-using Shared.Domain;
 
 namespace Exploration.Infrastructure.Persistence.Tours;
 
@@ -14,40 +13,11 @@ internal sealed class TourReadRepository : ITourReadRepository
         _dbContext = dbContext;
     }
 
-    public Task<List<TourDto>> GetByAuthorAsync(Guid authorId)
+    public Task<List<Guid>> GetPublishedIdsAsync(IReadOnlyCollection<Guid> tourIds)
     {
-        return ProjectToDtos(_dbContext.Tours.Where(tour => tour.AuthorId == authorId)).ToListAsync();
-    }
-
-    public async Task<PageResult<TourDto>> GetPublishedAsync(int page, int pageSize)
-    {
-        var published = _dbContext.Tours
-            .Where(tour => tour.Status == TourStatus.Published)
-            .OrderByDescending(tour => tour.PublishedAt);
-
-        var totalCount = await published.CountAsync();
-        var items = await ProjectToDtos(published)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+        return _dbContext.Tours
+            .Where(tour => tourIds.Contains(tour.Id) && tour.Status == TourStatus.Published)
+            .Select(tour => tour.Id)
             .ToListAsync();
-
-        return new PageResult<TourDto>(items, totalCount);
-    }
-
-    private static IQueryable<TourDto> ProjectToDtos(IQueryable<Tour> tours)
-    {
-        return tours
-            .Select(tour => new TourDto(
-                tour.Id,
-                tour.AuthorId,
-                tour.Name,
-                tour.Description,
-                tour.Difficulty,
-                tour.Tags,
-                tour.Status,
-                tour.PublishedAt,
-                tour.TransportTimes
-                    .Select(time => new TransportTimeDto(time.Transport, time.Minutes))
-                    .ToList()));
     }
 }

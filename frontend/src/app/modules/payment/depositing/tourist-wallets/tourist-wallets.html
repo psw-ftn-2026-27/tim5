@@ -1,0 +1,60 @@
+<div class="stack">
+  <h1>Tourist wallets</h1>
+
+  <form class="toolbar" (submit)="search($event)">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" type="search" [formField]="form.username" />
+    </div>
+
+    <button class="button button--primary" type="submit" [disabled]="!form().valid()">
+      Search
+    </button>
+  </form>
+
+  @if (success()) {
+    <p class="success">{{ success() }}</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (tourists.isLoading()) {
+    <p class="meta">Searching users...</p>
+  } @else if (tourists.error()) {
+    <p class="error">Search failed. Sign in as an administrator and try again.</p>
+  } @else if (tourists.hasValue()) {
+    @if (tourists.value().length === 0) {
+      <p class="meta">No users with that username.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Username</th>
+            <th scope="col">Balance</th>
+            <th scope="col">Deposit</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tourist of tourists.value(); track tourist.touristId) {
+            <tr>
+              <td>{{ tourist.username }}</td>
+              <td>{{ tourist.balance }} EC</td>
+              <td>
+                <div class="actions">
+                  <app-deposit-form
+                    [username]="tourist.username"
+                    [pending]="pending()"
+                    (deposit)="deposit(tourist, $event)"
+                  />
+                  <a [routerLink]="['/payment/tourists', tourist.touristId, 'deposits']">Deposits</a>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</div>

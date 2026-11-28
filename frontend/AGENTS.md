@@ -29,8 +29,11 @@ frontend/src/
     _components.scss         global classes: button, card, form field, table
   app/
     core/                    auth (state, interceptor, login, register), home,
+                             analytics (consent state, consent banner),
                              app.routes.ts                                    [platform]
     shared/
+      analytics/             the Analytics service and its event catalog         [platform]
+      map/                   MapView: OpenStreetMap with pins, route, location picking [platform]
       util/
       api/                   shared types (PageResult, ProblemDetails),
                              mirror the server, no client-only fields          [platform]
@@ -139,6 +142,11 @@ Where a style goes, in order:
 3. Everything else: the component's own `.scss`, under default (emulated) encapsulation.
    Never `::ng-deep`.
 
+Which global class to use for what is described in `src/styles/README.md`; read it before
+writing a local style. A module with its own accent (Exploration, Games) sets it on the
+`:host` of every page component, pointing `--color-accent` and `--color-accent-text` at the
+module's tokens; components inside the page inherit it, so they never set it themselves.
+
 Do not hand-roll a design system, do not add utility-class frameworks, do not introduce
 `shared/ui` wrappers unprompted. Visual consistency across modules is an open problem
 assigned to the platform team, and misalignment is an accepted learning experience.
@@ -158,5 +166,10 @@ assigned to the platform team, and misalignment is an accepted learning experien
 - A page component owns the interaction: it declares its read resource, injects its
   group's service for commands, and passes plain values down to presentational
   components, which take `input()`s and raise `output()`s and inject nothing.
+- Analytics events are recorded only through `shared/analytics`, never by calling GA
+  directly; see the guide in `src/app/shared/analytics/README.md`.
+- Maps are shown and locations picked only through the shared `MapView` in
+  `shared/map/`, never by using Leaflet directly; see the guide in
+  `src/app/shared/map/README.md`.
 - Do not produce Vitest tests unless specifically instructed. Frontend testing is not
   taught; it is a platform-team assignment.

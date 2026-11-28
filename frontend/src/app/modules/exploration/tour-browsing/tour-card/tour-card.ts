@@ -1,11 +1,13 @@
 import { Component, input } from '@angular/core';
-import { TourDto } from '../../api/exploration-api-types';
+import { RouterLink } from '@angular/router';
+import { PublishedTourDto } from '../../api/exploration-api-types';
 
 @Component({
+  imports: [RouterLink],
   selector: 'app-tour-card',
   styleUrl: './tour-card.scss',
   templateUrl: './tour-card.html',
 })
 export class TourCard {
-  readonly tour = input.required<TourDto>();
+  readonly tour = input.required<PublishedTourDto>();
 }

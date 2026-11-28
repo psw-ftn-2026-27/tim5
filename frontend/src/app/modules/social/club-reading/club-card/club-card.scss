@@ -1,0 +1,15 @@
+.card {
+  height: 100%;
+}
+
+.card > a {
+  align-self: flex-start;
+}
+
+.cover {
+  border-radius: var(--radius);
+  display: block;
+  height: 10rem;
+  object-fit: cover;
+  width: 100%;
+}

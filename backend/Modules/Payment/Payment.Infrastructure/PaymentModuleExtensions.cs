@@ -1,7 +1,31 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
+using Payment.Application.Depositing;
+using Payment.Application.CouponCreating;
+using Payment.Application.Coupons;
+using Payment.Application.GiftCardPurchasing;
+using Payment.Application.GiftCardReading;
+using Payment.Application.GiftCards;
+using Payment.Application.Listing;
+using Payment.Application.Products;
+using Payment.Application.Purchasing;
+using Payment.Application.Reversing;
+using Payment.Application.Shopping;
+using Payment.Application.ShoppingCarts;
+using Payment.Application.TourPurchaseTokens;
+using Payment.Application.WalletReading;
+using Payment.Application.Wallets;
+using Payment.Application.Purchases;
+using Payment.Contracts;
 using Payment.Infrastructure.Persistence;
+using Payment.Infrastructure.Persistence.Products;
+using Payment.Infrastructure.Persistence.Coupons;
+using Payment.Infrastructure.Persistence.GiftCards;
+using Payment.Infrastructure.Persistence.ShoppingCarts;
+using Payment.Infrastructure.Persistence.TourPurchaseTokens;
+using Payment.Infrastructure.Persistence.Wallets;
+using Payment.Infrastructure.Persistence.Purchases;
 using Shared.Infrastructure;
 
 namespace Payment.Infrastructure;
@@ -15,6 +39,38 @@ public static class PaymentModuleExtensions
         services.AddAutoMapper(mapper => mapper.AddProfile<PaymentMapperProfile>());
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<PaymentDbContext>());
+        services.AddScoped<IWalletRepository, WalletRepository>();
+        services.AddScoped<IWalletReadRepository, WalletReadRepository>();
+        services.AddScoped<IGiftCardRepository, GiftCardRepository>();
+        services.AddScoped<IGiftCardReadRepository, GiftCardReadRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IProductReadRepository, ProductReadRepository>();
+        services.AddScoped<ICouponRepository, CouponRepository>();
+        services.AddScoped<ICouponReadRepository, CouponReadRepository>();
+        services.AddScoped<IShoppingCartRepository, ShoppingCartRepository>();
+        services.AddScoped<IShoppingCartReadRepository, ShoppingCartReadRepository>();
+        services.AddScoped<ITourPurchaseTokenRepository, TourPurchaseTokenRepository>();
+        services.AddScoped<ITourPurchaseTokenReadRepository, TourPurchaseTokenReadRepository>();
+        services.AddScoped<IPurchaseRepository, PurchaseRepository>();
+        services.AddScoped<IPurchaseReadRepository, PurchaseReadRepository>();
+
+        services.AddScoped<WalletReadingQueries>();
+        services.AddScoped<GiftCardPurchasingService>();
+        services.AddScoped<GiftCardReadingQueries>();
+        services.AddScoped<DepositingService>();
+        services.AddScoped<DepositingQueries>();
+        services.AddScoped<ReversingService>();
+        services.AddScoped<ReversingQueries>();
+        services.AddScoped<ListingService>();
+        services.AddScoped<ListingQueries>();
+        services.AddScoped<CouponCreatingService>();
+        services.AddScoped<CouponCreatingQueries>();
+        services.AddScoped<ShoppingService>();
+        services.AddScoped<ShoppingQueries>();
+        services.AddScoped<Payment.Domain.ShoppingCarts.BenefitCalculator>();
+        services.AddScoped<PurchasingQueries>();
+
+        services.AddScoped<IPaymentApi, PaymentApi>();
 
         return services;
     }

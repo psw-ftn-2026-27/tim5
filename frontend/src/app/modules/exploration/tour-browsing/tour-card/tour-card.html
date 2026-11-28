@@ -1,17 +1,29 @@
 <article class="card stack">
   <h3>{{ tour().name }}</h3>
 
-  <p>{{ tour().description }}</p>
+  <p class="excerpt">{{ tour().description }}</p>
 
   <p class="meta">Difficulty: {{ tour().difficulty }}</p>
 
-  @if (tour().tags.length > 0) {
-    <ul class="tags">
-      @for (tag of tour().tags; track tag) {
-        <li>{{ tag }}</li>
-      }
-    </ul>
-  }
+  <p class="meta">
+    Price:
+    @if (tour().price === null) {
+      Not for sale
+    } @else if (tour().price === 0) {
+      Free
+    } @else {
+      {{ tour().price }} EC
+    }
+  </p>
+
+  <p class="meta">
+    Recommended group size:
+    @if (tour().recommendedGroupSize) {
+      {{ tour().recommendedGroupSize?.min }}–{{ tour().recommendedGroupSize?.max }}
+    } @else {
+      not specified
+    }
+  </p>
 
   @if (tour().transportTimes.length > 0) {
     <ul class="times">
@@ -22,4 +34,14 @@
   } @else {
     <p class="meta">No transport times yet.</p>
   }
+
+  @if (tour().tags.length > 0) {
+    <ul class="tags">
+      @for (tag of tour().tags; track tag) {
+        <li>{{ tag }}</li>
+      }
+    </ul>
+  }
+
+  <p><a [routerLink]="['/exploration', tour().id]">Details</a></p>
 </article>
