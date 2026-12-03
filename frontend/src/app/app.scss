@@ -32,6 +32,21 @@ nav a:hover {
   font-size: var(--font-size-sm);
 }
 
+// The bell next to the user's email, with the unread notification count when there is one.
+.bell {
+  align-items: center;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.nav-user .bell-count {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+  color: var(--color-accent-text);
+  font-weight: 700;
+  padding-inline: var(--space-2);
+}
+
 // The shell is a column as tall as the window: main grows, so the footer sits at the
 // bottom of the window on short pages and below all content on long ones.
 // The home page keeps its own full-height grid from styles/_layout.scss.

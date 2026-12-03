@@ -1,0 +1,41 @@
+<div class="stack">
+  <h1>Notifications</h1>
+
+  <div class="toolbar">
+    <button class="button" type="button" [disabled]="pending()" (click)="markAllAsRead()">
+      Mark all as read
+    </button>
+  </div>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (notifications.isLoading()) {
+    <p class="meta">Loading notifications...</p>
+  } @else if (notifications.error()) {
+    <p class="error">Notifications could not be loaded.</p>
+  } @else if (notifications.value(); as current) {
+    <app-notification-list
+      [notifications]="current.items"
+      [pending]="pending()"
+      (openNotification)="open($event)"
+      (deleteNotification)="delete($event)"
+    />
+
+    <div class="actions">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+        Previous
+      </button>
+      <span class="meta">Page {{ page() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="isLastPage(current.totalCount)"
+        (click)="nextPage()"
+      >
+        Next
+      </button>
+    </div>
+  }
+</div>
