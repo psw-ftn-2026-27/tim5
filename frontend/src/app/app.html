@@ -8,6 +8,17 @@
 
     <span class="nav-user">
       @if (auth.user(); as user) {
+        <a class="bell" routerLink="/notifications" aria-label="Notifications">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+            <path
+              d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z"
+              fill="currentColor"
+            />
+          </svg>
+          @if (unreadNotifications.count() > 0) {
+            <span class="bell-count">{{ unreadNotifications.count() }}</span>
+          }
+        </a>
         <span>{{ user.email }}</span>
         <button class="button" type="button" (click)="auth.logout()">Logout</button>
       } @else {

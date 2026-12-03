@@ -9,6 +9,8 @@ using Identity.Api;
 using Identity.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Notifications.Api;
+using Notifications.Infrastructure;
 using Payment.Api;
 using Payment.Infrastructure;
 using Scalar.AspNetCore;
@@ -28,7 +30,8 @@ builder.Services.AddControllers()
     .AddExplorationControllers()
     .AddGamesControllers()
     .AddSocialControllers()
-    .AddPaymentControllers();
+    .AddPaymentControllers()
+    .AddNotificationsControllers();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -49,7 +52,8 @@ builder.Services
     .AddExplorationModule(builder.Configuration)
     .AddGamesModule(builder.Configuration)
     .AddSocialModule(builder.Configuration)
-    .AddPaymentModule(builder.Configuration);
+    .AddPaymentModule(builder.Configuration)
+    .AddNotificationsModule(builder.Configuration);
 
 var app = builder.Build();
 
