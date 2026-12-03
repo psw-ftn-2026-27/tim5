@@ -12,6 +12,8 @@ using Microsoft.IdentityModel.Tokens;
 using Payment.Api;
 using Payment.Infrastructure;
 using Scalar.AspNetCore;
+using Shared.Jobs.Api;
+using Shared.Jobs.Infrastructure;
 using Social.Api;
 using Social.Infrastructure;
 
@@ -22,6 +24,7 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer<BearerSecu
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()))
     .AddIdentityControllers()
+    .AddJobSchedulingControllers()
     .AddExplorationControllers()
     .AddGamesControllers()
     .AddSocialControllers()
@@ -42,6 +45,7 @@ builder.Services.AddAuthorization();
 
 builder.Services
     .AddIdentityModule(builder.Configuration)
+    .AddJobScheduling(builder.Configuration)
     .AddExplorationModule(builder.Configuration)
     .AddGamesModule(builder.Configuration)
     .AddSocialModule(builder.Configuration)
