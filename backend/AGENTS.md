@@ -23,15 +23,25 @@ backend/
                                    DomainException, NotFoundException;
                                    Images/: UploadedImage (shared aggregate),
                                    ImageFile (value object), UploadQuota
-                                   (domain service)                          [platform]
+                                   (domain service); Jobs/: ScheduledJob
+                                   (shared aggregate)                        [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history);
                                    ConfigureUploadedImages (EF mapping each
                                    module using images calls from its own
                                    DbContext, so the table is in its schema) [platform]
+    Shared.Jobs.Contracts/         IJobScheduler, IJobHandler,
+                                   IPeriodicJobHandler: background jobs for
+                                   modules, references nothing               [platform]
+    Shared.Jobs/                   single project like Identity: the
+                                   scheduling service, Hangfire adapter,
+                                   jobs schema, jobs demo endpoints; see its
+                                   README                                    [platform]
+    Shared.Jobs.Tests/                                                       [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
-                                   reseed, test JWTs), WellKnownUsers        [platform]
+                                   reseed, test JWTs, background job server
+                                   off), WellKnownUsers                      [platform]
   Modules/
     Identity/
       Identity/                    single project, platform-owned, see below [platform]
@@ -59,8 +69,8 @@ The compiler enforces the layering instead of a reviewer having to spot it.
 ## Reference rules
 
 - `Domain` references `Shared.Domain` and nothing else. No EF Core, no ASP.NET.
-- `Application` references `Domain` and its own `Contracts`. Never `Infrastructure`,
-  never ASP.NET.
+- `Application` references `Domain`, its own `Contracts`, and `Shared.Jobs.Contracts`.
+  Never `Infrastructure`, never ASP.NET.
 - `Contracts` references nothing. Primitives, IDs, and contract types built from them.
 - `Api` references `Application` and `Shared.Api`, plus
   `<FrameworkReference Include="Microsoft.AspNetCore.App" />`.
@@ -69,8 +79,10 @@ The compiler enforces the layering instead of a reviewer having to spot it.
 - No module references `Identity`. Other modules carry a `UserId` as a plain ID. A
   module that needs usernames references `Identity.Contracts` from its `Application`,
   the same way it would reference another module's `Contracts`.
+- No module references `Shared.Jobs`; background jobs are reached only through
+  `Shared.Jobs.Contracts`, which references nothing.
 - `Host.Api` references every module's `Infrastructure` (for DI) and `Api` (for controller
-  discovery), plus the `Identity` project.
+  discovery), plus the `Identity` and `Shared.Jobs` projects.
 
 Verified by ArchUnitNET in `Host.Tests` and run in CI. If you add a project reference,
 expect the arch tests to have an opinion about it.
@@ -237,6 +249,33 @@ deliberately accepted trade-off: it keeps inter-module calls on the RPC model st
 already know, and the consistency gap is planned course material mid-semester, alongside
 distributed transactions. Do not introduce compensating machinery for it.
 
+## Background jobs
+
+Behaviour that must happen at a point in time (a team changes state, a goal expires, a
+discount ends) is a background job, not a timer or a hosted service of the module's own.
+The platform's `Shared.Jobs` runs the jobs on Hangfire; a module sees only
+`Shared.Jobs.Contracts`, already referenced from every `Application` project:
+
+- `IJobScheduler.ScheduleJobAsync(kind, subjectId, runAt)` schedules a one-off job, or moves
+  the existing job of the same kind and subject. `CancelJobAsync(kind, subjectId)` cancels
+  it. The module injects `IJobScheduler` into its service like any other contract and calls
+  it before its own `SaveChangesAsync`; the job is saved in the platform's own transaction,
+  the accepted gap described under **Events**.
+- A kind is a string the module owns, prefixed with its name (`social.team-expiry`). One
+  kind and subject identify one job for good: an executed or cancelled job is not
+  scheduled again.
+- For each kind the module writes a sealed `IJobHandler` in its `Application` (in the
+  use-case folder the job belongs to) and registers it in `AddXxxModule` with
+  `services.AddScoped<IJobHandler, X>()`. The handler is a command: it loads the
+  aggregate, calls a method on it, and saves once. It decides itself whether a late run
+  still makes sense; the platform never skips a job.
+- A periodic job is an `IPeriodicJobHandler`, registered the same way, and defined from the
+  module initializer with `IJobScheduler.DefinePeriodicJob(kind, interval)` at startup.
+- The platform runs a job at least once, retries a failing one up to three times, and
+  logs every failure. A handler must therefore tolerate a repeated call.
+
+The step-by-step guide, with examples, is `Shared/Shared.Jobs/README.md`.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked
@@ -335,6 +374,11 @@ uses the real register and login endpoints.
 
 **Test doubles.** Only for an out-of-process dependency whose effects other systems see
 and that has no test instance. Never for the database or the module's own classes.
+The one exception is `Shared.Jobs.Tests`: its factory registers a recording `IJobHandler`
+for a test-only kind via `ConfigureTestServices`, because a module's handler has no
+observable effect of its own there. The Hangfire server is off in every test host
+(`ExplorerApiFactory`), so no job runs in the background during a test; `ExecuteJob` is
+called directly on the service resolved from the factory.
 
 Architecture tests in `Host.Tests` use ArchUnitNET and encode the reference rules above.
 The module list in `BaseArchitectureTests` is the only place they change when a module
@@ -367,7 +411,8 @@ is added.
 ## Migrations
 
 Each module's migrations live in `<Name>.Infrastructure/Persistence/Migrations/` and are
-applied by the module initializer at startup; there is no `database update` step. A
+applied by the module initializer at startup (the jobs schema's live in
+`Shared.Jobs/Infrastructure/Persistence/Migrations/`, `--context JobsDbContext`); there is no `database update` step. A
 migration and the model snapshot are only ever added and removed through `dotnet ef`
 (`--context <Name>DbContext`), never written, edited, or merged by hand. The steps are
 in `docs/protocols/migracije-lokalni-rad.md`.

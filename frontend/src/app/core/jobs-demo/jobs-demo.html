@@ -1,0 +1,137 @@
+<section class="stack" aria-labelledby="jobs-demo-title">
+  <h1 id="jobs-demo-title">Zakazivanje pozadinskih poslova</h1>
+
+  <form class="card card--narrow stack" (submit)="schedule($event)">
+    <h2>Novi probni posao</h2>
+
+    <div class="field">
+      <label for="run-at">Vreme izvršavanja</label>
+      <input id="run-at" type="datetime-local" [formField]="scheduleForm.runAt" />
+      @if (scheduleForm.runAt().touched()) {
+        @for (message of scheduleForm.runAt().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+
+    <div class="actions">
+      <button
+        class="button button--primary"
+        type="submit"
+        [disabled]="!scheduleForm().valid() || pending()"
+      >
+        Zakaži probni posao
+      </button>
+    </div>
+  </form>
+
+  <div class="toolbar">
+    <h2>Probni poslovi</h2>
+    <button class="button" type="button" [disabled]="pending()" (click)="refresh()">Osveži</button>
+  </div>
+
+  @if (demo.isLoading()) {
+    <p class="meta">Učitavanje poslova...</p>
+  } @else if (demo.error()) {
+    <p class="error">Poslovi nisu učitani. Prijavite se kao administrator i pokušajte ponovo.</p>
+  } @else {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Stanje</th>
+            <th scope="col">Vreme izvršavanja</th>
+            <th scope="col">Izvršen u</th>
+            <th scope="col">Akcije</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (job of demo.value()?.jobs ?? []; track job.subjectId) {
+            <tr>
+              <td><span class="badge">{{ statusLabel(job.status) }}</span></td>
+              <td>{{ localTime(job.runAt) }}</td>
+              <td>
+                @if (job.executedAt) {
+                  {{ localTime(job.executedAt) }}
+                } @else {
+                  <span class="meta">—</span>
+                }
+              </td>
+              <td>
+                @if (job.status === 'Scheduled') {
+                  <div class="actions">
+                    <button
+                      class="button"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="openMove(job.subjectId)"
+                    >
+                      Pomeri
+                    </button>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="pending()"
+                      (click)="cancel(job.subjectId)"
+                    >
+                      Otkaži
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="meta">Nema probnih poslova.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (movingSubjectId() !== null) {
+    <form class="card card--narrow stack" (submit)="move($event)">
+      <h2>Pomeranje posla</h2>
+
+      <div class="field">
+        <label for="new-run-at">Novo vreme izvršavanja</label>
+        <input id="new-run-at" type="datetime-local" [formField]="moveForm.runAt" />
+        @if (moveForm.runAt().touched()) {
+          @for (message of moveForm.runAt().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="actions">
+        <button
+          class="button button--primary"
+          type="submit"
+          [disabled]="!moveForm().valid() || pending()"
+        >
+          Pomeri
+        </button>
+        <button class="button" type="button" [disabled]="pending()" (click)="closeMove()">
+          Odustani
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</section>
+
+<section class="stack periodic" aria-labelledby="periodic-title">
+  <h2 id="periodic-title">Periodični probni posao</h2>
+
+  @if (demo.hasValue()) {
+    @if (demo.value().periodicJobLastExecutedAt; as lastExecutedAt) {
+      <p>Poslednje izvršavanje: {{ localTime(lastExecutedAt) }}</p>
+    } @else {
+      <p class="meta">Periodični posao se još nije izvršio.</p>
+    }
+  }
+</section>

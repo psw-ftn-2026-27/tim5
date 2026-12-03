@@ -3,12 +3,14 @@ import { Home } from './home/home';
 import { Login } from './auth/login/login';
 import { Register } from './auth/register/register';
 import { MapDemo } from './map-demo/map-demo';
+import { JobsDemo } from './jobs-demo/jobs-demo';
 
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'login', component: Login },
   { path: 'register', component: Register },
   { path: 'platform/map-demo', component: MapDemo },
+  { path: 'platform/jobs-demo', component: JobsDemo },
   {
     path: 'exploration',
     loadChildren: () =>

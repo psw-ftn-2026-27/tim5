@@ -35,6 +35,8 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Database", _connection.ConnectionString);
+        // No background job runs while a test observes the database; tests call ExecuteJob directly.
+        builder.UseSetting("Jobs:RunServer", "false");
     }
 
     /// <summary>
