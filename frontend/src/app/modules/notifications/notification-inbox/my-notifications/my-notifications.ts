@@ -23,9 +23,14 @@ export class MyNotifications {
 
   protected readonly page = signal(1);
 
-  protected readonly notifications = httpResource<PageResult<NotificationDto>>(
-    () => `/api/notifications/mine?page=${this.page()}&pageSize=${PAGE_SIZE}`,
-  );
+  // On the first page the list also reads the live arrivals, so it loads again whenever a
+  // notification arrives. Later pages do not read them and stay as they are while being read.
+  protected readonly notifications = httpResource<PageResult<NotificationDto>>(() => {
+    if (this.page() === 1) {
+      this.unreadNotifications.arrivals();
+    }
+    return `/api/notifications/mine?page=${this.page()}&pageSize=${PAGE_SIZE}`;
+  });
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);

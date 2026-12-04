@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Notifications.Application;
@@ -8,6 +10,7 @@ using Notifications.Contracts;
 using Notifications.Infrastructure.Persistence;
 using Notifications.Infrastructure.Persistence.NotificationPreferences;
 using Notifications.Infrastructure.Persistence.Notifications;
+using Notifications.Infrastructure.SignalR;
 using Shared.Infrastructure;
 
 namespace Notifications.Infrastructure;
@@ -31,7 +34,15 @@ public static class NotificationsModuleExtensions
         services.AddScoped<NotificationPreferencesQueries>();
 
         services.AddScoped<INotificationsApi, NotificationsApi>();
+        services.AddScoped<IRecipientNotifier, SignalRRecipientNotifier>();
 
         return services;
+    }
+
+    // The hub is internal to the module, so the host maps it through this extension.
+    public static IEndpointRouteBuilder MapNotificationsHub(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapHub<NotificationHub>("/hubs/notifications");
+        return endpoints;
     }
 }
