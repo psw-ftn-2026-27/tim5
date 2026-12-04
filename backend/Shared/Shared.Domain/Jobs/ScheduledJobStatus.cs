@@ -4,5 +4,6 @@ public enum ScheduledJobStatus
 {
     Scheduled,
     Executed,
-    Cancelled
+    Cancelled,
+    Failed
 }
