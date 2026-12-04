@@ -31,11 +31,18 @@ internal static class ScheduledJobSeed
         new DateTime(2026, 11, 21, 10, 0, 0, DateTimeKind.Utc),
         "900004");
 
+    public static readonly ScheduledJob FailedDemoJob = new(
+        DemoJobHandler.DemoKind,
+        Guid.Parse("00000000-0000-0000-0009-000000000005"),
+        new DateTime(2026, 11, 22, 9, 0, 0, DateTimeKind.Utc),
+        "900005");
+
     static ScheduledJobSeed()
     {
         ExecutedDemoJob.MarkExecuted(new DateTime(2026, 11, 20, 9, 0, 5, DateTimeKind.Utc));
         ExecutedRecordingJob.MarkExecuted(new DateTime(2026, 11, 21, 10, 0, 5, DateTimeKind.Utc));
+        FailedDemoJob.MarkFailed();
     }
 
-    public static ScheduledJob[] All => [ScheduledDemoJob, ExecutedDemoJob, ScheduledRecordingJob, ExecutedRecordingJob];
+    public static ScheduledJob[] All => [ScheduledDemoJob, ExecutedDemoJob, ScheduledRecordingJob, ExecutedRecordingJob, FailedDemoJob];
 }

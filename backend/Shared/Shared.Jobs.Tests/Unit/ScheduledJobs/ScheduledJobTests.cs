@@ -25,6 +25,13 @@ public class ScheduledJobTests
         return job;
     }
 
+    private static ScheduledJob CreateFailedJob()
+    {
+        var job = CreateJob();
+        job.MarkFailed();
+        return job;
+    }
+
     [Fact]
     public void Executed_job_cannot_be_rescheduled()
     {
@@ -83,5 +90,75 @@ public class ScheduledJobTests
         var executing = () => job.MarkExecuted(RunAt);
 
         executing.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Failed_job_is_returned_to_scheduled_by_a_retry()
+    {
+        var job = CreateFailedJob();
+
+        job.Retry();
+
+        job.Status.Should().Be(ScheduledJobStatus.Scheduled);
+    }
+
+    [Fact]
+    public void Scheduled_job_cannot_be_retried()
+    {
+        var job = CreateJob();
+
+        var retrying = () => job.Retry();
+
+        retrying.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Executed_job_cannot_be_retried()
+    {
+        var job = CreateExecutedJob();
+
+        var retrying = () => job.Retry();
+
+        retrying.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Cancelled_job_cannot_be_retried()
+    {
+        var job = CreateCancelledJob();
+
+        var retrying = () => job.Retry();
+
+        retrying.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Executed_job_cannot_be_marked_failed()
+    {
+        var job = CreateExecutedJob();
+
+        var failing = () => job.MarkFailed();
+
+        failing.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Cancelled_job_cannot_be_marked_failed()
+    {
+        var job = CreateCancelledJob();
+
+        var failing = () => job.MarkFailed();
+
+        failing.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Failed_job_cannot_be_marked_failed_again()
+    {
+        var job = CreateFailedJob();
+
+        var failing = () => job.MarkFailed();
+
+        failing.Should().Throw<DomainException>();
     }
 }

@@ -1,0 +1,154 @@
+<section class="stack" aria-labelledby="jobs-overview-title">
+  <h1 id="jobs-overview-title">Pregled poslova</h1>
+
+  <div class="toolbar">
+    <h2>Poslovi</h2>
+    <button class="button" type="button" [disabled]="pending()" (click)="refresh()">Osveži</button>
+  </div>
+
+  @if (overview.isLoading()) {
+    <p class="meta">Učitavanje poslova...</p>
+  } @else if (overview.error()) {
+    <p class="error">Poslovi nisu učitani. Prijavite se kao administrator i pokušajte ponovo.</p>
+  } @else if (overview.value(); as current) {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Vrsta</th>
+            <th scope="col">Predmet</th>
+            <th scope="col">Vreme izvršavanja</th>
+            <th scope="col">Stanje</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (job of current.jobs.items; track job.id) {
+            <tr
+              [class.clickable]="job.status === 'Failed'"
+              [attr.tabindex]="job.status === 'Failed' ? 0 : null"
+              (click)="select(job)"
+              (keydown.enter)="select(job)"
+            >
+              <td>{{ job.kind }}</td>
+              <td>{{ job.subjectId }}</td>
+              <td>{{ localTime(job.runAt) }}</td>
+              <td><span class="badge">{{ statusLabel(job.status) }}</span></td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="meta">Nema poslova.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="actions">
+      <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+        Prethodna
+      </button>
+      <span class="meta">Stranica {{ page() }}</span>
+      <button
+        class="button"
+        type="button"
+        [disabled]="isLastPage(current.jobs.totalCount)"
+        (click)="nextPage()"
+      >
+        Sledeća
+      </button>
+    </div>
+  }
+
+  @if (selectedId() !== null) {
+    <section class="card stack" aria-labelledby="job-details-title">
+      <h2 id="job-details-title">Detalji posla</h2>
+
+      @if (details.isLoading()) {
+        <p class="meta">Učitavanje detalja...</p>
+      } @else if (details.error()) {
+        <p class="error">Detalji posla nisu učitani.</p>
+      } @else if (details.value(); as current) {
+        <p>Broj pokušaja: {{ current.attemptCount }}</p>
+
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Vreme greške</th>
+                <th scope="col">Vrsta greške</th>
+                <th scope="col">Poruka</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (failure of current.failures; track $index) {
+                <tr>
+                  <td>{{ localTime(failure.failedAt) }}</td>
+                  <td>{{ failure.exceptionType }}</td>
+                  <td>{{ failure.exceptionMessage }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="meta">Nema zabeleženih grešaka.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <div class="actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending()"
+          (click)="retry()"
+        >
+          Ponovo pokreni
+        </button>
+      </div>
+
+      @if (retried()) {
+        <p class="success">Posao je ponovo predat. Kliknite „Osveži” da vidite ishod.</p>
+      }
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+    </section>
+  }
+</section>
+
+<section class="stack periodic" aria-labelledby="periodic-title">
+  <h2 id="periodic-title">Periodični poslovi</h2>
+
+  @if (overview.hasValue()) {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Vrsta</th>
+            <th scope="col">Poslednje izvršavanje</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (periodicJob of overview.value().periodicJobs; track periodicJob.kind) {
+            <tr>
+              <td>{{ periodicJob.kind }}</td>
+              <td>
+                @if (periodicJob.lastExecutedAt) {
+                  {{ localTime(periodicJob.lastExecutedAt) }}
+                } @else {
+                  <span class="meta">Još se nije izvršio.</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="2" class="meta">Nema periodičnih poslova.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

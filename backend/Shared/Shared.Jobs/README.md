@@ -24,7 +24,7 @@ await _jobScheduler.ScheduleJobAsync("social.team-expiry", team.Id, team.Expires
 
 Ako posao iste vrste i predmeta već postoji, isti poziv ga pomera na novo vreme i ne pravi nov posao. Zato zakazivanje i pomeranje nisu dve metode. Vreme se zadaje u UTC-u. Vreme koje je već prošlo nije greška: takav posao se izvrši odmah.
 
-Ako je posao već izvršen ili otkazan, pomeranje se odbija izuzetkom `DomainException`, koji middleware pretvara u odgovor 400.
+Ako je posao već izvršen, otkazan ili neuspešan, pomeranje se odbija izuzetkom `DomainException`, koji middleware pretvara u odgovor 400.
 
 ## Otkazivanje posla
 
@@ -32,7 +32,7 @@ Ako je posao već izvršen ili otkazan, pomeranje se odbija izuzetkom `DomainExc
 await _jobScheduler.CancelJobAsync("social.team-expiry", team.Id);
 ```
 
-Otkazan posao se ne izvršava. Otkazivanje posla koji ne postoji završava se izuzetkom `NotFoundException`, a otkazivanje izvršenog ili već otkazanog posla izuzetkom `DomainException`.
+Otkazan posao se ne izvršava. Otkazivanje posla koji ne postoji završava se izuzetkom `NotFoundException`, a otkazivanje izvršenog, već otkazanog ili neuspešnog posla izuzetkom `DomainException`.
 
 Zakazani posao se čuva u šemi `jobs`, u transakciji platforme, a ne u transakciji modula. Ako modul posle zakazivanja ne uspe da sačuva svoje promene, posao ostaje zakazan. To je isti prihvaćeni jaz konzistentnosti kao kod svakog poziva drugog modula (odeljak Events u `backend/AGENTS.md`), pa se za njega ne pišu kompenzacioni mehanizmi. Obrada zato uvek proverava stanje agregata pre nego što ga promeni.
 
@@ -74,6 +74,7 @@ Pravila za obradu:
 - Platforma ne preskače zakasnele poslove. Da li kasno izvršenje još ima smisla, odlučuje obrada, odnosno agregat koji ona poziva.
 - Hangfire izvršava posao bar jednom. Platforma zato beleži uspešno izvršenje i odbija ponovno, ali obrada ipak treba da podnese i ponovljen poziv.
 - Neuspešna obrada se ponavlja najviše tri puta, a svaka greška se beleži u logu. Ako obrada pukne, platforma ne beleži izvršenje, pa sledeći pokušaj ponovo poziva obradu.
+- Posao čija obrada ne uspe ni posle svih ponavljanja postaje **neuspešan**. Administrator ga vidi na pregledu poslova i može ručno da ga pokrene još jednom (odeljak Pregled poslova). Modul ga ne može ni pomeriti ni otkazati.
 
 ## Periodični posao
 
@@ -92,15 +93,25 @@ jobScheduler.DefinePeriodicJob("social.leaderboard-refresh", TimeSpan.FromMinute
 
 Nova definicija iste vrste zamenjuje raniju, pa ponovno pokretanje servera ne pravi duplikat. Razmak mora biti ceo broj minuta koji deli sat (1, 2, 3, 4, 5, 6, 10, 12, 15, 20 ili 30 minuta) ili ceo broj sati koji deli dan (1, 2, 3, 4, 6, 8, 12 ili 24 sata). Za svaki drugi razmak server se ne pokreće.
 
+## Pregled poslova
+
+Administrator na stranici `/platform/jobs` vidi poslove svih modula i periodične poslove, otvara detalje neuspešnog posla i ručno ga ponovo pokreće. Krajnje tačke koristi samo `administrator`:
+
+- `GET api/platform/jobs?page=1&pageSize=20` vraća stranicu poslova svih modula, od najnovijeg, sa vrstom, predmetom, vremenom i stanjem, i sve periodične poslove sa poslednjim izvršavanjem.
+- `GET api/platform/jobs/{id}` vraća zabeležene greške i broj pokušaja posla.
+- `POST api/platform/jobs/{id}/retry` ponovo pokreće neuspešan posao. Posao se vraća u zakazan, a Hangfire-u se ponovo predaje isti posao, pa nov posao ne nastaje. To je jedan pokušaj, bez novih automatskih ponavljanja: ako uspe, posao je izvršen, a ako ne uspe, ponovo je neuspešan, uz novu zabeleženu grešku.
+
+Greške i broj pokušaja se ne čuvaju u agregatu `ScheduledJob`, nego se čitaju iz Hangfire-a, koji ih beleži za svaki pokušaj.
+
 ## Elementi projekta
 
 Projekat je, kao i `Identity`, jedan projekat podeljen na tri direktorijuma koji odgovaraju slojevima funkcionalnog modula.
 
-- `Api` sadrži `JobsDemoController` pod adresom `api/platform/jobs-demo` i metodu `AddJobSchedulingControllers`.
-- `Core` sadrži servis `JobSchedulingService`, koji implementira `IJobScheduler`, i servis `JobExecutionService`, koji izvršava poslove kada ih Hangfire pozove. Odvojeni su da bi obrada modula smela da koristi `IJobScheduler`. Tu su i upitna klasa `JobsDemoQueries`, obrade probnih poslova i interfejsi repozitorijuma i Hangfire adaptera.
-- `Infrastructure` sadrži `JobsDbContext` na šemi `jobs`, sa migracijama u `Persistence/Migrations`, i Hangfire adapter u direktorijumu `Hangfire`. Hangfire sam pravi svoje tabele u šemi `hangfire`. Tu su i metoda `AddJobScheduling` i inicijalizator, koji primenjuje migracije i definiše probni periodični posao.
+- `Api` sadrži `JobsDemoController` pod adresom `api/platform/jobs-demo`, `JobsOverviewController` pod adresom `api/platform/jobs` i metodu `AddJobSchedulingControllers`.
+- `Core` sadrži servis `JobSchedulingService`, koji implementira `IJobScheduler`, i servis `JobExecutionService`, koji izvršava poslove kada ih Hangfire pozove. Odvojeni su da bi obrada modula smela da koristi `IJobScheduler`. `JobExecutionService` beleži i neuspeh posla koji je potrošio sva ponavljanja. Grupa `JobsOverview` sadrži upitnu klasu `JobsOverviewQueries` i servis `JobsOverviewService` za ručno ponovno pokretanje. Tu su i upitna klasa `JobsDemoQueries`, obrade probnih poslova i interfejsi repozitorijuma i Hangfire adaptera.
+- `Infrastructure` sadrži `JobsDbContext` na šemi `jobs`, sa migracijama u `Persistence/Migrations`, i Hangfire adapter u direktorijumu `Hangfire`. U adapteru je i filter `JobFailureFilter`, koji posle poslednjeg neuspešnog pokušaja posla poziva beleženje neuspeha. Hangfire sam pravi svoje tabele u šemi `hangfire`. Tu su i metoda `AddJobScheduling` i inicijalizator, koji primenjuje migracije i definiše probni periodični posao.
 
-Zakazani jednokratni posao je deljeni agregat `ScheduledJob` u `Shared.Domain/Jobs`. On čuva pravila: izvršen ili otkazan posao ne može da se pomeri, otkaže ni ponovo izvrši.
+Zakazani jednokratni posao je deljeni agregat `ScheduledJob` u `Shared.Domain/Jobs`. On čuva pravila: izvršen, otkazan ili neuspešan posao ne može da se pomeri, otkaže ni ponovo izvrši; neuspešnim postaje samo zakazan posao, a ručno se ponovo pokreće samo neuspešan.
 
 ## Probni poslovi
 
@@ -112,7 +123,7 @@ Funkcionalnost se pokazuje na demo stranici `/platform/jobs-demo`, koju koristi 
 
 ## Testovi
 
-Testovi su u projektu `Shared.Jobs.Tests`. Hangfire server je isključen u svakoj testnoj aplikaciji podešavanjem `Jobs:RunServer` u klasi `ExplorerApiFactory`, pa se tokom testa nijedan posao ne izvršava u pozadini. Servis `JobExecutionService` se za izvršavanje posla poziva direktno iz test fabrike. Fabrika projekta registruje probnu obradu vrste `test.recording`, koja beleži pozive. To je jedini dozvoljeni izuzetak od pravila o test dvojnicima (`backend/AGENTS.md`, Testing).
+Testovi su u projektu `Shared.Jobs.Tests`. Hangfire server je isključen u svakoj testnoj aplikaciji podešavanjem `Jobs:RunServer` u klasi `ExplorerApiFactory`, pa se tokom testa nijedan posao ne izvršava u pozadini. Servis `JobExecutionService` se za izvršavanje posla i beleženje neuspeha poziva direktno iz test fabrike. Fabrika projekta registruje probnu obradu vrste `test.recording`, koja beleži pozive. To je jedini dozvoljeni izuzetak od pravila o test dvojnicima (`backend/AGENTS.md`, Testing).
 
 Migracija se dodaje komandom:
 

@@ -41,6 +41,20 @@ public sealed class JobExecutionService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    // Called by Hangfire once a job has used up all its retries. The failure itself (error and attempt)
+    // is recorded by Hangfire; the job only records that it failed, so it can be retried manually.
+    public async Task FailJobAsync(string kind, Guid subjectId)
+    {
+        var job = await _jobRepository.GetByKindAndSubjectAsync(kind, subjectId);
+        if (job is null)
+        {
+            throw new NotFoundException("No job of this kind is scheduled for the subject.");
+        }
+
+        job.MarkFailed();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     // Called by Hangfire for each run of a periodic job.
     public Task ExecutePeriodicJobAsync(string kind)
     {

@@ -59,11 +59,30 @@ public sealed class ScheduledJob : AggregateRoot
         ExecutedAt = at;
     }
 
+    // Recorded when Hangfire has used up all retries of the job.
+    public void MarkFailed()
+    {
+        EnsureScheduled();
+
+        Status = ScheduledJobStatus.Failed;
+    }
+
+    // A manual retry returns the same job to scheduled, so its next run is recorded by MarkExecuted or MarkFailed.
+    public void Retry()
+    {
+        if (Status != ScheduledJobStatus.Failed)
+        {
+            throw new DomainException("Only a failed job can be retried.");
+        }
+
+        Status = ScheduledJobStatus.Scheduled;
+    }
+
     private void EnsureScheduled()
     {
         if (Status != ScheduledJobStatus.Scheduled)
         {
-            throw new DomainException("The job has already been executed or cancelled.");
+            throw new DomainException("The job is not scheduled; it has already been executed, cancelled or has failed.");
         }
     }
 }
