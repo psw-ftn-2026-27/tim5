@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Payment.Tests" />
+    <InternalsVisibleTo Include="Shared.Mail.Tests" />
   </ItemGroup>
 
 </Project>

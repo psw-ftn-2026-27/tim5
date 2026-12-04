@@ -12,7 +12,8 @@ public abstract class BaseArchitectureTests
     protected static readonly string[] Modules = ["Exploration", "Games", "Social", "Payment", "Notifications"];
     protected static readonly string[] Layers = ["Api", "Application", "Contracts", "Domain", "Infrastructure"];
     protected static readonly string[] SharedProjects =
-        ["Shared.Domain", "Shared.Api", "Shared.Infrastructure", "Shared.Jobs.Contracts", "Shared.Jobs"];
+        ["Shared.Domain", "Shared.Api", "Shared.Infrastructure", "Shared.Jobs.Contracts", "Shared.Jobs",
+            "Shared.Mail.Contracts", "Shared.Mail"];
 
     protected static readonly Architecture Architecture = new ArchLoader()
         .LoadAssemblies(Modules

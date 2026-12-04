@@ -34,6 +34,8 @@ Ovde su i DTO klase koje krajnje tačke primaju i vraćaju. Klase `RegisterDto` 
 
 Klasa `IdentityApi` implementira kontrakt `IIdentityApi` iz projekta `Identity.Contracts`. Kao i kontroler, direktno koristi klasu `UserManager` i projektuje korisnike u strukturu `UserSummaryDto`.
 
+Klasa `UserEmailDirectory` implementira interfejs `IUserEmailDirectory`, koji deklariše projekat `Shared.Mail`. Kroz nju servis za mejl pronalazi adresu elektronske pošte korisnika kome šalje mejl. Adresa zato nije deo kontrakta `IIdentityApi` i nijedan modul je ne dobija. Klasa `DemoUserDirectory` na isti način implementira interfejs `IDemoUserDirectory` iz projekta `Shared.Mail` i vraća spisak korisnika sa identifikatorom i korisničkim imenom za demo stranicu slanja mejla. Zbog ove dve klase projekat `Identity` referencira projekat `Shared.Mail`, a ne obrnuto.
+
 ### Infrastructure
 
 Sadrži pristup bazi i uključivanje modula u aplikaciju. Klasa `IdentityModuleDbContext` nasleđuje gotov kontekst biblioteke ASP.NET Core Identity i smešta njegove tabele u šemu `identity`, po pravilu da svaki modul ima svoju šemu. Direktorijum `Migrations` sadrži migracije te šeme.

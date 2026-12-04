@@ -24,7 +24,8 @@ backend/
                                    Images/: UploadedImage (shared aggregate),
                                    ImageFile (value object), UploadQuota
                                    (domain service); Jobs/: ScheduledJob
-                                   (shared aggregate)                        [platform]
+                                   (shared aggregate); Mail/: MailTemplate
+                                   (value object)                            [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history);
@@ -39,6 +40,13 @@ backend/
                                    jobs schema, jobs demo endpoints; see its
                                    README                                    [platform]
     Shared.Jobs.Tests/                                                       [platform]
+    Shared.Mail.Contracts/         IMailSender: mail to users for modules,
+                                   references nothing                        [platform]
+    Shared.Mail/                   single project like Shared.Jobs: sending
+                                   and delivery over Hangfire, SMTP adapter,
+                                   mail demo endpoint; declares the address
+                                   port Identity implements; see its README  [platform]
+    Shared.Mail.Tests/                                                       [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
                                    reseed, test JWTs, background job server
                                    off), WellKnownUsers                      [platform]
@@ -69,8 +77,8 @@ The compiler enforces the layering instead of a reviewer having to spot it.
 ## Reference rules
 
 - `Domain` references `Shared.Domain` and nothing else. No EF Core, no ASP.NET.
-- `Application` references `Domain`, its own `Contracts`, and `Shared.Jobs.Contracts`.
-  Never `Infrastructure`, never ASP.NET.
+- `Application` references `Domain`, its own `Contracts`, `Shared.Jobs.Contracts`, and
+  `Shared.Mail.Contracts`. Never `Infrastructure`, never ASP.NET.
 - `Contracts` references nothing. Primitives, IDs, and contract types built from them.
 - `Api` references `Application` and `Shared.Api`, plus
   `<FrameworkReference Include="Microsoft.AspNetCore.App" />`.
@@ -81,8 +89,11 @@ The compiler enforces the layering instead of a reviewer having to spot it.
   the same way it would reference another module's `Contracts`.
 - No module references `Shared.Jobs`; background jobs are reached only through
   `Shared.Jobs.Contracts`, which references nothing.
+- No module references `Shared.Mail`; mail is reached only through
+  `Shared.Mail.Contracts`, which references nothing. `Identity` references `Shared.Mail`
+  to implement the port through which the mail service reads a user's address.
 - `Host.Api` references every module's `Infrastructure` (for DI) and `Api` (for controller
-  discovery), plus the `Identity` and `Shared.Jobs` projects.
+  discovery), plus the `Identity`, `Shared.Jobs`, and `Shared.Mail` projects.
 
 Verified by ArchUnitNET in `Host.Tests` and run in CI. If you add a project reference,
 expect the arch tests to have an opinion about it.
@@ -276,6 +287,24 @@ The platform's `Shared.Jobs` runs the jobs on Hangfire; a module sees only
 
 The step-by-step guide, with examples, is `Shared/Shared.Jobs/README.md`.
 
+## Mail
+
+A module sends mail to platform users through `IMailSender` in `Shared.Mail.Contracts`,
+already referenced from every `Application` project. It is injected into a service like
+any other contract:
+
+- `SendMail(subject, body, data, recipientIds)` takes a template as text, with
+  placeholders such as `{teamName}`, the data that fills them, and the recipients as user
+  IDs. The module writes its templates in its own code and never sees an address.
+- A placeholder without a value (missing or blank) rejects the whole mail with a
+  `DomainException` before anything is sent.
+- Each recipient gets a background delivery of its own, run on Hangfire under the
+  background job rules (at least once, three retries, every failure logged). A user who
+  does not exist or a failing mail server shows up only there, never in the module's
+  request. Nothing about a mail is stored.
+
+The step-by-step guide, with examples, is `Shared/Shared.Mail/README.md`.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked
@@ -378,7 +407,10 @@ The one exception is `Shared.Jobs.Tests`: its factory registers a recording `IJo
 for a test-only kind via `ConfigureTestServices`, because a module's handler has no
 observable effect of its own there. The Hangfire server is off in every test host
 (`ExplorerApiFactory`), so no job runs in the background during a test; `ExecuteJob` is
-called directly on the service resolved from the factory.
+called directly on the service resolved from the factory. `Shared.Mail.Tests` applies the
+rule itself: its factory replaces the SMTP mail server with a recording one, because the
+mail server is an out-of-process dependency without a test instance. Its tests observe a
+handed-over mail in Hangfire's storage and call `DeliverMail` directly, like `ExecuteJob`.
 
 Architecture tests in `Host.Tests` use ArchUnitNET and encode the reference rules above.
 The module list in `BaseArchitectureTests` is the only place they change when a module
