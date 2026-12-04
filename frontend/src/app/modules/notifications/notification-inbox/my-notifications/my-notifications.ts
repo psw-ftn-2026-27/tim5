@@ -1,6 +1,6 @@
 import { httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { UnreadNotifications } from '../../../../shared/notifications/unread-notifications';
 import { serverMessage } from '../../../../shared/util/server-message';
@@ -12,7 +12,7 @@ const PAGE_SIZE = 20;
 
 @Component({
   selector: 'app-my-notifications',
-  imports: [NotificationList],
+  imports: [NotificationList, RouterLink],
   styleUrl: './my-notifications.scss',
   templateUrl: './my-notifications.html',
 })

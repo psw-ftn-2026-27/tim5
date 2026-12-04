@@ -9,3 +9,12 @@ export interface NotificationDto {
   createdAt: string;
   isRead: boolean;
 }
+
+export interface NotificationTypePreferenceDto {
+  type: NotificationType;
+  isEnabled: boolean;
+}
+
+export interface NotificationPreferencesInputDto {
+  disabledTypes: NotificationType[];
+}
