@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
+using Shared.Mail.Core.MailDelivery;
+using Shared.Mail.Core.MailDemo;
 
 namespace Identity.Infrastructure;
 
@@ -15,6 +17,8 @@ public static class IdentityModuleExtensions
         services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
         services.AddScoped<JwtTokenFactory>();
         services.AddScoped<IIdentityApi, IdentityApi>();
+        services.AddScoped<IUserEmailDirectory, UserEmailDirectory>();
+        services.AddScoped<IDemoUserDirectory, DemoUserDirectory>();
         services.AddHostedService<IdentityModuleInitializer>();
 
         services.AddIdentityCore<ApplicationUser>(options => options.User.RequireUniqueEmail = true)

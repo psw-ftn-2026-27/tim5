@@ -52,6 +52,9 @@
     <Project Path="Shared/Shared.Jobs.Contracts/Shared.Jobs.Contracts.csproj" />
     <Project Path="Shared/Shared.Jobs.Tests/Shared.Jobs.Tests.csproj" />
     <Project Path="Shared/Shared.Jobs/Shared.Jobs.csproj" />
+    <Project Path="Shared/Shared.Mail.Contracts/Shared.Mail.Contracts.csproj" />
+    <Project Path="Shared/Shared.Mail.Tests/Shared.Mail.Tests.csproj" />
+    <Project Path="Shared/Shared.Mail/Shared.Mail.csproj" />
     <Project Path="Shared/Shared.Tests/Shared.Tests.csproj" />
   </Folder>
   <Project Path="Host.Api/Host.Api.csproj" />

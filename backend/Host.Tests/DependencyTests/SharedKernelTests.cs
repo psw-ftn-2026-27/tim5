@@ -24,6 +24,13 @@ public class SharedKernelTests : BaseArchitectureTests
     }
 
     [Fact]
+    public void Shared_mail_contracts_depend_on_nothing()
+    {
+        AssertNoDependency("Shared.Mail.Contracts",
+            "Shared.Domain", "Shared.Api", "Shared.Infrastructure", "Shared.Jobs.Contracts", "Shared.Jobs", "Shared.Mail");
+    }
+
+    [Fact]
     public void Shared_domain_is_framework_free()
     {
         AssertNoNamespaceDependency("Shared.Domain", "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore");
