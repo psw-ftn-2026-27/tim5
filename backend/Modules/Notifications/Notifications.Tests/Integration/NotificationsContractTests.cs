@@ -46,4 +46,30 @@ public class NotificationsContractTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<NotificationsDbContext>();
         assertContext.Notifications.Count(notification => notification.RecipientId == recipientId).Should().Be(countBefore);
     }
+
+    [Fact]
+    public async Task Sending_a_notification_stores_it_and_tells_its_recipient_it_arrived()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var notificationsApi = scope.ServiceProvider.GetRequiredService<INotificationsApi>();
+
+        await notificationsApi.SendAsync(WellKnownUsers.SecondExplorer, NotificationType.Challenge, "Nov izazov", "Izazvani ste na kviz o Petrovaradinu.", null);
+
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        assertContext.Notifications.Should().ContainSingle(notification =>
+            notification.RecipientId == WellKnownUsers.SecondExplorer && notification.Text == "Izazvani ste na kviz o Petrovaradinu.");
+        Factory.Services.GetRequiredService<NotifiedRecipients>().Ids.Should().Equal(WellKnownUsers.SecondExplorer);
+    }
+
+    [Fact]
+    public async Task Sending_a_type_the_recipient_disabled_tells_no_one()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var notificationsApi = scope.ServiceProvider.GetRequiredService<INotificationsApi>();
+        var recipientId = NotificationPreferencesSeed.ExplorersWithClubDisabled.UserId;
+
+        await notificationsApi.SendAsync(recipientId, NotificationType.Club, "Poziv u klub", "Pozvani ste u klub Ljubitelji Petrovaradina.", null);
+
+        Factory.Services.GetRequiredService<NotifiedRecipients>().Ids.Should().BeEmpty();
+    }
 }

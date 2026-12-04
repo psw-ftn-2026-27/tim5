@@ -10,19 +10,24 @@ public sealed class NotificationsApi : INotificationsApi
     private readonly INotificationRepository _notificationRepository;
     private readonly INotificationPreferencesRepository _preferencesRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IRecipientNotifier _recipientNotifier;
 
     public NotificationsApi(
         INotificationRepository notificationRepository,
         INotificationPreferencesRepository preferencesRepository,
-        IUnitOfWork unitOfWork)
+        IUnitOfWork unitOfWork,
+        IRecipientNotifier recipientNotifier)
     {
         _notificationRepository = notificationRepository;
         _preferencesRepository = preferencesRepository;
         _unitOfWork = unitOfWork;
+        _recipientNotifier = recipientNotifier;
     }
 
     // A notification of a type the recipient disabled is not created. The caller sees the same
     // outcome either way, so the sending module never learns the recipient's preferences.
+    // The recipient is told only after the save, so a live message never announces a notification
+    // that is not in the database.
     public async Task SendAsync(Guid recipientId, Contracts.NotificationType type, string title, string text, string? link)
     {
         var preferences = await _preferencesRepository.GetByUserAsync(recipientId);
@@ -34,6 +39,8 @@ public sealed class NotificationsApi : INotificationsApi
 
         _notificationRepository.Add(notification);
         await _unitOfWork.SaveChangesAsync();
+
+        await _recipientNotifier.NotifyAsync(recipientId);
     }
 
     // The contract carries its own copy of the type list, because Contracts does not

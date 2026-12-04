@@ -15,8 +15,10 @@ backend/
   Explorer.slnx                    solution (slnx format)                    [platform]
   Directory.Build.props            net10.0, Nullable, TreatWarningsAsErrors  [platform]
   Directory.Packages.props         central package versions                  [platform]
-  Host.Api/                        composition root: program, JWT validation,
-                                   exception middleware, OpenAPI + Scalar    [platform]
+  Host.Api/                        composition root: program, JWT validation
+                                   (also from the access_token query string
+                                   for /hubs), SignalR, exception middleware,
+                                   OpenAPI + Scalar                          [platform]
   Host.Tests/                      ArchUnitNET architecture tests            [platform]
   Shared/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
@@ -83,6 +85,9 @@ The compiler enforces the layering instead of a reviewer having to spot it.
 - `Api` references `Application` and `Shared.Api`, plus
   `<FrameworkReference Include="Microsoft.AspNetCore.App" />`.
 - `Infrastructure` references `Application`, `Domain`, and `Shared.Infrastructure`.
+  The one exception is `Notifications.Infrastructure`, which also has
+  `<FrameworkReference Include="Microsoft.AspNetCore.App" />`, because it holds the
+  SignalR hub and the adapter that sends live notifications through it.
 - A module may reference another module's `Contracts` project and nothing else from it.
 - No module references `Identity`. Other modules carry a `UserId` as a plain ID. A
   module that needs usernames references `Identity.Contracts` from its `Application`,
@@ -421,7 +426,9 @@ is added.
 - Each module wires itself through exactly two extensions, both called by `Host.Api` and
   nothing else: `AddXxxModule(IServiceCollection, IConfiguration)` in `Infrastructure`
   (which registers the module's `DbContext` on its own schema via `AddModuleDbContext`)
-  and `Add<Name>Controllers(IMvcBuilder)` in `Api`.
+  and `Add<Name>Controllers(IMvcBuilder)` in `Api`. The one exception is Notifications,
+  which adds a third, `MapNotificationsHub(IEndpointRouteBuilder)` in `Infrastructure`,
+  so its SignalR hub can stay `internal` like every other Infrastructure type.
 - EF mapping configuration is one static class per aggregate, `<Aggregate>Configuration`,
   exposing a `Configure<Aggregates>(this ModelBuilder)` extension and holding one private
   method per mapped type. `OnModelCreating` calls one extension per aggregate; inner
