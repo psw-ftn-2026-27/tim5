@@ -1,0 +1,68 @@
+<div class="card card--narrow stack">
+  <h1>Notification settings</h1>
+
+  @if (saved()) {
+    <p class="success">Your settings have been saved.</p>
+  }
+
+  @if (preferences.isLoading()) {
+    <p class="meta">Loading settings...</p>
+  } @else if (preferences.error()) {
+    <p class="error">Settings could not be loaded.</p>
+  } @else if (preferences.value(); as current) {
+    @if (!editing()) {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (preference of current; track preference.type) {
+              <tr>
+                <td>{{ preference.type }}</td>
+                <td>
+                  <span class="badge">{{ preference.isEnabled ? 'Enabled' : 'Disabled' }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="button button--primary" type="button" (click)="startEdit(current)">
+          Edit
+        </button>
+      </div>
+    } @else {
+      <form class="stack" (submit)="save($event)">
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
+
+        @for (preference of form.preferences; track $index) {
+          <div class="field">
+            <label>
+              <input type="checkbox" [formField]="preference.isEnabled" />
+              {{ preference.type().value() }}
+            </label>
+          </div>
+        }
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="pending()">
+            Save
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="cancelEdit()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+  }
+
+  <p><a routerLink="/notifications">Back to notifications</a></p>
+</div>
