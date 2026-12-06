@@ -13,6 +13,9 @@ internal static class LocationChallengeSeed
     // Its first hidden point is exactly at the Exploration seed positions at the fortress galleries,
     // its second about 130 m from them.
     public static readonly LocationChallenge PublishedGalleriesPassageHuntWithTwoPoints;
+    // Its only hidden point is exactly at the Exploration seed positions at the fortress galleries,
+    // so a check from there completes it.
+    public static readonly LocationChallenge PublishedGalleriesLookoutHuntWithOnePoint;
 
     static LocationChallengeSeed()
     {
@@ -34,9 +37,13 @@ internal static class LocationChallengeSeed
         PublishedGalleriesPassageHuntWithTwoPoints.AddHiddenPoint(UploadedImageSeed.AdministratorsLinkedGalleriesPassagePhoto.Id, new Location(45.2530, 19.8636));
         PublishedGalleriesPassageHuntWithTwoPoints.AddHiddenPoint(UploadedImageSeed.AdministratorsLinkedRavelinStepsPhoto.Id, new Location(45.2539, 19.8647));
         PublishedGalleriesPassageHuntWithTwoPoints.Publish();
+
+        PublishedGalleriesLookoutHuntWithOnePoint = new("Vidikovac galerija", 40, new Location(45.2532, 19.8638));
+        PublishedGalleriesLookoutHuntWithOnePoint.AddHiddenPoint(UploadedImageSeed.AdministratorsLinkedGalleriesLookoutPhoto.Id, new Location(45.2530, 19.8636));
+        PublishedGalleriesLookoutHuntWithOnePoint.Publish();
     }
 
     public static LocationChallenge[] All =>
         [DraftQuayHuntWithoutPoints, DraftFortressHuntWithThreePoints, PublishedDanubeQuayHuntWithOnePoint, PublishedFortressGalleriesHuntWithTwoPoints,
-            PublishedGalleriesPassageHuntWithTwoPoints];
+            PublishedGalleriesPassageHuntWithTwoPoints, PublishedGalleriesLookoutHuntWithOnePoint];
 }

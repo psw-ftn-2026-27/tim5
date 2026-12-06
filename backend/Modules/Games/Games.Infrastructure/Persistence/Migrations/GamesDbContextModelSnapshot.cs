@@ -94,6 +94,23 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("LocationChallenges", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.PlayerProgresses.PlayerProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("PlayerProgresses", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.Quizzes.Quiz", b =>
                 {
                     b.Property<Guid>("Id")
@@ -257,6 +274,84 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Navigation("StartLocation")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.PlayerProgresses.PlayerProgress", b =>
+                {
+                    b.OwnsMany("Games.Domain.PlayerProgresses.AchievedTitle", "AchievedTitles", b1 =>
+                        {
+                            b1.Property<Guid>("PlayerProgressId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("AchievedAt");
+
+                            b1.HasKey("PlayerProgressId", "__synthesizedOrdinal");
+
+                            b1.ToTable("PlayerProgresses", "games");
+
+                            b1
+                                .ToJson("AchievedTitles")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PlayerProgressId");
+
+                            b1.OwnsOne("Games.Domain.PlayerProgresses.Title", "Title", b2 =>
+                                {
+                                    b2.Property<Guid>("AchievedTitlePlayerProgressId");
+
+                                    b2.Property<int>("AchievedTitle__synthesizedOrdinal");
+
+                                    b2.Property<string>("Name")
+                                        .IsRequired();
+
+                                    b2.Property<int>("XpThreshold");
+
+                                    b2.HasKey("AchievedTitlePlayerProgressId", "AchievedTitle__synthesizedOrdinal");
+
+                                    b2.ToTable("PlayerProgresses", "games");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("AchievedTitlePlayerProgressId", "AchievedTitle__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Title")
+                                .IsRequired();
+                        });
+
+                    b.OwnsMany("Games.Domain.PlayerProgresses.XpGain", "XpGains", b1 =>
+                        {
+                            b1.Property<Guid>("PlayerProgressId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("EarnedAt");
+
+                            b1.Property<string>("Source")
+                                .IsRequired();
+
+                            b1.Property<Guid>("SourceId");
+
+                            b1.Property<int>("Xp");
+
+                            b1.HasKey("PlayerProgressId", "__synthesizedOrdinal");
+
+                            b1.ToTable("PlayerProgresses", "games");
+
+                            b1
+                                .ToJson("XpGains")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("PlayerProgressId");
+                        });
+
+                    b.Navigation("AchievedTitles");
+
+                    b.Navigation("XpGains");
                 });
 
             modelBuilder.Entity("Games.Domain.Quizzes.Quiz", b =>

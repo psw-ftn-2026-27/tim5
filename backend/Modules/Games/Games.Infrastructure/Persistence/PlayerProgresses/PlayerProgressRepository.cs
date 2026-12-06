@@ -1,0 +1,25 @@
+using Games.Application.PlayerProgresses;
+using Games.Domain.PlayerProgresses;
+using Microsoft.EntityFrameworkCore;
+
+namespace Games.Infrastructure.Persistence.PlayerProgresses;
+
+internal sealed class PlayerProgressRepository : IPlayerProgressRepository
+{
+    private readonly GamesDbContext _dbContext;
+
+    public PlayerProgressRepository(GamesDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public Task<PlayerProgress?> GetByUserAsync(Guid userId)
+    {
+        return _dbContext.PlayerProgresses.FirstOrDefaultAsync(progress => progress.UserId == userId);
+    }
+
+    public void Add(PlayerProgress progress)
+    {
+        _dbContext.PlayerProgresses.Add(progress);
+    }
+}

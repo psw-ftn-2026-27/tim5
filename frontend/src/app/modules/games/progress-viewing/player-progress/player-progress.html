@@ -1,0 +1,85 @@
+<div class="stack">
+  <p><a routerLink="/games">Back to games</a></p>
+
+  <h1>My progress</h1>
+
+  @if (progress.isLoading()) {
+    <p class="meta">Loading your progress...</p>
+  } @else if (progress.error()) {
+    <p class="error">Your progress could not be loaded.</p>
+  } @else if (progress.value(); as current) {
+    <section class="card stack">
+      <p class="total">{{ current.totalXp }} XP</p>
+      <p>Title: <span class="badge">{{ current.currentTitle }}</span></p>
+
+      @if (current.nextTitle; as next) {
+        <!-- The bar fills from 0 XP up to the XP the next title needs. -->
+        <progress [value]="current.totalXp" [max]="current.totalXp + next.missingXp"></progress>
+        <p class="meta">{{ next.missingXp }} XP more to {{ next.title }}</p>
+      } @else {
+        <p class="success">You have reached the highest title.</p>
+      }
+    </section>
+
+    <h2>Titles</h2>
+
+    <ul class="history">
+      @for (achieved of current.titleHistory; track achieved.title) {
+        <li>
+          {{ achieved.title }}
+          <span class="meta">{{ formatTime(achieved.achievedAt) }}</span>
+        </li>
+      } @empty {
+        <li class="meta">You have not reached a title yet.</li>
+      }
+    </ul>
+
+    <h2>XP history</h2>
+
+    @if (xpHistory.isLoading()) {
+      <p class="meta">Loading XP history...</p>
+    } @else if (xpHistory.error()) {
+      <p class="error">XP history could not be loaded.</p>
+    } @else if (xpHistory.value(); as history) {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>XP</th>
+              <th>Earned at</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (gain of history.items; track gain.source + gain.sourceId) {
+              <tr>
+                <td>{{ gain.source }}</td>
+                <td>{{ gain.xp }}</td>
+                <td>{{ formatTime(gain.earnedAt) }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="meta">You have not earned XP yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+          Previous
+        </button>
+        <span class="meta">Page {{ page() }}</span>
+        <button
+          class="button"
+          type="button"
+          [disabled]="isLastPage(history.totalCount)"
+          (click)="nextPage()"
+        >
+          Next
+        </button>
+      </div>
+    }
+  }
+</div>

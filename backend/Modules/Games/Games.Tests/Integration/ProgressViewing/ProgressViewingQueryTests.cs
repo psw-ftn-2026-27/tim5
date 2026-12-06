@@ -1,0 +1,44 @@
+using System.Net.Http.Json;
+using FluentAssertions;
+using Games.Application.ProgressViewing;
+using Games.Domain.PlayerProgresses;
+using Games.Tests.Integration.Seeds;
+using Shared.Domain;
+using Shared.Tests;
+using Xunit;
+
+namespace Games.Tests.Integration.ProgressViewing;
+
+public class ProgressViewingQueryTests : BaseIntegrationTest
+{
+    public ProgressViewingQueryTests(GamesApiFactory factory) : base(factory) { }
+
+    [Fact]
+    public async Task Player_without_any_xp_gain_has_zero_xp_and_the_beginner_title()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var progress = await client.GetFromJsonAsync<PlayerProgressDto>("/api/games/progress", JsonOptions);
+
+        progress!.TotalXp.Should().Be(0);
+        progress.CurrentTitle.Should().Be(Title.Beginner.Name);
+        progress.NextTitle.Should().Be(new NextTitleDto(Title.Explorer.Name, Title.Explorer.XpThreshold));
+        progress.TitleHistory.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Xp_history_shows_the_players_gains_newest_first()
+    {
+        var seeded = PlayerProgressSeed.ExplorerWithThreeLocationChallengeGains;
+        var expected = seeded.XpGains.OrderByDescending(gain => gain.EarnedAt).ToList();
+        var client = Factory.CreateClientFor(seeded.UserId, "explorer");
+
+        var page = await client.GetFromJsonAsync<PageResult<XpGainDto>>(
+            "/api/games/progress/xp-history?page=1&pageSize=20",
+            JsonOptions);
+
+        page!.TotalCount.Should().Be(seeded.XpGains.Count);
+        page.Items.Should().Equal(
+            expected.Select(gain => new XpGainDto(gain.Source, gain.SourceId, gain.Xp, gain.EarnedAt)));
+    }
+}

@@ -8,6 +8,8 @@ using Games.Application.LocationChallengeAuthoring;
 using Games.Application.LocationChallengeBrowsing;
 using Games.Application.LocationChallengeLifecycle;
 using Games.Application.LocationChallenges;
+using Games.Application.PlayerProgresses;
+using Games.Application.ProgressViewing;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizLifecycle;
 using Games.Application.Quizzes;
@@ -18,6 +20,7 @@ using Games.Application.UploadedImages;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.LocationChallengeActivations;
 using Games.Infrastructure.Persistence.LocationChallenges;
+using Games.Infrastructure.Persistence.PlayerProgresses;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallenges;
 using Games.Infrastructure.Persistence.UploadedImages;
@@ -44,6 +47,8 @@ public static class GamesModuleExtensions
         services.AddScoped<ILocationChallengeReadRepository, LocationChallengeReadRepository>();
         services.AddScoped<ILocationChallengeActivationRepository, LocationChallengeActivationRepository>();
         services.AddScoped<ILocationChallengeActivationReadRepository, LocationChallengeActivationReadRepository>();
+        services.AddScoped<IPlayerProgressRepository, PlayerProgressRepository>();
+        services.AddScoped<IPlayerProgressReadRepository, PlayerProgressReadRepository>();
         services.AddScoped<IUploadedImageRepository, UploadedImageRepository>();
         services.AddScoped<IUploadedImageReadRepository, UploadedImageReadRepository>();
 
@@ -62,6 +67,7 @@ public static class GamesModuleExtensions
         services.AddScoped<LocationChallengeBrowsingQueries>();
         services.AddScoped<LocationChallengeActivationService>();
         services.AddScoped<LocationChallengeActivationQueries>();
+        services.AddScoped<ProgressViewingQueries>();
 
         return services;
     }

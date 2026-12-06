@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Games.Domain.LocationChallengeActivations;
 using Games.Domain.LocationChallenges;
+using Games.Domain.PlayerProgresses;
 using Games.Domain.Quizzes;
 using Shared.Domain.Exceptions;
 using Xunit;
@@ -29,6 +30,11 @@ public class LocationCheckerTests
         return challenge.Activate(Guid.NewGuid(), StartLocation, 10);
     }
 
+    private static PlayerProgress CreateProgress()
+    {
+        return new PlayerProgress(Guid.NewGuid());
+    }
+
     private static Location NorthOf(Location location, double meters)
     {
         return new Location(location.Latitude + meters / MetersPerDegreeOfLatitude, location.Longitude);
@@ -43,7 +49,7 @@ public class LocationCheckerTests
         var activation = Activate(challenge);
         var point = challenge.HiddenPoints[0];
 
-        LocationChecker.Check(challenge, activation, NorthOf(point.Location, 4.99), Now);
+        LocationChecker.Check(challenge, activation, CreateProgress(), NorthOf(point.Location, 4.99), Now);
 
         activation.DiscoveredPointIds.Should().Equal(point.Id);
     }
@@ -54,7 +60,7 @@ public class LocationCheckerTests
         var challenge = CreatePublishedChallengeWithTwoPoints();
         var activation = Activate(challenge);
 
-        var checking = () => LocationChecker.Check(challenge, activation, NorthOf(challenge.HiddenPoints[0].Location, 6), Now);
+        var checking = () => LocationChecker.Check(challenge, activation, CreateProgress(), NorthOf(challenge.HiddenPoints[0].Location, 6), Now);
 
         checking.Should().Throw<DomainException>();
         activation.DiscoveredPointIds.Should().BeEmpty();
@@ -67,7 +73,7 @@ public class LocationCheckerTests
         var activation = Activate(challenge);
         var secondPoint = challenge.HiddenPoints[1];
 
-        LocationChecker.Check(challenge, activation, secondPoint.Location, Now);
+        LocationChecker.Check(challenge, activation, CreateProgress(), secondPoint.Location, Now);
 
         activation.DiscoveredPointIds.Should().Equal(secondPoint.Id);
     }
@@ -78,9 +84,9 @@ public class LocationCheckerTests
         var challenge = CreatePublishedChallengeWithTwoPoints();
         var activation = Activate(challenge);
         var firstPoint = challenge.HiddenPoints[0];
-        LocationChecker.Check(challenge, activation, firstPoint.Location, Now);
+        LocationChecker.Check(challenge, activation, CreateProgress(), firstPoint.Location, Now);
 
-        var checking = () => LocationChecker.Check(challenge, activation, firstPoint.Location, Now);
+        var checking = () => LocationChecker.Check(challenge, activation, CreateProgress(), firstPoint.Location, Now);
 
         checking.Should().Throw<DomainException>();
         activation.DiscoveredPointIds.Should().Equal(firstPoint.Id);
@@ -92,10 +98,39 @@ public class LocationCheckerTests
     {
         var challenge = CreatePublishedChallengeWithTwoPoints();
         var activation = Activate(challenge);
-        LocationChecker.Check(challenge, activation, challenge.HiddenPoints[0].Location, Now.AddMinutes(-10));
+        LocationChecker.Check(challenge, activation, CreateProgress(), challenge.HiddenPoints[0].Location, Now.AddMinutes(-10));
 
-        LocationChecker.Check(challenge, activation, challenge.HiddenPoints[1].Location, Now);
+        LocationChecker.Check(challenge, activation, CreateProgress(), challenge.HiddenPoints[1].Location, Now);
 
         activation.Completion.Should().Be(new Completion(Now, challenge.Xp));
+    }
+
+    [Fact]
+    public void Discovering_the_last_point_adds_the_challenge_xp_to_the_progress()
+    {
+        var challenge = CreatePublishedChallengeWithTwoPoints();
+        var activation = Activate(challenge);
+        var progress = CreateProgress();
+        LocationChecker.Check(challenge, activation, progress, challenge.HiddenPoints[0].Location, Now.AddMinutes(-10));
+
+        LocationChecker.Check(challenge, activation, progress, challenge.HiddenPoints[1].Location, Now);
+
+        progress.XpGains.Should().ContainSingle();
+        progress.XpGains[0].Source.Should().Be(LocationChecker.XpSource);
+        progress.XpGains[0].SourceId.Should().Be(challenge.Id);
+        progress.XpGains[0].Xp.Should().Be(challenge.Xp);
+        progress.XpGains[0].EarnedAt.Should().Be(Now);
+    }
+
+    [Fact]
+    public void Discovering_a_point_that_is_not_the_last_adds_no_xp_to_the_progress()
+    {
+        var challenge = CreatePublishedChallengeWithTwoPoints();
+        var activation = Activate(challenge);
+        var progress = CreateProgress();
+
+        LocationChecker.Check(challenge, activation, progress, challenge.HiddenPoints[0].Location, Now);
+
+        progress.XpGains.Should().BeEmpty();
     }
 }

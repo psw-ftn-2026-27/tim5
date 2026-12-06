@@ -1,0 +1,20 @@
+// Pages of the Games module use the module's own accent.
+:host {
+  --color-accent: var(--color-accent-games);
+  --color-accent-text: var(--color-accent-games-text);
+}
+
+.total {
+  font-size: var(--font-size-xl);
+  margin: 0;
+}
+
+progress {
+  accent-color: var(--color-accent);
+  width: 100%;
+}
+
+.history {
+  margin: 0;
+  padding-left: var(--space-4);
+}
