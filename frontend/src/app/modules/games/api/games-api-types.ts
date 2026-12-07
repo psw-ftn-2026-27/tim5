@@ -155,3 +155,27 @@ export interface ActiveLocationChallengeDto {
   discoveredPointCount: number;
   completion: CompletionDto | null;
 }
+
+export interface NextTitleDto {
+  title: string;
+  missingXp: number;
+}
+
+export interface AchievedTitleDto {
+  title: string;
+  achievedAt: string;
+}
+
+export interface PlayerProgressDto {
+  totalXp: number;
+  currentTitle: string;
+  nextTitle: NextTitleDto | null;
+  titleHistory: AchievedTitleDto[];
+}
+
+export interface XpGainDto {
+  source: string;
+  sourceId: string;
+  xp: number;
+  earnedAt: string;
+}

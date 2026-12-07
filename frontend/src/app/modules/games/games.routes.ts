@@ -6,6 +6,7 @@ import { CreateLocationChallenge } from './location-challenge-authoring/create-l
 import { LocationChallengeDetails } from './location-challenge-authoring/location-challenge-details/location-challenge-details';
 import { LocationChallengeList } from './location-challenge-authoring/location-challenge-list/location-challenge-list';
 import { NearbyLocationChallenges } from './location-challenge-browsing/nearby-location-challenges/nearby-location-challenges';
+import { PlayerProgress } from './progress-viewing/player-progress/player-progress';
 import { CreateQuiz } from './quiz-authoring/create-quiz/create-quiz';
 import { EditQuiz } from './quiz-authoring/edit-quiz/edit-quiz';
 import { QuizList } from './quiz-authoring/quiz-list/quiz-list';
@@ -25,4 +26,5 @@ export const gamesRoutes: Routes = [
   { path: 'location-challenges/:id', component: LocationChallengeDetails },
   { path: 'nearby', component: NearbyLocationChallenges },
   { path: 'active/:id', component: ActiveLocationChallenge },
+  { path: 'progress', component: PlayerProgress },
 ];

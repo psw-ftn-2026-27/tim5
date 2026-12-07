@@ -1,10 +1,12 @@
 using Games.Application;
 using Games.Domain.LocationChallengeActivations;
 using Games.Domain.LocationChallenges;
+using Games.Domain.PlayerProgresses;
 using Games.Domain.Quizzes;
 using Games.Domain.SocialChallenges;
 using Games.Infrastructure.Persistence.LocationChallengeActivations;
 using Games.Infrastructure.Persistence.LocationChallenges;
+using Games.Infrastructure.Persistence.PlayerProgresses;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallenges;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +23,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<Quiz> Quizzes => Set<Quiz>();
     public DbSet<LocationChallenge> LocationChallenges => Set<LocationChallenge>();
     public DbSet<LocationChallengeActivation> LocationChallengeActivations => Set<LocationChallengeActivation>();
+    public DbSet<PlayerProgress> PlayerProgresses => Set<PlayerProgress>();
     public DbSet<UploadedImage> UploadedImages => Set<UploadedImage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -30,6 +33,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigureQuizzes();
         builder.ConfigureLocationChallenges();
         builder.ConfigureLocationChallengeActivations();
+        builder.ConfigurePlayerProgresses();
         builder.ConfigureUploadedImages();
     }
 }
