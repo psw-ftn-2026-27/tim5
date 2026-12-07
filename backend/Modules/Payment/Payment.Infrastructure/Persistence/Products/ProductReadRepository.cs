@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Payment.Application.Discounting;
 using Payment.Application.Products;
 using Payment.Application.Listing;
 using Payment.Application.Shopping;
@@ -36,6 +37,15 @@ internal sealed class ProductReadRepository : IProductReadRepository
             .Where(product => product.OwnerId == ownerId)
             .OrderBy(product => product.Name)
             .Select(product => new MyProductDto(product.EntityId, product.Name))
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<DiscountableProductDto>> GetDiscountableProductsAsync(Guid ownerId)
+    {
+        return await _dbContext.Products
+            .Where(product => product.OwnerId == ownerId && product.Price.Value != 0)
+            .OrderBy(product => product.Name)
+            .Select(product => new DiscountableProductDto(product.EntityId, product.Name, product.Price.Value))
             .ToListAsync();
     }
 }

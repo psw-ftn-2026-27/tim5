@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
 using Payment.Application.Depositing;
 using Payment.Application.CouponCreating;
+using Payment.Application.Discounting;
+using Payment.Application.Discounts;
 using Payment.Application.Coupons;
 using Payment.Application.GiftCardPurchasing;
 using Payment.Application.GiftCardReading;
@@ -21,6 +23,7 @@ using Payment.Contracts;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.Coupons;
+using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.TourPurchaseTokens;
@@ -53,6 +56,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<ITourPurchaseTokenReadRepository, TourPurchaseTokenReadRepository>();
         services.AddScoped<IPurchaseRepository, PurchaseRepository>();
         services.AddScoped<IPurchaseReadRepository, PurchaseReadRepository>();
+        services.AddScoped<IDiscountRepository, DiscountRepository>();
+        services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
 
         services.AddScoped<WalletReadingQueries>();
         services.AddScoped<GiftCardPurchasingService>();
@@ -69,6 +74,9 @@ public static class PaymentModuleExtensions
         services.AddScoped<ShoppingQueries>();
         services.AddScoped<Payment.Domain.ShoppingCarts.BenefitCalculator>();
         services.AddScoped<PurchasingQueries>();
+        services.AddScoped<DiscountingService>();
+        services.AddScoped<DiscountingQueries>();
+        services.AddScoped<Payment.Domain.Discounts.DiscountOverlap>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

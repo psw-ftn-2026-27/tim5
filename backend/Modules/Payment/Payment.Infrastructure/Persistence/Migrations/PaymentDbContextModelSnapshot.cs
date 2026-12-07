@@ -58,6 +58,51 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("Coupons", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.Discounts.Discount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("EndedEarlyAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("ProductIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Percentage", "Payment.Domain.Discounts.Discount.Percentage#DiscountPercentage", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("Value")
+                                .HasColumnType("integer")
+                                .HasColumnName("Percentage");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Period", "Payment.Domain.Discounts.Discount.Period#DiscountPeriod", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<DateOnly>("EndDate")
+                                .HasColumnType("date")
+                                .HasColumnName("EndDate");
+
+                            b1.Property<DateOnly>("StartDate")
+                                .HasColumnType("date")
+                                .HasColumnName("StartDate");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.ToTable("Discounts", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.GiftCards.GiftCard", b =>
                 {
                     b.Property<Guid>("Id")
