@@ -45,4 +45,20 @@ public class JobExecutionCommandTests : BaseIntegrationTest
         var stored = assertContext.ScheduledJobs.Single(job => job.Id == seeded.Id);
         stored.ExecutedAt.Should().Be(seeded.ExecutedAt);
     }
+
+    // FailJob has no HTTP entry point either; Hangfire calls it once a job has used up its retries.
+    [Fact]
+    public async Task Recording_a_failure_turns_a_scheduled_job_into_a_failed_job()
+    {
+        var seeded = ScheduledJobSeed.ScheduledRecordingJob;
+        using var scope = Factory.Services.CreateScope();
+        var executionService = scope.ServiceProvider.GetRequiredService<JobExecutionService>();
+
+        await executionService.FailJobAsync(seeded.Kind, seeded.SubjectId);
+
+        using var assertContext = Factory.CreateContext<JobsDbContext>();
+        var stored = assertContext.ScheduledJobs.Single(job => job.Id == seeded.Id);
+        stored.Status.Should().Be(ScheduledJobStatus.Failed);
+        stored.ExecutedAt.Should().BeNull();
+    }
 }

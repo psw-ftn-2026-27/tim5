@@ -31,6 +31,13 @@ internal sealed class HangfireJobQueue : IJobQueue
         _backgroundJobs.Delete(externalJobId);
     }
 
+    // Requeues the existing Hangfire job instead of creating a new one. Its retry count stays at the
+    // limit, so AutomaticRetry does not retry it again and the requeued job gets one attempt.
+    public void Requeue(string externalJobId)
+    {
+        _backgroundJobs.Requeue(externalJobId);
+    }
+
     // The periodic job is kept under its kind as a fixed identifier, so a second definition replaces the first.
     public void DefinePeriodic(string kind, TimeSpan interval)
     {

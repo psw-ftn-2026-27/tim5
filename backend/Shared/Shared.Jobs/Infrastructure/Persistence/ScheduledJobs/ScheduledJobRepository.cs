@@ -13,6 +13,11 @@ internal sealed class ScheduledJobRepository : IScheduledJobRepository
         _dbContext = dbContext;
     }
 
+    public Task<ScheduledJob?> GetByIdAsync(Guid id)
+    {
+        return _dbContext.ScheduledJobs.FirstOrDefaultAsync(job => job.Id == id);
+    }
+
     public Task<ScheduledJob?> GetByKindAndSubjectAsync(string kind, Guid subjectId)
     {
         return _dbContext.ScheduledJobs.FirstOrDefaultAsync(job => job.Kind == kind && job.SubjectId == subjectId);

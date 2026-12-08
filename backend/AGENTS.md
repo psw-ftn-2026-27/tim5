@@ -39,8 +39,8 @@ backend/
                                    modules, references nothing               [platform]
     Shared.Jobs/                   single project like Identity: the
                                    scheduling service, Hangfire adapter,
-                                   jobs schema, jobs demo endpoints; see its
-                                   README                                    [platform]
+                                   jobs schema, jobs demo and jobs overview
+                                   endpoints; see its README                 [platform]
     Shared.Jobs.Tests/                                                       [platform]
     Shared.Mail.Contracts/         IMailSender: mail to users for modules,
                                    references nothing                        [platform]
@@ -289,6 +289,9 @@ The platform's `Shared.Jobs` runs the jobs on Hangfire; a module sees only
   module initializer with `IJobScheduler.DefinePeriodicJob(kind, interval)` at startup.
 - The platform runs a job at least once, retries a failing one up to three times, and
   logs every failure. A handler must therefore tolerate a repeated call.
+- A job that still fails after the three retries is marked failed. The module can neither
+  move nor cancel it; an administrator sees it on the jobs overview (`/platform/jobs`) and
+  may retry it by hand, which runs the same job once more without new automatic retries.
 
 The step-by-step guide, with examples, is `Shared/Shared.Jobs/README.md`.
 
@@ -411,8 +414,8 @@ and that has no test instance. Never for the database or the module's own classe
 The one exception is `Shared.Jobs.Tests`: its factory registers a recording `IJobHandler`
 for a test-only kind via `ConfigureTestServices`, because a module's handler has no
 observable effect of its own there. The Hangfire server is off in every test host
-(`ExplorerApiFactory`), so no job runs in the background during a test; `ExecuteJob` is
-called directly on the service resolved from the factory. `Shared.Mail.Tests` applies the
+(`ExplorerApiFactory`), so no job runs in the background during a test; `ExecuteJob` and
+`FailJob` are called directly on the service resolved from the factory. `Shared.Mail.Tests` applies the
 rule itself: its factory replaces the SMTP mail server with a recording one, because the
 mail server is an out-of-process dependency without a test instance. Its tests observe a
 handed-over mail in Hangfire's storage and call `DeliverMail` directly, like `ExecuteJob`.

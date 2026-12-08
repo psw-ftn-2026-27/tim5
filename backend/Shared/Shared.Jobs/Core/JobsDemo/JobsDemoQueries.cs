@@ -1,3 +1,4 @@
+using Shared.Jobs.Core.PeriodicJobs;
 using Shared.Jobs.Core.ScheduledJobs;
 
 namespace Shared.Jobs.Core.JobsDemo;
