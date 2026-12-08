@@ -125,6 +125,44 @@ Funkcionalnost se pokazuje na demo stranici `/platform/jobs-demo`, koju koristi 
 
 Testovi su u projektu `Shared.Jobs.Tests`. Hangfire server je isključen u svakoj testnoj aplikaciji podešavanjem `Jobs:RunServer` u klasi `ExplorerApiFactory`, pa se tokom testa nijedan posao ne izvršava u pozadini. Servis `JobExecutionService` se za izvršavanje posla i beleženje neuspeha poziva direktno iz test fabrike. Fabrika projekta registruje probnu obradu vrste `test.recording`, koja beleži pozive. To je jedini dozvoljeni izuzetak od pravila o test dvojnicima (`backend/AGENTS.md`, Testing).
 
+## Testiranje poslova u modulu
+
+Modul ne vidi `JobsDbContext` ni šemu `jobs`. Poslove u testu zadaje, posmatra i obrađuje kroz tri metode klase `ExplorerApiFactory` iz projekta `Shared.Tests`, koji test projekat modula već referencira. U testovima se nijedan posao ne izvršava sam, jer je Hangfire server isključen. Zato test zakazivanja proverava stanje i vreme posla, a posledicu posla proverava test obrade.
+
+**Početno stanje.** Modul koji koristi poslove uvek poziva `ReseedJobs` u konstruktoru svog `BaseIntegrationTest`, pored `Reseed` za svoju bazu. Metoda pre svakog testa briše sve poslove i upisuje zadate, pa nijedan test ne zatiče poslove prethodnog. Modul koji nema zakazane poslove u početnom stanju poziva je sa `[]`:
+
+```csharp
+Factory.Reseed<PaymentDbContext>(PaymentSeed.All);
+Factory.ReseedJobs(PaymentJobSeed.All);
+```
+
+Zakazani poslovi su imenovane instance `ScheduledJob` u seed klasi modula, napravljene kroz konstruktor i metode agregata, kao i svaki drugi seed. Spoljni identifikator posla je izmišljen brojčani tekst, kao u `Shared.Jobs.Tests`:
+
+```csharp
+public static readonly ScheduledJob ScheduledDiscountEnd = new(
+    "payment.discount-end",
+    DiscountSeed.ActiveDiscount.Id,
+    new DateTime(2030, 1, 10, 9, 0, 0, DateTimeKind.Utc),
+    "910001");
+```
+
+**Test zakazivanja.** Akcija je HTTP zahtev komande koja zakazuje, pomera ili otkazuje posao. Posao se zatim čita metodom `GetScheduledJob(kind, subjectId)`, koja vraća `ScheduledJobView(Status, RunAt)` ili `null` kad posla nema i ništa ne menja:
+
+```csharp
+var job = Factory.GetScheduledJob("payment.discount-end", discountId);
+job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Scheduled, endsAt));
+```
+
+**Test obrade.** Obrada nema HTTP ulaz, pa je akcija poziv `RunJobHandlerAsync(kind, subjectId)`. Metoda otvara scope i poziva `IJobHandler` te vrste, kao što to radi platforma kad posao dospe. Posledica se proverava u bazi modula, kroz `CreateContext`:
+
+```csharp
+await Factory.RunJobHandlerAsync("payment.discount-end", discount.Id);
+
+using var assertContext = Factory.CreateContext<PaymentDbContext>();
+```
+
+Pokretanje obrade iz test fabrike i posmatranje kroz `GetScheduledJob` su izuzeci od pravila integracionih testova koji važe za sve module (`backend/AGENTS.md`, Testing).
+
 Migracija se dodaje komandom:
 
 ```

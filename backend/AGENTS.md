@@ -51,7 +51,7 @@ backend/
     Shared.Mail.Tests/                                                       [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
                                    reseed, test JWTs, background job server
-                                   off), WellKnownUsers                      [platform]
+                                   off, job test helpers), WellKnownUsers    [platform]
   Modules/
     Identity/
       Identity/                    single project, platform-owned, see below [platform]
@@ -419,6 +419,13 @@ observable effect of its own there. The Hangfire server is off in every test hos
 rule itself: its factory replaces the SMTP mail server with a recording one, because the
 mail server is an out-of-process dependency without a test instance. Its tests observe a
 handed-over mail in Hangfire's storage and call `DeliverMail` directly, like `ExecuteJob`.
+
+Two exceptions to the integration-test channels hold for every module that uses jobs.
+A handler has no HTTP entry point, so its test's action is
+`Factory.RunJobHandlerAsync(kind, subjectId)`. A module cannot open `JobsDbContext`, so
+it seeds jobs with `Factory.ReseedJobs(...)` in its base class (with `[]` when it seeds
+none) and observes them with `Factory.GetScheduledJob(kind, subjectId)`. See
+`Shared/Shared.Jobs/README.md`.
 
 Architecture tests in `Host.Tests` use ArchUnitNET and encode the reference rules above.
 The module list in `BaseArchitectureTests` is the only place they change when a module
