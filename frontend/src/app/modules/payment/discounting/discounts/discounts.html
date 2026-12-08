@@ -1,0 +1,159 @@
+<div class="stack">
+  <p><a routerLink="/payment">Back to Payment</a></p>
+  <h1>Discounts</h1>
+
+  @if (!showForm()) {
+    <button class="button button--primary" type="button" (click)="openCreate()">Create discount</button>
+  } @else {
+    <section class="card card--narrow stack" aria-labelledby="discount-form-title">
+      <h2 id="discount-form-title">{{ editingId() ? 'Edit discount' : 'Create discount' }}</h2>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <h3>Products</h3>
+      @if (products.isLoading()) {
+        <p class="meta">Loading your products...</p>
+      } @else if (products.error()) {
+        <p class="error" role="alert">Could not load your products. Try again later.</p>
+      } @else if (products.value(); as productList) {
+        @if (productList.length === 0) {
+          <p class="meta">You have no products that can be discounted.</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">Full price</th>
+                  <th scope="col"></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (product of productList; track product.productId) {
+                  <tr>
+                    <td>{{ product.name }}</td>
+                    <td>{{ product.price }} EC</td>
+                    <td>
+                      @if (isSelected(product.productId)) {
+                        <button class="button" type="button" (click)="removeProduct(product.productId)">Remove</button>
+                      } @else {
+                        <button class="button" type="button" (click)="addProduct(product.productId)">Add</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      <form class="stack" (submit)="save($event)">
+        <div class="field">
+          <label for="discount-percentage">Discount percentage</label>
+          <input id="discount-percentage" type="number" step="1" [formField]="form.percentage" />
+          @if (form.percentage().touched()) {
+            @for (message of form.percentage().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <label for="discount-start">Start date</label>
+          <input id="discount-start" type="date" [formField]="form.startDate" />
+          @if (form.startDate().touched()) {
+            @for (message of form.startDate().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <label for="discount-end">End date</label>
+          <input id="discount-end" type="date" [formField]="form.endDate" />
+          @if (form.endDate().touched()) {
+            @for (message of form.endDate().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+            {{ pending() ? 'Saving...' : 'Save discount' }}
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">Cancel</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (discounts.isLoading()) {
+    <p class="meta">Loading your discounts...</p>
+  } @else if (discounts.error()) {
+    <p class="error">Could not load your discounts. Log in as an explorer and try again.</p>
+  } @else if (discounts.value(); as discountList) {
+    @if (discountList.length === 0) {
+      <p class="meta">You have no discounts</p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Products</th>
+              <th scope="col">Discount</th>
+              <th scope="col">From</th>
+              <th scope="col">To</th>
+              <th scope="col">State</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (discount of discountList; track discount.id) {
+              <tr>
+                <td>{{ productNames(discount) }}</td>
+                <td>{{ discount.percentage }}%</td>
+                <td>{{ discount.startDate }}</td>
+                <td>{{ discount.endDate }}</td>
+                <td><span class="badge">{{ discount.state }}</span></td>
+                <td>
+                  @if (isConfirming(discount, 'delete')) {
+                    <div class="actions">
+                      <span>Delete?</span>
+                      <button class="button button--danger" type="button" [disabled]="pending()" (click)="confirm(discount, 'delete')">Yes</button>
+                      <button class="button" type="button" [disabled]="pending()" (click)="cancelConfirm()">No</button>
+                    </div>
+                  } @else if (isConfirming(discount, 'end')) {
+                    <div class="actions">
+                      <span>End now?</span>
+                      <button class="button button--danger" type="button" [disabled]="pending()" (click)="confirm(discount, 'end')">Yes</button>
+                      <button class="button" type="button" [disabled]="pending()" (click)="cancelConfirm()">No</button>
+                    </div>
+                  } @else {
+                    @switch (discount.state) {
+                      @case ('Scheduled') {
+                        <div class="actions">
+                          <button class="button" type="button" [disabled]="pending()" (click)="openEdit(discount)">Edit</button>
+                          <button class="button button--danger" type="button" [disabled]="pending()" (click)="askToConfirm(discount, 'delete')">Delete</button>
+                        </div>
+                      }
+                      @case ('Active') {
+                        <button class="button" type="button" [disabled]="pending()" (click)="askToConfirm(discount, 'end')">End now</button>
+                      }
+                    }
+                  }
+                  @if (rowErrorFor(discount); as message) {
+                    <p class="error" role="alert">{{ message }}</p>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
