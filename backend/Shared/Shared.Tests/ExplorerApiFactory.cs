@@ -9,6 +9,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Npgsql;
+using Shared.Domain.Jobs;
+using Shared.Jobs.Contracts;
+using Shared.Jobs.Infrastructure.Persistence;
 
 namespace Shared.Tests;
 
@@ -72,6 +75,41 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
     {
         var scope = Services.CreateScope();
         return scope.ServiceProvider.GetRequiredService<TContext>();
+    }
+
+    /// <summary>
+    /// Restores the jobs schema to the module's seeded jobs, the same way <see cref="Reseed{TContext}"/>
+    /// restores the module's own database. Called from the module's test base class before every
+    /// test, with an empty list when the module seeds no jobs, so no test sees jobs left by another.
+    /// </summary>
+    public void ReseedJobs(IEnumerable<ScheduledJob> jobs)
+    {
+        Reseed<JobsDbContext>(jobs);
+    }
+
+    /// <summary>
+    /// Reads the job of the given kind and subject, so a test can observe what a command
+    /// scheduled, moved or cancelled. Returns null when there is no such job; never changes it.
+    /// </summary>
+    public ScheduledJobView? GetScheduledJob(string kind, Guid subjectId)
+    {
+        using var context = CreateContext<JobsDbContext>();
+        return context.ScheduledJobs
+            .Where(job => job.Kind == kind && job.SubjectId == subjectId)
+            .Select(job => new ScheduledJobView(job.Status, job.RunAt))
+            .SingleOrDefault();
+    }
+
+    /// <summary>
+    /// Runs the module's handler of the given kind for the given subject, the way the platform
+    /// runs it when the job is due. No job runs by itself in a test (the background job server
+    /// is off), so a handler test calls this and asserts the consequence in the module's database.
+    /// </summary>
+    public async Task RunJobHandlerAsync(string kind, Guid subjectId)
+    {
+        using var scope = Services.CreateScope();
+        var handlers = scope.ServiceProvider.GetServices<IJobHandler>();
+        await handlers.Single(handler => handler.Kind == kind).ExecuteAsync(subjectId);
     }
 
     /// <summary>
