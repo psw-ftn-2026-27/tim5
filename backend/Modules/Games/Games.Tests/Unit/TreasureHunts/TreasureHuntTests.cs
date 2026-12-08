@@ -1,0 +1,292 @@
+using FluentAssertions;
+using Games.Domain.Quizzes;
+using Games.Domain.TreasureHunts;
+using Shared.Domain.Exceptions;
+using Xunit;
+
+namespace Games.Tests.Unit.TreasureHunts;
+
+public class TreasureHuntTests
+{
+    private static Location CreateLocation() => new(45.2517, 19.8628);
+
+    private static List<Question> CreateQuestions() =>
+        [new Question("Koliko hodnika ima tvrđava?", [new Answer("Oko 16 km", true), new Answer("Oko 2 km", false)])];
+
+    private static TreasureHunt CreateHunt() => new("Blago tvrđave", "Pronađite skriveno blago tvrđave.", 150);
+
+    private static TreasureHunt CreateHuntWithQuiz()
+    {
+        var hunt = CreateHunt();
+        hunt.AddQuiz("Tajne tvrđave", "Odgovorite na pitanja.", CreateLocation(), CreateQuestions());
+        return hunt;
+    }
+
+    private static TreasureHunt CreateHuntWithThreeChallenges()
+    {
+        var hunt = CreateHunt();
+        hunt.AddLocationChallenge("Kapije tvrđave", CreateLocation());
+        hunt.AddLocationChallenge("Podzemni hodnici", CreateLocation());
+        hunt.AddLocationChallenge("Bastion", CreateLocation());
+        return hunt;
+    }
+
+    private static List<string> NamesByOrderNumber(TreasureHunt hunt) =>
+        hunt.LocationChallenges.OrderBy(challenge => challenge.OrderNumber).Select(challenge => challenge.Name).ToList();
+
+    private static TreasureHunt CreateHuntWithOneHiddenPoint()
+    {
+        var hunt = CreateHunt();
+        hunt.AddLocationChallenge("Kapije tvrđave", CreateLocation());
+        hunt.AddHiddenPoint(hunt.LocationChallenges[0].Id, Guid.NewGuid(), new Location(45.2522, 19.8615));
+        return hunt;
+    }
+
+    [Theory]
+    [InlineData("", "Pronađite blago.", 150)]
+    [InlineData("   ", "Pronađite blago.", 150)]
+    [InlineData("Blago tvrđave", "", 150)]
+    [InlineData("Blago tvrđave", "   ", 150)]
+    [InlineData("Blago tvrđave", "Pronađite blago.", 0)]
+    [InlineData("Blago tvrđave", "Pronađite blago.", -10)]
+    public void Hunt_without_a_name_or_description_or_with_xp_not_greater_than_zero_cannot_be_created(string name, string description, int xp)
+    {
+        var creation = () => new TreasureHunt(name, description, xp);
+
+        creation.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData("   ", "Novi opis.", 100)]
+    [InlineData("Novo ime", "   ", 100)]
+    [InlineData("Novo ime", "Novi opis.", 0)]
+    public void Changing_a_hunt_cannot_write_an_invalid_name_description_or_xp_into_it(string name, string description, int xp)
+    {
+        var hunt = CreateHunt();
+
+        var update = () => hunt.Update(name, description, xp);
+
+        update.Should().Throw<DomainException>();
+        hunt.Name.Should().Be("Blago tvrđave");
+        hunt.Description.Should().Be("Pronađite skriveno blago tvrđave.");
+        hunt.Xp.Should().Be(150);
+    }
+
+    [Fact]
+    public void Hunt_does_not_take_a_second_quiz()
+    {
+        var hunt = CreateHuntWithQuiz();
+
+        var adding = () => hunt.AddQuiz("Drugi kviz", "Nova uputstva.", CreateLocation(), CreateQuestions());
+
+        adding.Should().Throw<DomainException>();
+        hunt.Quiz!.Name.Should().Be("Tajne tvrđave");
+    }
+
+    [Theory]
+    [InlineData("", "Odgovorite na pitanja.")]
+    [InlineData("   ", "Odgovorite na pitanja.")]
+    [InlineData("Tajne tvrđave", "")]
+    [InlineData("Tajne tvrđave", "   ")]
+    public void Quiz_without_a_name_or_instructions_is_not_added(string name, string instructions)
+    {
+        var hunt = CreateHunt();
+
+        var adding = () => hunt.AddQuiz(name, instructions, CreateLocation(), CreateQuestions());
+
+        adding.Should().Throw<DomainException>();
+        hunt.Quiz.Should().BeNull();
+    }
+
+    [Fact]
+    public void Quiz_without_questions_is_not_added()
+    {
+        var hunt = CreateHunt();
+
+        var adding = () => hunt.AddQuiz("Tajne tvrđave", "Odgovorite na pitanja.", CreateLocation(), []);
+
+        adding.Should().Throw<DomainException>();
+        hunt.Quiz.Should().BeNull();
+    }
+
+    [Fact]
+    public void Changing_the_quiz_of_a_hunt_without_one_is_rejected()
+    {
+        var hunt = CreateHunt();
+
+        var change = () => hunt.ChangeQuiz("Tajne tvrđave", "Odgovorite na pitanja.", CreateLocation(), CreateQuestions());
+
+        change.Should().Throw<NotFoundException>();
+        hunt.Quiz.Should().BeNull();
+    }
+
+    [Fact]
+    public void Removing_the_quiz_of_a_hunt_without_one_is_rejected()
+    {
+        var hunt = CreateHunt();
+
+        var removal = () => hunt.RemoveQuiz();
+
+        removal.Should().Throw<NotFoundException>();
+    }
+
+    [Fact]
+    public void New_location_challenge_gets_the_next_order_number()
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+
+        hunt.AddLocationChallenge("Petrovaradinski sat", CreateLocation());
+
+        hunt.LocationChallenges.Single(challenge => challenge.Name == "Petrovaradinski sat")
+            .OrderNumber.Should().Be(4);
+    }
+
+    [Fact]
+    public void Challenges_after_a_removed_location_challenge_get_an_order_number_smaller_by_one()
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+        var removed = hunt.LocationChallenges.Single(challenge => challenge.Name == "Podzemni hodnici");
+
+        hunt.RemoveLocationChallenge(removed.Id);
+
+        hunt.LocationChallenges.Single(challenge => challenge.Name == "Kapije tvrđave").OrderNumber.Should().Be(1);
+        hunt.LocationChallenges.Single(challenge => challenge.Name == "Bastion").OrderNumber.Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData("Kapije tvrđave", 3, new[] { "Podzemni hodnici", "Bastion", "Kapije tvrđave" })]
+    [InlineData("Bastion", 1, new[] { "Bastion", "Kapije tvrđave", "Podzemni hodnici" })]
+    public void Moving_a_location_challenge_forward_or_backward_shifts_the_others_and_keeps_the_numbers_from_one_to_n(
+        string name, int orderNumber, string[] expectedNames)
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+        var challenge = hunt.LocationChallenges.Single(challenge => challenge.Name == name);
+
+        hunt.MoveLocationChallenge(challenge.Id, orderNumber);
+
+        NamesByOrderNumber(hunt).Should().Equal(expectedNames);
+        hunt.LocationChallenges.Select(challenge => challenge.OrderNumber).Should().BeEquivalentTo([1, 2, 3]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(4)]
+    public void Moving_a_location_challenge_to_an_order_number_outside_one_to_n_is_rejected(int orderNumber)
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+        var challenge = hunt.LocationChallenges.Single(challenge => challenge.Name == "Podzemni hodnici");
+
+        var move = () => hunt.MoveLocationChallenge(challenge.Id, orderNumber);
+
+        move.Should().Throw<DomainException>();
+        NamesByOrderNumber(hunt).Should().Equal("Kapije tvrđave", "Podzemni hodnici", "Bastion");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Location_challenge_without_a_name_is_not_added(string name)
+    {
+        var hunt = CreateHunt();
+
+        var adding = () => hunt.AddLocationChallenge(name, CreateLocation());
+
+        adding.Should().Throw<DomainException>();
+        hunt.LocationChallenges.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Location_challenge_without_a_start_location_is_not_added()
+    {
+        var hunt = CreateHunt();
+
+        var adding = () => hunt.AddLocationChallenge("Kapije tvrđave", null!);
+
+        adding.Should().Throw<DomainException>();
+        hunt.LocationChallenges.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Changing_a_location_challenge_that_is_not_in_the_hunt_is_rejected()
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+
+        var change = () => hunt.ChangeLocationChallenge(Guid.NewGuid(), "Petrovaradinski sat", CreateLocation());
+
+        change.Should().Throw<NotFoundException>();
+        hunt.LocationChallenges.Should().NotContain(challenge => challenge.Name == "Petrovaradinski sat");
+    }
+
+    [Fact]
+    public void Removing_a_location_challenge_that_is_not_in_the_hunt_is_rejected()
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+
+        var removal = () => hunt.RemoveLocationChallenge(Guid.NewGuid());
+
+        removal.Should().Throw<NotFoundException>();
+        hunt.LocationChallenges.Should().HaveCount(3);
+    }
+
+    [Fact]
+    public void Hidden_point_is_not_added_to_a_location_challenge_that_is_not_in_the_hunt()
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+
+        var adding = () => hunt.AddHiddenPoint(Guid.NewGuid(), Guid.NewGuid(), new Location(45.2522, 19.8615));
+
+        adding.Should().Throw<NotFoundException>();
+        hunt.LocationChallenges.Should().OnlyContain(challenge => challenge.HiddenPoints.Count == 0);
+    }
+
+    [Fact]
+    public void Hidden_point_is_not_added_without_a_photo()
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+        var challenge = hunt.LocationChallenges[0];
+
+        var adding = () => hunt.AddHiddenPoint(challenge.Id, Guid.Empty, new Location(45.2522, 19.8615));
+
+        adding.Should().Throw<DomainException>();
+        challenge.HiddenPoints.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Hidden_point_is_not_added_without_a_location()
+    {
+        var hunt = CreateHuntWithThreeChallenges();
+        var challenge = hunt.LocationChallenges[0];
+
+        var adding = () => hunt.AddHiddenPoint(challenge.Id, Guid.NewGuid(), null!);
+
+        adding.Should().Throw<DomainException>();
+        challenge.HiddenPoints.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Changing_a_hidden_point_that_is_not_in_the_location_challenge_is_rejected()
+    {
+        var hunt = CreateHuntWithOneHiddenPoint();
+        var challenge = hunt.LocationChallenges[0];
+        var imageId = challenge.HiddenPoints[0].ImageId;
+
+        var change = () => hunt.ChangeHiddenPoint(challenge.Id, Guid.NewGuid(), Guid.NewGuid(), new Location(45.2509, 19.8641));
+
+        change.Should().Throw<NotFoundException>();
+        challenge.HiddenPoints.Should().ContainSingle()
+            .Which.ImageId.Should().Be(imageId);
+    }
+
+    [Fact]
+    public void Removing_a_hidden_point_that_is_not_in_the_location_challenge_is_rejected()
+    {
+        var hunt = CreateHuntWithOneHiddenPoint();
+        var challenge = hunt.LocationChallenges[0];
+
+        var removal = () => hunt.RemoveHiddenPoint(challenge.Id, Guid.NewGuid());
+
+        removal.Should().Throw<NotFoundException>();
+        challenge.HiddenPoints.Should().HaveCount(1);
+    }
+}

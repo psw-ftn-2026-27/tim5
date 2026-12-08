@@ -179,3 +179,79 @@ export interface XpGainDto {
   xp: number;
   earnedAt: string;
 }
+
+export interface TreasureHuntSummaryDto {
+  id: string;
+  name: string;
+  xp: number;
+  challengeCount: number;
+  status: ChallengeStatus;
+}
+
+export interface HuntQuizDto {
+  id: string;
+  name: string;
+  instructions: string;
+  location: LocationDto;
+  questions: QuestionDto[];
+}
+
+export interface HuntLocationChallengeSummaryDto {
+  id: string;
+  name: string;
+  orderNumber: number;
+  startLocation: LocationDto;
+}
+
+export interface TreasureHuntDto {
+  id: string;
+  name: string;
+  description: string;
+  xp: number;
+  status: ChallengeStatus;
+  quiz: HuntQuizDto | null;
+  locationChallenges: HuntLocationChallengeSummaryDto[];
+}
+
+export interface TreasureHuntInputDto {
+  name: string;
+  description: string;
+  xp: number;
+}
+
+export interface HuntHiddenPointDto {
+  id: string;
+  imageId: string;
+  imageUrl: string;
+  location: LocationDto;
+}
+
+export interface HuntLocationChallengeDto {
+  id: string;
+  name: string;
+  orderNumber: number;
+  startLocation: LocationDto;
+  hiddenPoints: HuntHiddenPointDto[];
+  huntStatus: ChallengeStatus;
+}
+
+export interface HuntQuizInputDto {
+  name: string;
+  instructions: string;
+  location: LocationDto;
+  questions: QuestionDto[];
+}
+
+export interface HuntLocationChallengeInputDto {
+  name: string;
+  startLocation: LocationDto;
+}
+
+export interface HuntLocationChallengeMoveDto {
+  orderNumber: number;
+}
+
+export interface HuntHiddenPointInputDto {
+  imageId: string;
+  location: LocationDto;
+}

@@ -25,6 +25,8 @@ internal static class UploadedImageSeed
     public static readonly UploadedImage AdministratorsLinkedGalleriesPassagePhoto;
     public static readonly UploadedImage AdministratorsLinkedRavelinStepsPhoto;
     public static readonly UploadedImage AdministratorsLinkedGalleriesLookoutPhoto;
+    public static readonly UploadedImage AdministratorsLinkedFortressClockPhoto;
+    public static readonly UploadedImage AdministratorsLinkedLeopoldGatePhoto;
 
     static UploadedImageSeed()
     {
@@ -54,6 +56,12 @@ internal static class UploadedImageSeed
 
         AdministratorsLinkedGalleriesLookoutPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
         AdministratorsLinkedGalleriesLookoutPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedFortressClockPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedFortressClockPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedLeopoldGatePhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedLeopoldGatePhoto.LinkTo(WellKnownUsers.Administrator);
     }
 
     public static UploadedImage[] All =>
@@ -67,6 +75,8 @@ internal static class UploadedImageSeed
         AdministratorsLinkedBastionWallPhoto,
         AdministratorsLinkedGalleriesPassagePhoto,
         AdministratorsLinkedRavelinStepsPhoto,
-        AdministratorsLinkedGalleriesLookoutPhoto
+        AdministratorsLinkedGalleriesLookoutPhoto,
+        AdministratorsLinkedFortressClockPhoto,
+        AdministratorsLinkedLeopoldGatePhoto
     ];
 }
