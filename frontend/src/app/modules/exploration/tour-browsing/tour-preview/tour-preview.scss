@@ -6,10 +6,50 @@
 
 .tags,
 .times,
+.rating-counts,
+.reviews,
 .key-points {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.reviews,
+.rating-counts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rating-counts {
+  gap: var(--space-1);
+  max-width: 24rem;
+}
+
+// One row per rating: label, a bar as long as the rating's share of all reviews, count.
+.rating-count {
+  align-items: center;
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 2.5rem 1fr 2rem;
+}
+
+.rating-bar {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  height: 0.75rem;
+  overflow: hidden;
+}
+
+.rating-bar-fill {
+  background: var(--color-accent);
+  display: block;
+  height: 100%;
+}
+
+.rating-number {
+  text-align: right;
 }
 
 .tags,

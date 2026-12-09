@@ -1,3 +1,5 @@
+import { PageResult } from '../../../shared/api/page-result';
+
 export type TourDifficulty = 'Easy' | 'Moderate' | 'Hard';
 
 export type TourStatus = 'Draft' | 'Published' | 'Archived';
@@ -238,6 +240,38 @@ export interface EditReviewDto {
   rating: number;
   comment: string;
   imageIds: string[] | null;
+}
+
+export type TourReviewSortOrder = 'Newest' | 'Oldest' | 'HighestRating' | 'LowestRating';
+
+export interface RatingCountDto {
+  rating: number;
+  count: number;
+}
+
+// Covers every review of the tour, whatever page and order are shown. A tour without reviews has no average.
+export interface TourReviewStatisticsDto {
+  averageRating: number | null;
+  totalCount: number;
+  ratingCounts: RatingCountDto[];
+}
+
+// A review as any tourist sees it on the tour's page; the username comes from the Identity module.
+export interface PublicTourReviewDto {
+  id: string;
+  touristId: string;
+  touristUsername: string | null;
+  rating: number;
+  comment: string;
+  images: UploadedImageDto[];
+  createdAt: string;
+  lastModifiedAt: string | null;
+  completionPercentage: number;
+}
+
+export interface TourReviewsDto {
+  statistics: TourReviewStatisticsDto;
+  reviews: PageResult<PublicTourReviewDto>;
 }
 
 export interface TourExecutionStatisticsDto {

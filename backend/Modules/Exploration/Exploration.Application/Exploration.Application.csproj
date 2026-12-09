@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\..\Shared\Shared.Jobs.Contracts\Shared.Jobs.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Shared\Shared.Mail.Contracts\Shared.Mail.Contracts.csproj" />
     <ProjectReference Include="..\..\Payment\Payment.Contracts\Payment.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\Identity.Contracts\Identity.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
