@@ -5,6 +5,7 @@ using Payment.Application.Bundles;
 using Payment.Application.Bundling;
 using Payment.Application.Depositing;
 using Payment.Application.CouponCreating;
+using Payment.Application.DiscountEvaluating;
 using Payment.Application.Discounting;
 using Payment.Application.Discounts;
 using Payment.Application.Coupons;
@@ -85,9 +86,11 @@ public static class PaymentModuleExtensions
         services.AddScoped<PurchasingQueries>();
         services.AddScoped<DiscountingService>();
         services.AddScoped<DiscountingQueries>();
+        services.AddScoped<DiscountEvaluatingQueries>();
         services.AddScoped<Payment.Domain.Discounts.DiscountOverlap>();
         services.AddScoped<BundlingService>();
         services.AddScoped<BundlingQueries>();
+        services.AddScoped<Payment.Domain.Discounts.DiscountComparisonPeriods>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

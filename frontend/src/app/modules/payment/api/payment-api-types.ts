@@ -208,3 +208,24 @@ export interface SaveBundleDto {
 export interface CreatedBundleDto {
   id: string;
 }
+
+export interface DiscountProductResultDto {
+  productId: string;
+  name: string;
+  salesBefore: number;
+  daysBefore: number;
+  salesDuring: number;
+  daysDuring: number;
+  isBeforeShorter: boolean;
+}
+
+export interface DiscountResultsDto {
+  percentage: number;
+  startDate: string;
+  endDate: string;
+  endedEarly: boolean;
+  products: DiscountProductResultDto[];
+  totalSalesBefore: number;
+  totalSalesDuring: number;
+  isIncomplete: boolean;
+}

@@ -57,7 +57,7 @@ public sealed class BundlingService
         var products = await GetBundleProductsAsync(bundle.ProductIds);
 
         bundle.Publish(ownerId, products);
-        _productRepository.Add(new Product(bundle.Id, bundle.Name, bundle.OwnerId, bundle.Price));
+        _productRepository.Add(new Product(bundle.Id, bundle.Name, bundle.OwnerId, bundle.Price, DateOnly.FromDateTime(DateTime.UtcNow)));
 
         await _unitOfWork.SaveChangesAsync();
     }

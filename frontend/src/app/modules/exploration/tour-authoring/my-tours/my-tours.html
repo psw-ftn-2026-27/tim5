@@ -94,6 +94,11 @@
                       Reactivate
                     </button>
                   }
+                  @if (tour.status === 'Published' || tour.status === 'Archived') {
+                    <a class="button" [routerLink]="['/exploration/mine', tour.id, 'statistics']">
+                      Statistics
+                    </a>
+                  }
                 </div>
               </td>
             </tr>

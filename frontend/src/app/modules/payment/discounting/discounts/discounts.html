@@ -143,6 +143,9 @@
                       @case ('Active') {
                         <button class="button" type="button" [disabled]="pending()" (click)="askToConfirm(discount, 'end')">End now</button>
                       }
+                      @case ('Ended') {
+                        <button class="button" type="button" (click)="openResults(discount)">Results</button>
+                      }
                     }
                   }
                   @if (rowErrorFor(discount); as message) {
@@ -155,5 +158,57 @@
         </table>
       </div>
     }
+  }
+
+  @if (resultsId()) {
+    <section class="card stack" aria-labelledby="discount-results-title">
+      @if (results.isLoading()) {
+        <h2 id="discount-results-title">Results</h2>
+        <p class="meta">Loading the results...</p>
+      } @else if (results.error()) {
+        <h2 id="discount-results-title">Results</h2>
+        <p class="error" role="alert">{{ resultsError() }}</p>
+      } @else if (results.value(); as result) {
+        <h2 id="discount-results-title">
+          Results: {{ result.percentage }}% from {{ result.startDate }} to {{ result.endDate }}
+          @if (result.endedEarly) {
+            (ended early)
+          }
+        </h2>
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Before</th>
+                <th scope="col">During</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (product of result.products; track product.productId) {
+                <tr>
+                  <td>{{ product.name }}</td>
+                  <td>{{ count(product.salesBefore, 'sale') }} in {{ count(product.daysBefore, 'day') }}</td>
+                  <td>{{ count(product.salesDuring, 'sale') }} in {{ count(product.daysDuring, 'day') }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td>{{ count(result.totalSalesBefore, 'sale') }}</td>
+                <td>{{ count(result.totalSalesDuring, 'sale') }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        @if (result.isIncomplete) {
+          <p class="meta">Comparison is incomplete: some products have fewer days before the discount.</p>
+        }
+      }
+      <div class="actions">
+        <button class="button" type="button" (click)="closeResults()">Close</button>
+      </div>
+    </section>
   }
 </div>
