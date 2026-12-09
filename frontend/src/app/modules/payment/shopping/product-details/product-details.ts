@@ -41,7 +41,7 @@ export class ProductDetails {
       await this.shopping.addToCart({ entityId: this.entityId() });
       await this.router.navigate(['/payment/cart']);
     } catch (failure) {
-      this.error.set(serverMessage(failure, 'The tour was not added to the cart.'));
+      this.error.set(serverMessage(failure, 'The product was not added to the cart.'));
     } finally {
       this.pending.set(false);
     }

@@ -1,4 +1,5 @@
 using Exploration.Tests.Integration.Seeds;
+using Games.Tests.Integration.Seeds;
 using Payment.Domain.Products;
 using Shared.Tests;
 
@@ -27,6 +28,12 @@ internal static class ProductSeed
     public static readonly Product PublishedFreeTour = new(
         TourSeed.PublishedOldTown.Id, "Stari grad Novog Sada", WellKnownUsers.SecondExplorer, new Price(0), ListedLongAgo);
 
+    public static readonly Product PaidPublishedHunt = new(
+        TreasureHuntSeed.PublishedCityCenterHunt.Id, "Blago centra", WellKnownUsers.Administrator, new Price(90), ListedLongAgo);
+
+    public static readonly Product PaidDraftHunt = new(
+        TreasureHuntSeed.DraftDanubeHuntWithoutChallenges.Id, "Blago Dunava", WellKnownUsers.Administrator, new Price(70), ListedLongAgo);
+
     public static readonly Product TourListedLongBeforeEndedDiscountWithSales = new(
         Guid.Parse("00000000-0000-0000-0004-000000000006"), "Kamenicki park", WellKnownUsers.Explorer, new Price(140), ListedLongAgo);
 
@@ -37,6 +44,6 @@ internal static class ProductSeed
         Guid.Parse("00000000-0000-0000-0004-000000000008"), "Futoski park", WellKnownUsers.Explorer, new Price(110), ListedLongAgo);
 
     public static Product[] All =>
-        [PaidTour, FreeTour, SecondPaidTour, ArchivedPaidTour, OtherOwnersTour, PublishedFreeTour,
+        [PaidTour, FreeTour, SecondPaidTour, ArchivedPaidTour, OtherOwnersTour, PublishedFreeTour, PaidPublishedHunt, PaidDraftHunt,
             TourListedLongBeforeEndedDiscountWithSales, TourListedShortlyBeforeEndedDiscountWithSales, TourWithDiscountEndedEarly];
 }

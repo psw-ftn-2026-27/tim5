@@ -3,7 +3,7 @@
     <p class="meta">Loading the product...</p>
   } @else if (hasNoProduct()) {
     <h1>Product</h1>
-    <p>This tour is not for sale.</p>
+    <p>This product is not for sale.</p>
   } @else if (product.error()) {
     <p class="error">Could not load the product. Log in and try again.</p>
   } @else if (product.value(); as current) {

@@ -66,6 +66,16 @@ public class ShoppingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Treasure_hunt_that_is_not_published_in_games_is_not_found_on_its_product_page()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/payment/products/{ProductSeed.PaidDraftHunt.EntityId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Product_on_an_active_discount_shows_the_full_price_the_discounted_price_and_the_percentage()
     {
         var product = ProductSeed.SecondPaidTour;

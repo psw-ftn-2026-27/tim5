@@ -1,17 +1,18 @@
 using Exploration.Contracts;
+using Games.Contracts;
 using Payment.Application.Coupons;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
 using Payment.Application.Purchases;
 using Payment.Application.ShoppingCarts;
-using Payment.Application.TourPurchaseTokens;
+using Payment.Application.PurchaseTokens;
 using Payment.Application.Wallets;
 using Payment.Domain.Discounts;
 using Payment.Domain.Products;
 using Payment.Domain.Purchases;
 using Payment.Domain.ShoppingCarts;
-using Payment.Domain.TourPurchaseTokens;
+using Payment.Domain.PurchaseTokens;
 using Payment.Domain.Wallets;
 using Shared.Domain.Exceptions;
 
@@ -23,11 +24,12 @@ public sealed class ShoppingService
     private readonly IProductRepository _productRepository;
     private readonly IDiscountRepository _discountRepository;
     private readonly IWalletRepository _walletRepository;
-    private readonly ITourPurchaseTokenRepository _tourPurchaseTokenRepository;
-    private readonly IExplorationApi _explorationApi;
+    private readonly IPurchaseTokenRepository _purchaseTokenRepository;
     private readonly ICouponRepository _couponRepository;
     private readonly IGiftCardRepository _giftCardRepository;
     private readonly IPurchaseRepository _purchaseRepository;
+    private readonly IExplorationApi _explorationApi;
+    private readonly IGamesApi _gamesApi;
     private readonly BenefitCalculator _benefitCalculator;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -36,11 +38,12 @@ public sealed class ShoppingService
         IProductRepository productRepository,
         IDiscountRepository discountRepository,
         IWalletRepository walletRepository,
-        ITourPurchaseTokenRepository tourPurchaseTokenRepository,
-        IExplorationApi explorationApi,
+        IPurchaseTokenRepository purchaseTokenRepository,
         ICouponRepository couponRepository,
         IGiftCardRepository giftCardRepository,
         IPurchaseRepository purchaseRepository,
+        IExplorationApi explorationApi,
+        IGamesApi gamesApi,
         BenefitCalculator benefitCalculator,
         IUnitOfWork unitOfWork)
     {
@@ -48,11 +51,12 @@ public sealed class ShoppingService
         _productRepository = productRepository;
         _discountRepository = discountRepository;
         _walletRepository = walletRepository;
-        _tourPurchaseTokenRepository = tourPurchaseTokenRepository;
-        _explorationApi = explorationApi;
+        _purchaseTokenRepository = purchaseTokenRepository;
         _couponRepository = couponRepository;
         _giftCardRepository = giftCardRepository;
         _purchaseRepository = purchaseRepository;
+        _explorationApi = explorationApi;
+        _gamesApi = gamesApi;
         _benefitCalculator = benefitCalculator;
         _unitOfWork = unitOfWork;
     }
@@ -60,12 +64,13 @@ public sealed class ShoppingService
     public async Task AddToCartAsync(Guid touristId, AddToCartDto dto)
     {
         var product = await _productRepository.GetByEntityAsync(dto.EntityId)
-            ?? throw new NotFoundException($"Tour {dto.EntityId} has no product.");
+            ?? throw new NotFoundException($"Product {dto.EntityId} does not exist.");
 
         var discounts = await _discountRepository.GetByProductsAsync([product.EntityId]);
         var currentPrice = GetCurrentPrice(product, discounts, DateOnly.FromDateTime(DateTime.UtcNow));
 
-        var token = await _tourPurchaseTokenRepository.GetByTouristAndEntityAsync(touristId, product.EntityId);
+        var token = await _purchaseTokenRepository.GetByTouristAndEntityAsync(touristId, product.EntityId);
+        var unavailableEntityIds = await GetUnavailableEntityIdsAsync([product.EntityId]);
 
         var cart = await _shoppingCartRepository.GetByTouristAsync(touristId);
         if (cart is null)
@@ -74,7 +79,7 @@ public sealed class ShoppingService
             _shoppingCartRepository.Add(cart);
         }
 
-        cart.AddItem(product.EntityId, product.Name, currentPrice, product.OwnerId, token is not null);
+        cart.AddItem(product.EntityId, product.Name, currentPrice, product.OwnerId, token is not null, unavailableEntityIds.Contains(product.EntityId));
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -92,9 +97,9 @@ public sealed class ShoppingService
         var cart = await _shoppingCartRepository.GetByTouristAsync(touristId)
             ?? throw new Shared.Domain.Exceptions.DomainException("An empty cart cannot be paid.");
         var now = DateTime.UtcNow;
-        var tourIds = cart.Items.Select(item => item.EntityId).ToList();
-        var products = await GetProductsAsync(tourIds);
-        var discounts = await _discountRepository.GetByProductsAsync(tourIds);
+        var entityIds = cart.Items.Select(item => item.EntityId).ToList();
+        var products = await GetProductsAsync(entityIds);
+        var discounts = await _discountRepository.GetByProductsAsync(entityIds);
         var currentPrices = products.Values.ToDictionary(
             product => product.EntityId,
             product => GetCurrentPrice(product, discounts, DateOnly.FromDateTime(now)));
@@ -104,7 +109,7 @@ public sealed class ShoppingService
             ? await _giftCardRepository.GetByIdAsync(giftCardId)
             : null;
 
-        var publishedTourIds = await _explorationApi.GetPublishedAsync(tourIds);
+        var unavailableEntityIds = await GetUnavailableEntityIdsAsync(entityIds);
 
         if (checkout.GiftCardId is not null && giftCard is null)
         {
@@ -112,7 +117,7 @@ public sealed class ShoppingService
         }
 
         // Validate the empty-cart, availability and price rules before changing any tracked purchase state.
-        var checkedOutItems = cart.Checkout(publishedTourIds, currentPrices, checkout.ShownTotal);
+        var checkedOutItems = cart.Checkout(unavailableEntityIds, currentPrices, checkout.ShownTotal);
 
         var items = checkedOutItems
             .Select(item => new CheckoutItem(item.EntityId, item.Name, item.Price.Value, products[item.EntityId].OwnerId))
@@ -156,22 +161,29 @@ public sealed class ShoppingService
 
         foreach (var item in checkedOutItems)
         {
-            _tourPurchaseTokenRepository.Add(new TourPurchaseToken(touristId, item.EntityId, now));
+            _purchaseTokenRepository.Add(new PurchaseToken(touristId, item.EntityId, now));
         }
 
         await _unitOfWork.SaveChangesAsync();
         return purchase.Id;
     }
 
-    private async Task<Dictionary<Guid, Product>> GetProductsAsync(IReadOnlyList<Guid> tourIds)
+    private async Task<IReadOnlyCollection<Guid>> GetUnavailableEntityIdsAsync(IReadOnlyCollection<Guid> entityIds)
     {
-        var products = (await _productRepository.GetByEntitiesAsync(tourIds))
+        var unavailableTourIds = await _explorationApi.GetUnavailableToursAsync(entityIds);
+        var unavailableHuntIds = await _gamesApi.GetUnavailableHuntsAsync(entityIds);
+        return unavailableTourIds.Union(unavailableHuntIds).ToList();
+    }
+
+    private async Task<Dictionary<Guid, Product>> GetProductsAsync(IReadOnlyList<Guid> entityIds)
+    {
+        var products = (await _productRepository.GetByEntitiesAsync(entityIds))
             .ToDictionary(product => product.EntityId);
-        foreach (var tourId in tourIds)
+        foreach (var entityId in entityIds)
         {
-            if (!products.ContainsKey(tourId))
+            if (!products.ContainsKey(entityId))
             {
-                throw new NotFoundException($"Tour {tourId} has no product.");
+                throw new NotFoundException($"Product {entityId} does not exist.");
             }
         }
 

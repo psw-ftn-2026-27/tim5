@@ -1,6 +1,6 @@
 using Payment.Application.Discounts;
 using Payment.Application.Products;
-using Payment.Application.TourPurchaseTokens;
+using Payment.Application.PurchaseTokens;
 using Payment.Domain.Discounts;
 using Payment.Domain.Products;
 using Shared.Domain.Exceptions;
@@ -11,18 +11,18 @@ public sealed class DiscountEvaluatingQueries
 {
     private readonly IDiscountRepository _discountRepository;
     private readonly IProductRepository _productRepository;
-    private readonly ITourPurchaseTokenReadRepository _tourPurchaseTokenReadRepository;
+    private readonly IPurchaseTokenReadRepository _purchaseTokenReadRepository;
     private readonly DiscountComparisonPeriods _discountComparisonPeriods;
 
     public DiscountEvaluatingQueries(
         IDiscountRepository discountRepository,
         IProductRepository productRepository,
-        ITourPurchaseTokenReadRepository tourPurchaseTokenReadRepository,
+        IPurchaseTokenReadRepository purchaseTokenReadRepository,
         DiscountComparisonPeriods discountComparisonPeriods)
     {
         _discountRepository = discountRepository;
         _productRepository = productRepository;
-        _tourPurchaseTokenReadRepository = tourPurchaseTokenReadRepository;
+        _purchaseTokenReadRepository = purchaseTokenReadRepository;
         _discountComparisonPeriods = discountComparisonPeriods;
     }
 
@@ -46,7 +46,7 @@ public sealed class DiscountEvaluatingQueries
                 new PurchasePeriodDto(period.ProductId, period.During.Start, period.During.End)
             })
             .ToList();
-        var counts = await _tourPurchaseTokenReadRepository.CountPurchasesAsync(purchasePeriods);
+        var counts = await _purchaseTokenReadRepository.CountPurchasesAsync(purchasePeriods);
 
         var rows = CreateRows(periods, products, counts);
 

@@ -1,16 +1,16 @@
 using Shared.Domain;
 
-namespace Payment.Domain.TourPurchaseTokens;
+namespace Payment.Domain.PurchaseTokens;
 
-public sealed class TourPurchaseToken : AggregateRoot
+public sealed class PurchaseToken : AggregateRoot
 {
     public Guid TouristId { get; private set; }
     public Guid EntityId { get; private set; }
     public DateTime PurchasedAt { get; private set; }
 
-    private TourPurchaseToken() { }
+    private PurchaseToken() { }
 
-    public TourPurchaseToken(Guid touristId, Guid entityId, DateTime purchasedAt) : base(Guid.NewGuid())
+    public PurchaseToken(Guid touristId, Guid entityId, DateTime purchasedAt) : base(Guid.NewGuid())
     {
         TouristId = touristId;
         EntityId = entityId;

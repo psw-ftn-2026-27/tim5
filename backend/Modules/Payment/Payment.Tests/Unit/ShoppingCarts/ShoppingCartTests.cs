@@ -16,7 +16,7 @@ public class ShoppingCartTests
     private static ShoppingCart CreateCartWithOneTour()
     {
         var cart = new ShoppingCart(WellKnownUsers.Explorer);
-        cart.AddItem(FirstTour, "Petrovaradinska tvrdjava", new Price(150), Author, false);
+        cart.AddItem(FirstTour, "Petrovaradinska tvrdjava", new Price(150), Author, false, false);
         return cart;
     }
 
@@ -35,7 +35,7 @@ public class ShoppingCartTests
         var cart = CreateCartWithOneTour();
         var totalBefore = cart.Total;
 
-        cart.AddItem(SecondTour, "Dunavski kej", new Price(0), Author, false);
+        cart.AddItem(SecondTour, "Dunavski kej", new Price(0), Author, false, false);
 
         cart.Items.Select(item => item.EntityId).Should().BeEquivalentTo([FirstTour, SecondTour]);
         cart.Total.Should().Be(totalBefore);
@@ -46,7 +46,7 @@ public class ShoppingCartTests
     {
         var cart = CreateCartWithOneTour();
 
-        var add = () => cart.AddItem(FirstTour, "Petrovaradinska tvrdjava", new Price(150), Author, false);
+        var add = () => cart.AddItem(FirstTour, "Petrovaradinska tvrdjava", new Price(150), Author, false, false);
 
         add.Should().Throw<DomainException>();
         cart.Items.Should().ContainSingle(item => item.EntityId == FirstTour);
@@ -57,7 +57,7 @@ public class ShoppingCartTests
     {
         var cart = CreateCartWithOneTour();
 
-        var add = () => cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), WellKnownUsers.Explorer, false);
+        var add = () => cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), WellKnownUsers.Explorer, false, false);
 
         add.Should().Throw<DomainException>();
         cart.Items.Should().ContainSingle(item => item.EntityId == FirstTour);
@@ -68,7 +68,7 @@ public class ShoppingCartTests
     {
         var cart = CreateCartWithOneTour();
 
-        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false);
+        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false);
 
         cart.Total.Should().Be(350);
     }
@@ -77,7 +77,7 @@ public class ShoppingCartTests
     public void Removing_a_tour_from_a_cart_with_two_tours_removes_only_that_tour()
     {
         var cart = CreateCartWithOneTour();
-        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false);
+        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false);
 
         cart.RemoveItem(FirstTour);
 
@@ -100,7 +100,18 @@ public class ShoppingCartTests
     {
         var cart = CreateCartWithOneTour();
 
-        var add = () => cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, true);
+        var add = () => cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, true, false);
+
+        add.Should().Throw<DomainException>();
+        cart.Items.Should().ContainSingle(item => item.EntityId == FirstTour);
+    }
+
+    [Fact]
+    public void A_product_that_is_no_longer_for_sale_is_rejected_and_the_cart_stays_the_same()
+    {
+        var cart = CreateCartWithOneTour();
+
+        var add = () => cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, true);
 
         add.Should().Throw<DomainException>();
         cart.Items.Should().ContainSingle(item => item.EntityId == FirstTour);
@@ -111,7 +122,7 @@ public class ShoppingCartTests
     {
         var cart = new ShoppingCart(WellKnownUsers.Explorer);
 
-        var checkout = () => cart.Checkout([FirstTour, SecondTour], new Dictionary<Guid, Price>(), 0);
+        var checkout = () => cart.Checkout([], new Dictionary<Guid, Price>(), 0);
 
         checkout.Should().Throw<DomainException>();
     }
@@ -120,9 +131,9 @@ public class ShoppingCartTests
     public void Paying_a_cart_with_the_total_the_tourist_saw_returns_both_tours_at_their_current_prices_and_leaves_the_cart_empty()
     {
         var cart = CreateCartWithOneTour();
-        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false);
+        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false);
 
-        var items = cart.Checkout([FirstTour, SecondTour], CurrentPrices(150, 140), 290);
+        var items = cart.Checkout([], CurrentPrices(150, 140), 290);
 
         items.Select(item => new { item.EntityId, item.Price })
             .Should().BeEquivalentTo([new { EntityId = FirstTour, Price = new Price(150) }, new { EntityId = SecondTour, Price = new Price(140) }]);
@@ -133,9 +144,9 @@ public class ShoppingCartTests
     public void Paying_a_cart_whose_current_total_differs_from_the_total_the_tourist_saw_is_rejected_and_the_items_stay_the_same()
     {
         var cart = CreateCartWithOneTour();
-        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false);
+        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false);
 
-        var checkout = () => cart.Checkout([FirstTour, SecondTour], CurrentPrices(150, 140), 350);
+        var checkout = () => cart.Checkout([], CurrentPrices(150, 140), 350);
 
         checkout.Should().Throw<DomainException>();
         cart.Items.Select(item => new { item.EntityId, item.Price })
@@ -143,12 +154,12 @@ public class ShoppingCartTests
     }
 
     [Fact]
-    public void Paying_a_cart_whose_second_tour_is_no_longer_published_is_rejected_and_the_cart_keeps_both_tours()
+    public void Paying_a_cart_whose_second_product_is_no_longer_for_sale_is_rejected_and_the_cart_keeps_both_products()
     {
         var cart = CreateCartWithOneTour();
-        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false);
+        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false);
 
-        var checkout = () => cart.Checkout([FirstTour], CurrentPrices(150, 200), 350);
+        var checkout = () => cart.Checkout([SecondTour], CurrentPrices(150, 200), 350);
 
         checkout.Should().Throw<DomainException>();
         cart.Items.Select(item => item.EntityId).Should().BeEquivalentTo([FirstTour, SecondTour]);

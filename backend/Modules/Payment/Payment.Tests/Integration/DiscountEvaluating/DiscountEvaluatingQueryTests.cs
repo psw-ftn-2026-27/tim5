@@ -80,7 +80,7 @@ public class DiscountEvaluatingQueryTests : BaseIntegrationTest
 
     private static int CountPurchases(Guid entityId, DateOnly from, DateOnly to)
     {
-        return TourPurchaseTokenSeed.All.Count(token =>
+        return PurchaseTokenSeed.All.Count(token =>
             token.EntityId == entityId
             && DateOnly.FromDateTime(token.PurchasedAt) >= from
             && DateOnly.FromDateTime(token.PurchasedAt) <= to);

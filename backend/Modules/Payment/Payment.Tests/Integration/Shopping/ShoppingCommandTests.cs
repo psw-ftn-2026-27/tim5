@@ -177,7 +177,7 @@ public class ShoppingCommandTests : BaseIntegrationTest
     [Fact]
     public async Task Adding_a_tour_the_tourist_has_already_purchased_is_rejected_and_creates_no_cart()
     {
-        var token = TourPurchaseTokenSeed.PaidTourPurchasedByTouristWithoutCart;
+        var token = PurchaseTokenSeed.PaidTourPurchasedByTouristWithoutCart;
         var client = Factory.CreateClientFor(token.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
         var cartCountBefore = arrangeContext.ShoppingCarts.Count();
@@ -211,7 +211,7 @@ public class ShoppingCommandTests : BaseIntegrationTest
             .Should().BeEquivalentTo([
                 new { EntityId = (Guid?)ProductSeed.PaidTour.EntityId, Amount = ProductSeed.PaidTour.Price.Value },
                 new { EntityId = (Guid?)ProductSeed.SecondPaidTour.EntityId, Amount = DiscountedSecondPaidTourPrice }]);
-        assertContext.TourPurchaseTokens
+        assertContext.PurchaseTokens
             .Where(token => token.TouristId == seededCart.TouristId)
             .Select(token => token.EntityId)
             .Should().BeEquivalentTo(seededCart.Items.Select(item => item.EntityId));
@@ -224,7 +224,7 @@ public class ShoppingCommandTests : BaseIntegrationTest
         var seededWallet = WalletSeed.BuyersWalletShortOfEC;
         var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
-        var tokenCountBefore = arrangeContext.TourPurchaseTokens.Count();
+        var tokenCountBefore = arrangeContext.PurchaseTokens.Count();
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, CurrentTotalOfPaidTourAndSecondPaidTour));
@@ -235,18 +235,19 @@ public class ShoppingCommandTests : BaseIntegrationTest
         var storedWallet = assertContext.Wallets.Single(wallet => wallet.Id == seededWallet.Id);
         storedWallet.Balance.Should().Be(seededWallet.Balance);
         storedWallet.Transactions.Should().HaveSameCount(seededWallet.Transactions);
-        assertContext.TourPurchaseTokens.Count().Should().Be(tokenCountBefore);
+        assertContext.PurchaseTokens.Count().Should().Be(tokenCountBefore);
     }
 
     [Fact]
-    public async Task Paying_a_cart_with_a_tour_archived_in_exploration_is_rejected_and_leaves_the_cart_the_wallet_and_the_tokens_unchanged()
+    public async Task Paying_a_cart_with_a_tour_archived_in_exploration_is_rejected_and_leaves_the_cart_the_wallet_the_tokens_and_the_purchases_unchanged()
     {
         var seededCart = ShoppingCartSeed.BuyersCartWithArchivedTour;
         var seededWallet = WalletSeed.BuyersWalletWithArchivedTourInCart;
         var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
         var transactionCountBefore = arrangeContext.Wallets.Single(wallet => wallet.Id == seededWallet.Id).Transactions.Count;
-        var tokenCountBefore = arrangeContext.TourPurchaseTokens.Count();
+        var tokenCountBefore = arrangeContext.PurchaseTokens.Count();
+        var purchaseCountBefore = arrangeContext.Purchases.Count();
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, ProductSeed.ArchivedPaidTour.Price.Value));
@@ -259,7 +260,51 @@ public class ShoppingCommandTests : BaseIntegrationTest
         var storedWallet = assertContext.Wallets.Single(wallet => wallet.Id == seededWallet.Id);
         storedWallet.Balance.Should().Be(seededWallet.Balance);
         storedWallet.Transactions.Should().HaveCount(transactionCountBefore);
-        assertContext.TourPurchaseTokens.Count().Should().Be(tokenCountBefore);
+        assertContext.PurchaseTokens.Count().Should().Be(tokenCountBefore);
+        assertContext.Purchases.Count().Should().Be(purchaseCountBefore);
+    }
+
+    [Fact]
+    public async Task Paying_a_cart_with_a_treasure_hunt_that_is_not_published_in_games_is_rejected_and_leaves_the_cart_the_tokens_and_the_purchases_unchanged()
+    {
+        var seededCart = ShoppingCartSeed.BuyersCartWithDraftHunt;
+        var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var tokenCountBefore = arrangeContext.PurchaseTokens.Count();
+        var purchaseCountBefore = arrangeContext.Purchases.Count();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, ProductSeed.PaidDraftHunt.Price.Value));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.Id == seededCart.Id).Items
+            .Select(item => item.EntityId)
+            .Should().BeEquivalentTo(seededCart.Items.Select(item => item.EntityId));
+        assertContext.PurchaseTokens.Count().Should().Be(tokenCountBefore);
+        assertContext.Purchases.Count().Should().Be(purchaseCountBefore);
+    }
+
+    [Fact]
+    public async Task Tourist_pays_a_published_paid_treasure_hunt_and_gets_a_token_and_a_purchase_record_and_an_empty_cart()
+    {
+        var seededCart = ShoppingCartSeed.BuyersCartWithPublishedHunt;
+        var product = ProductSeed.PaidPublishedHunt;
+        var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var purchaseCountBefore = arrangeContext.Purchases.Count(purchase => purchase.TouristId == seededCart.TouristId);
+
+        var response = await client.PostAsJsonAsync(
+            "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, product.Price.Value));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.Id == seededCart.Id).Items.Should().BeEmpty();
+        assertContext.PurchaseTokens
+            .Where(token => token.TouristId == seededCart.TouristId)
+            .Select(token => token.EntityId)
+            .Should().BeEquivalentTo([product.EntityId]);
+        assertContext.Purchases.Count(purchase => purchase.TouristId == seededCart.TouristId).Should().Be(purchaseCountBefore + 1);
     }
 
     [Fact]
@@ -299,7 +344,7 @@ public class ShoppingCommandTests : BaseIntegrationTest
             && transaction.EntityId == product.EntityId
             && transaction.Name == product.Name
             && transaction.Amount.Value == 0);
-        assertContext.TourPurchaseTokens
+        assertContext.PurchaseTokens
             .Where(token => token.TouristId == seededCart.TouristId)
             .Select(token => token.EntityId)
             .Should().BeEquivalentTo([product.EntityId]);
@@ -341,7 +386,7 @@ public class ShoppingCommandTests : BaseIntegrationTest
         var seededWallet = WalletSeed.BuyersWalletWithEnoughEC;
         var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
-        var tokenCountBefore = arrangeContext.TourPurchaseTokens.Count();
+        var tokenCountBefore = arrangeContext.PurchaseTokens.Count();
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, seededCart.Total));
@@ -354,7 +399,7 @@ public class ShoppingCommandTests : BaseIntegrationTest
         var storedWallet = assertContext.Wallets.Single(wallet => wallet.Id == seededWallet.Id);
         storedWallet.Balance.Should().Be(seededWallet.Balance);
         storedWallet.Transactions.Should().HaveSameCount(seededWallet.Transactions);
-        assertContext.TourPurchaseTokens.Count().Should().Be(tokenCountBefore);
+        assertContext.PurchaseTokens.Count().Should().Be(tokenCountBefore);
     }
 
     [Fact]

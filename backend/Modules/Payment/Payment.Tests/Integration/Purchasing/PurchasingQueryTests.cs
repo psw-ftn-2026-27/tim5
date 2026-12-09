@@ -18,7 +18,7 @@ public class PurchasingQueryTests : BaseIntegrationTest
     [Fact]
     public async Task Purchase_is_confirmed_for_a_tourist_and_tour_with_a_purchase_token()
     {
-        var token = TourPurchaseTokenSeed.PaidTourPurchasedByTouristWithoutCart;
+        var token = PurchaseTokenSeed.PaidTourPurchasedByTouristWithoutCart;
         using var scope = Factory.Services.CreateScope();
         var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
 
@@ -30,7 +30,7 @@ public class PurchasingQueryTests : BaseIntegrationTest
     [Fact]
     public async Task Purchase_is_not_confirmed_for_a_tour_the_tourist_has_no_purchase_token_for()
     {
-        var token = TourPurchaseTokenSeed.PaidTourPurchasedByTouristWithoutCart;
+        var token = PurchaseTokenSeed.PaidTourPurchasedByTouristWithoutCart;
         using var scope = Factory.Services.CreateScope();
         var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
 
@@ -44,7 +44,7 @@ public class PurchasingQueryTests : BaseIntegrationTest
     {
         var wallet = WalletSeed.WalletWithTwoPurchases;
         var client = Factory.CreateClientFor(wallet.TouristId, "explorer");
-        var expected = TourPurchaseTokenSeed.All
+        var expected = PurchaseTokenSeed.All
             .Where(token => token.TouristId == wallet.TouristId)
             .OrderByDescending(token => token.PurchasedAt)
             .Select(token => new PurchasedTourDto(
@@ -63,7 +63,7 @@ public class PurchasingQueryTests : BaseIntegrationTest
     [Fact]
     public async Task Tourist_sees_zero_cost_purchased_tour_without_wallet_purchase_transaction()
     {
-        var token = TourPurchaseTokenSeed.ZeroCostTourPurchasedWithoutWalletTransaction;
+        var token = PurchaseTokenSeed.ZeroCostTourPurchasedWithoutWalletTransaction;
         var client = Factory.CreateClientFor(token.TouristId, "explorer");
 
         var purchases = await client.GetFromJsonAsync<List<PurchasedTourDto>>("/api/payment/purchases", JsonOptions);
