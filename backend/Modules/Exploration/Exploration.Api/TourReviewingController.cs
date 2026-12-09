@@ -21,6 +21,16 @@ public sealed class TourReviewingController : ControllerBase
         _reviewingQueries = reviewingQueries;
     }
 
+    [HttpGet("{tourId:guid}/reviews")]
+    public async Task<ActionResult<TourReviewsDto>> GetReviews(
+        Guid tourId,
+        [FromQuery] TourReviewSortOrder sort = TourReviewSortOrder.Newest,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10)
+    {
+        return await _reviewingQueries.GetTourReviewsAsync(tourId, sort, page, pageSize);
+    }
+
     [HttpGet("{tourId:guid}/reviews/mine")]
     public async Task<ActionResult<MyTourReviewDto>> GetMyReview(Guid tourId)
     {
