@@ -254,6 +254,7 @@ export interface HuntLocationChallengeMoveDto {
 export interface HuntHiddenPointInputDto {
   imageId: string;
   location: LocationDto;
+}
 export type GoalType = 'CollectXp' | 'SolveLocationChallenges';
 
 export type GoalStatus = 'Active' | 'Fulfilled' | 'Expired';
