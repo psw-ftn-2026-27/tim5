@@ -10,8 +10,8 @@ public class DiscountOverlapTests
 {
     private static readonly Guid OwnerId = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private static readonly DateOnly Today = new(2026, 12, 7);
-    private static readonly Product FirstProduct = new(Guid.NewGuid(), "First tour", OwnerId, new Price(100));
-    private static readonly Product SecondProduct = new(Guid.NewGuid(), "Second tour", OwnerId, new Price(200));
+    private static readonly Product FirstProduct = new(Guid.NewGuid(), "First tour", OwnerId, new Price(100), Today);
+    private static readonly Product SecondProduct = new(Guid.NewGuid(), "Second tour", OwnerId, new Price(200), Today);
 
     [Fact]
     public void The_same_product_in_a_discount_with_an_overlapping_period_is_rejected()

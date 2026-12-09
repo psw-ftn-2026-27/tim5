@@ -6,6 +6,8 @@ namespace Exploration.Domain.TourExecutions;
 
 public sealed class TourExecution : AggregateRoot
 {
+    private static readonly TimeSpan InactivityLimit = TimeSpan.FromHours(24);
+
     private readonly List<CompletedKeyPoint> _completedKeyPoints = [];
 
     public Guid TouristId { get; private set; }
@@ -68,6 +70,19 @@ public sealed class TourExecution : AggregateRoot
 
         Status = TourExecutionStatus.Abandoned;
         EndedAt = abandonedAt;
+    }
+
+    // An active execution left without activity for longer than the limit counts as abandoned, but stays active.
+    public bool IsAbandonedAt(DateTime at)
+    {
+        return Status == TourExecutionStatus.Abandoned
+            || (Status == TourExecutionStatus.Active && at - LastActivity > InactivityLimit);
+    }
+
+    // The key point after which an abandoned execution stopped; null means before the first key point.
+    public Guid? AbandonedAfterKeyPointId()
+    {
+        return _completedKeyPoints.Count == 0 ? null : _completedKeyPoints[^1].KeyPointId;
     }
 
     private void EnsureActive()

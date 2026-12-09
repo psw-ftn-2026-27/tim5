@@ -40,6 +40,13 @@ public sealed class Discount : AggregateRoot
         return today < startDate ? DiscountState.Scheduled : DiscountState.Active;
     }
 
+    // A discount ended early lasts from its start through the day it was ended, that day included.
+    public DateRange GetActualPeriod()
+    {
+        var end = EndedEarlyAt is DateTime endedEarlyAt ? DateOnly.FromDateTime(endedEarlyAt) : Period.EndDate;
+        return new DateRange(Period.StartDate, end);
+    }
+
     public void Change(
         IReadOnlyList<DiscountProduct> products,
         DiscountPercentage percentage,

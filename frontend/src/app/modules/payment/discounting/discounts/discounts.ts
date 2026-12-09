@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, form, max, min, required, validate } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { DiscountDto, DiscountableProductDto } from '../../api/payment-api-types';
+import { DiscountDto, DiscountResultsDto, DiscountableProductDto } from '../../api/payment-api-types';
 import { Discounting } from '../discounting';
 
 type RowAction = 'delete' | 'end';
@@ -23,6 +23,14 @@ export class Discounts {
   protected readonly products = httpResource<DiscountableProductDto[]>(
     () => '/api/payment/discounts/products',
   );
+
+  // The ended discount whose results section is open, or null when the section is closed.
+  protected readonly resultsId = signal<string | null>(null);
+
+  protected readonly results = httpResource<DiscountResultsDto>(() => {
+    const id = this.resultsId();
+    return id ? `/api/payment/discounts/${id}/results` : undefined;
+  });
 
   protected readonly form = form(signal({ ...EMPTY_FORM }), (path) => {
     required(path.percentage, { message: 'Discount percentage is required.' });
@@ -152,6 +160,23 @@ export class Discounts {
       this.pending.set(false);
       this.discounts.reload();
     }
+  }
+
+  protected openResults(discount: DiscountDto): void {
+    this.resultsId.set(discount.id);
+  }
+
+  protected closeResults(): void {
+    this.resultsId.set(null);
+  }
+
+  protected resultsError(): string {
+    return serverMessage(this.results.error(), 'Could not load the discount results. Try again later.');
+  }
+
+  // "1 sale", "2 sales": the word is singular only for exactly one.
+  protected count(value: number, word: string): string {
+    return value === 1 ? `${value} ${word}` : `${value} ${word}s`;
   }
 
   protected productNames(discount: DiscountDto): string {

@@ -1,5 +1,7 @@
+using Games.Application.GoalSetting;
 using Games.Application.PlayerProgresses;
 using Games.Application.ProgressViewing;
+using Games.Domain.PlayerProgresses;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
 
@@ -30,5 +32,73 @@ internal sealed class PlayerProgressReadRepository : IPlayerProgressReadReposito
             .ToListAsync();
 
         return new PageResult<XpGainDto>(items, totalCount);
+    }
+
+    // Soonest deadline first. A player without progress has no goals.
+    public Task<List<GoalDto>> GetActiveGoalsAsync(Guid userId)
+    {
+        return GoalsOf(userId)
+            .Where(goal => goal.Status == GoalStatus.Active)
+            .OrderBy(goal => goal.Deadline)
+            .Select(goal => new GoalDto(
+                goal.Id,
+                goal.Type,
+                goal.TargetValue,
+                goal.Progress,
+                goal.Deadline,
+                goal.SetAt,
+                goal.Status,
+                goal.FulfilledAt,
+                goal.ExpiredAt))
+            .ToListAsync();
+    }
+
+    // Fulfilled and expired goals, the most recently finished first.
+    public async Task<PageResult<GoalDto>> GetGoalHistoryAsync(Guid userId, int page, int pageSize)
+    {
+        var finishedGoals = GoalsOf(userId).Where(goal => goal.Status != GoalStatus.Active);
+
+        var totalCount = await finishedGoals.CountAsync();
+        var items = await finishedGoals
+            .OrderByDescending(goal => goal.FulfilledAt ?? goal.ExpiredAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(goal => new GoalDto(
+                goal.Id,
+                goal.Type,
+                goal.TargetValue,
+                goal.Progress,
+                goal.Deadline,
+                goal.SetAt,
+                goal.Status,
+                goal.FulfilledAt,
+                goal.ExpiredAt))
+            .ToListAsync();
+
+        return new PageResult<GoalDto>(items, totalCount);
+    }
+
+    public Task<GoalDto?> GetGoalAsync(Guid userId, Guid goalId)
+    {
+        return GoalsOf(userId)
+            .Where(goal => goal.Id == goalId)
+            .Select(goal => new GoalDto(
+                goal.Id,
+                goal.Type,
+                goal.TargetValue,
+                goal.Progress,
+                goal.Deadline,
+                goal.SetAt,
+                goal.Status,
+                goal.FulfilledAt,
+                goal.ExpiredAt))
+            .FirstOrDefaultAsync();
+    }
+
+    private IQueryable<Goal> GoalsOf(Guid userId)
+    {
+        return _dbContext.PlayerProgresses
+            .Where(progress => progress.UserId == userId)
+            .SelectMany(progress => progress.Goals);
     }
 }

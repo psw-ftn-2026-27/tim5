@@ -27,8 +27,8 @@ public sealed record DiscountPeriod
         EndDate = endDate;
     }
 
-    public bool Overlaps(DiscountPeriod other)
+    public bool Overlaps(DateRange other)
     {
-        return StartDate <= other.EndDate && other.StartDate <= EndDate;
+        return StartDate <= other.End && other.Start <= EndDate;
     }
 }

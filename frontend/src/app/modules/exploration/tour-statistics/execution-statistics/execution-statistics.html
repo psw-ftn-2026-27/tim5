@@ -1,0 +1,80 @@
+<div class="stack">
+  <p><a routerLink="/exploration/mine">Back to my tours</a></p>
+
+  @if (statistics.isLoading() && !statistics.hasValue()) {
+    <p class="meta">Loading the statistics...</p>
+  } @else if (statistics.error()) {
+    <p class="error">{{ loadError() }}</p>
+  } @else if (statistics.value(); as current) {
+    <h1>Statistics: {{ current.tourName }}</h1>
+
+    @if (current.started === 0) {
+      <p class="meta">This tour has no executions yet.</p>
+    } @else {
+      <section>
+        <dl class="summary">
+          <div>
+            <dt>Started</dt>
+            <dd>{{ current.started }}</dd>
+          </div>
+          <div>
+            <dt>Completed</dt>
+            <dd>{{ current.completed }}</dd>
+          </div>
+          <div>
+            <dt>Abandoned</dt>
+            <dd>{{ current.abandoned }}</dd>
+          </div>
+          <div>
+            <dt>In progress</dt>
+            <dd>{{ current.inProgress }}</dd>
+          </div>
+          <div>
+            <dt>Average duration</dt>
+            <dd>{{ minutes(current.averageDurationInMinutes) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="places">
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Place</th>
+                <th scope="col">Reached</th>
+                <th scope="col">Percentage</th>
+                <th scope="col">Time from previous</th>
+                <th scope="col">Abandonments after</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (place of current.places; track $index) {
+                <tr [class.highlighted]="place.isHighlighted">
+                  <td>
+                    @if (place.keyPointId === null) {
+                      Before the first key point
+                    } @else {
+                      {{ place.order }}. {{ place.name }}
+                    }
+                  </td>
+                  <td>{{ place.reached }}</td>
+                  <td>{{ percent(place.reachedPercentage) }}</td>
+                  <td>{{ minutes(place.averageMinutesFromPrevious) }}</td>
+                  <td>
+                    {{ place.abandonments }}
+                    @if (place.isHighlighted) {
+                      <span class="badge">Most abandonments</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <app-map [pins]="pins()" [showPath]="true" />
+      </div>
+    }
+  }
+</div>

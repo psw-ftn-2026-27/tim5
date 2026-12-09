@@ -6,11 +6,13 @@ import { TourKeyPoints } from './tour-authoring/tour-key-points/tour-key-points'
 import { TourList } from './tour-browsing/tour-list/tour-list';
 import { TourPreview } from './tour-browsing/tour-preview/tour-preview';
 import { ActiveTour } from './tour-execution/active-tour/active-tour';
+import { ExecutionStatistics } from './tour-statistics/execution-statistics/execution-statistics';
 
 export const explorationRoutes: Routes = [
   { path: '', component: TourList },
   { path: 'mine', component: MyTours },
   { path: 'mine/:id', component: TourKeyPoints },
+  { path: 'mine/:id/statistics', component: ExecutionStatistics },
   { path: 'create', component: CreateTour },
   { path: 'simulator', component: Simulator },
   { path: 'execution', component: ActiveTour },

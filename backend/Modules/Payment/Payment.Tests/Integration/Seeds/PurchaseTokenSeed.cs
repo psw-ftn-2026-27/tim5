@@ -4,6 +4,9 @@ namespace Payment.Tests.Integration.Seeds;
 
 internal static class PurchaseTokenSeed
 {
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    private static readonly TimeOnly Noon = new(12, 0);
+
     public static readonly PurchaseToken PaidTourPurchasedByTouristWithoutCart = new(
         Guid.Parse("00000000-0000-0000-0007-000000000001"),
         ProductSeed.PaidTour.EntityId,
@@ -29,8 +32,61 @@ internal static class PurchaseTokenSeed
         ProductSeed.SecondPaidTour.EntityId,
         new DateTime(2026, 11, 13, 9, 0, 0, DateTimeKind.Utc));
 
+    public static readonly PurchaseToken LongListedTourPurchasedBeforeThePeriodBeforeTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000011"),
+        ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-41).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken LongListedTourPurchasedEarlyInThePeriodBeforeTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000012"),
+        ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-38).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken LongListedTourPurchasedTheDayBeforeTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000013"),
+        ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-31).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken LongListedTourPurchasedOnTheFirstDayOfTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000014"),
+        ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-30).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken LongListedTourPurchasedDuringTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000015"),
+        ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-25).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken LongListedTourPurchasedOnTheLastDayOfTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000016"),
+        ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-21).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken LongListedTourPurchasedTheDayAfterTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000017"),
+        ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-20).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken ShortlyListedTourPurchasedOnItsListingDay = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000018"),
+        ProductSeed.TourListedShortlyBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-35).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken ShortlyListedTourPurchasedDuringTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000019"),
+        ProductSeed.TourListedShortlyBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-22).ToDateTime(Noon, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken ShortlyListedTourPurchasedAfterTheEndedDiscount = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000020"),
+        ProductSeed.TourListedShortlyBeforeEndedDiscountWithSales.EntityId,
+        Today.AddDays(-5).ToDateTime(Noon, DateTimeKind.Utc));
+
     public static PurchaseToken[] All =>
         [PaidTourPurchasedByTouristWithoutCart, PaidTourPurchasedFirstByTouristWithTwoPurchases,
             SecondPaidTourPurchasedLaterByTouristWithTwoPurchases, PaidTourPurchasedByAnotherTourist,
-            ZeroCostTourPurchasedWithoutWalletTransaction];
+            ZeroCostTourPurchasedWithoutWalletTransaction,
+            LongListedTourPurchasedBeforeThePeriodBeforeTheEndedDiscount, LongListedTourPurchasedEarlyInThePeriodBeforeTheEndedDiscount, LongListedTourPurchasedTheDayBeforeTheEndedDiscount,
+            LongListedTourPurchasedOnTheFirstDayOfTheEndedDiscount, LongListedTourPurchasedDuringTheEndedDiscount, LongListedTourPurchasedOnTheLastDayOfTheEndedDiscount, LongListedTourPurchasedTheDayAfterTheEndedDiscount,
+            ShortlyListedTourPurchasedOnItsListingDay, ShortlyListedTourPurchasedDuringTheEndedDiscount, ShortlyListedTourPurchasedAfterTheEndedDiscount];
 }

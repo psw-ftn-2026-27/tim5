@@ -1,4 +1,5 @@
 using Exploration.Contracts;
+using Games.Application.GoalSetting;
 using Games.Application.LocationChallengeActivations;
 using Games.Application.LocationChallenges;
 using Games.Application.PlayerProgresses;
@@ -6,6 +7,7 @@ using Games.Domain.LocationChallengeActivations;
 using Games.Domain.PlayerProgresses;
 using Games.Domain.Quizzes;
 using Shared.Domain.Exceptions;
+using Shared.Jobs.Contracts;
 
 namespace Games.Application.LocationChallengeActivation;
 
@@ -17,6 +19,7 @@ public sealed class LocationChallengeActivationService
     private readonly ILocationChallengeRepository _challengeRepository;
     private readonly IPlayerProgressRepository _progressRepository;
     private readonly IExplorationApi _explorationApi;
+    private readonly IJobScheduler _jobScheduler;
     private readonly IUnitOfWork _unitOfWork;
 
     public LocationChallengeActivationService(
@@ -24,12 +27,14 @@ public sealed class LocationChallengeActivationService
         ILocationChallengeRepository challengeRepository,
         IPlayerProgressRepository progressRepository,
         IExplorationApi explorationApi,
+        IJobScheduler jobScheduler,
         IUnitOfWork unitOfWork)
     {
         _activationRepository = activationRepository;
         _challengeRepository = challengeRepository;
         _progressRepository = progressRepository;
         _explorationApi = explorationApi;
+        _jobScheduler = jobScheduler;
         _unitOfWork = unitOfWork;
     }
 
@@ -84,8 +89,23 @@ public sealed class LocationChallengeActivationService
             _progressRepository.Add(progress);
         }
 
+        var activeGoalIds = progress.Goals
+            .Where(goal => goal.Status == GoalStatus.Active)
+            .Select(goal => goal.Id)
+            .ToList();
+
         var userPosition = new Location(position.Latitude, position.Longitude);
         LocationChecker.Check(challenge, activation, progress, userPosition, DateTime.UtcNow);
+
+        // A goal fulfilled by this check no longer expires, so its expiry job is cancelled.
+        var fulfilledGoalIds = progress.Goals
+            .Where(goal => activeGoalIds.Contains(goal.Id) && goal.Status == GoalStatus.Fulfilled)
+            .Select(goal => goal.Id)
+            .ToList();
+        foreach (var goalId in fulfilledGoalIds)
+        {
+            await _jobScheduler.CancelJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goalId);
+        }
         await _unitOfWork.SaveChangesAsync();
     }
 }

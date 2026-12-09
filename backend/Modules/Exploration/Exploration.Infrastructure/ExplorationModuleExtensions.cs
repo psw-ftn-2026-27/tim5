@@ -7,6 +7,7 @@ using Exploration.Application.TourBrowsing;
 using Exploration.Application.TourExecution;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.TourPublishing;
+using Exploration.Application.TourStatistics;
 using Exploration.Application.TouristPositions;
 using Exploration.Application.Tours;
 using Exploration.Application.UploadedImages;
@@ -53,6 +54,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<PositionSimulatorQueries>();
         services.AddScoped<TourExecutionService>();
         services.AddScoped<TourExecutionQueries>();
+        services.AddScoped<TourStatisticsQueries>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 
