@@ -179,4 +179,86 @@ public class BundlingCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
+
+    [Fact]
+    public async Task An_owner_publishes_their_draft_bundle_and_it_becomes_a_product()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var bundle = BundleSeed.DraftBundleOfExplorer;
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var productsBefore = arrangeContext.Products.Count();
+
+        var response = await client.PostAsync($"/api/payment/bundles/{bundle.Id}/publish", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Bundles.Single(stored => stored.Id == bundle.Id).Status.Should().Be(BundleStatus.Published);
+        assertContext.Products.Count().Should().Be(productsBefore + 1);
+        var product = assertContext.Products.Single(stored => stored.EntityId == bundle.Id);
+        product.Name.Should().Be(bundle.Name);
+        product.OwnerId.Should().Be(bundle.OwnerId);
+        product.Price.Should().Be(bundle.Price);
+        product.IsArchived.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_bundle_with_one_product_is_not_published_and_gets_no_product()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var bundleId = BundleSeed.DraftBundleWithOneProduct.Id;
+
+        var response = await client.PostAsync($"/api/payment/bundles/{bundleId}/publish", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Bundles.Single(stored => stored.Id == bundleId).Status.Should().Be(BundleStatus.Draft);
+        assertContext.Products.Any(product => product.EntityId == bundleId).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task An_anonymous_user_cannot_publish_a_bundle()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync($"/api/payment/bundles/{BundleSeed.DraftBundleOfExplorer.Id}/publish", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task An_owner_archives_their_published_bundle_and_its_product_is_archived()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var bundleId = BundleSeed.PublishedBundleOfExplorer.Id;
+
+        var response = await client.PostAsync($"/api/payment/bundles/{bundleId}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Bundles.Single(stored => stored.Id == bundleId).Status.Should().Be(BundleStatus.Archived);
+        assertContext.Products.Single(product => product.EntityId == bundleId).IsArchived.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_draft_bundle_is_not_archived_and_stays_a_draft()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var bundleId = BundleSeed.DraftBundleOfExplorer.Id;
+
+        var response = await client.PostAsync($"/api/payment/bundles/{bundleId}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Bundles.Single(stored => stored.Id == bundleId).Status.Should().Be(BundleStatus.Draft);
+    }
+
+    [Fact]
+    public async Task An_anonymous_user_cannot_archive_a_bundle()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync($"/api/payment/bundles/{BundleSeed.PublishedBundleOfExplorer.Id}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }

@@ -20,4 +20,12 @@ export class Bundling {
   async deleteBundle(id: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${id}`));
   }
+
+  async publishBundle(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/publish`, null));
+  }
+
+  async archiveBundle(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/archive`, null));
+  }
 }

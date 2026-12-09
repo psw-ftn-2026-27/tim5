@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.Bundles;
 using Payment.Application.Bundling;
+using Payment.Domain.Bundles;
 
 namespace Payment.Infrastructure.Persistence.Bundles;
 
@@ -29,15 +30,24 @@ internal sealed class BundleReadRepository : IBundleReadRepository
             .ToListAsync();
 
         var productIds = bundles.SelectMany(bundle => bundle.ProductIds).Distinct().ToList();
-        var productNames = await _dbContext.Products
+        var products = await _dbContext.Products
             .Where(product => productIds.Contains(product.EntityId))
-            .ToDictionaryAsync(product => product.EntityId, product => product.Name);
+            .ToDictionaryAsync(product => product.EntityId, product => new { product.Name, Price = product.Price.Value });
 
-        return bundles.Select(bundle => new BundleDto(
-            bundle.Id,
-            bundle.Name,
-            bundle.Price,
-            bundle.Status,
-            bundle.ProductIds.Select(productId => new BundleProductDto(productId, productNames[productId])).ToList())).ToList();
+        return bundles.Select(bundle =>
+        {
+            int? currentProductPriceSum = bundle.Status == BundleStatus.Published
+                ? bundle.ProductIds.Sum(productId => products[productId].Price)
+                : null;
+
+            return new BundleDto(
+                bundle.Id,
+                bundle.Name,
+                bundle.Price,
+                bundle.Status,
+                bundle.ProductIds.Select(productId => new BundleProductDto(productId, products[productId].Name)).ToList(),
+                currentProductPriceSum,
+                currentProductPriceSum is null ? null : bundle.Price >= currentProductPriceSum);
+        }).ToList();
     }
 }

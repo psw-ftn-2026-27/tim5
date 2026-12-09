@@ -51,6 +51,29 @@ public sealed class BundlingService
         await _unitOfWork.SaveChangesAsync();
     }
 
+    public async Task PublishBundleAsync(Guid ownerId, Guid bundleId)
+    {
+        var bundle = await GetBundleAsync(bundleId);
+        var products = await GetBundleProductsAsync(bundle.ProductIds);
+
+        bundle.Publish(ownerId, products);
+        _productRepository.Add(new Product(bundle.Id, bundle.Name, bundle.OwnerId, bundle.Price));
+
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task ArchiveBundleAsync(Guid ownerId, Guid bundleId)
+    {
+        var bundle = await GetBundleAsync(bundleId);
+
+        bundle.Archive(ownerId);
+        var product = await _productRepository.GetByEntityAsync(bundle.Id)
+            ?? throw new NotFoundException("The product of the bundle does not exist.");
+        product.Archive();
+
+        await _unitOfWork.SaveChangesAsync();
+    }
+
     private async Task<Bundle> GetBundleAsync(Guid bundleId)
     {
         return await _bundleRepository.GetByIdAsync(bundleId)
@@ -67,10 +90,12 @@ public sealed class BundlingService
             throw new NotFoundException("A product in the bundle does not exist.");
         }
 
+        var bundleIds = (await _bundleRepository.GetByIdsAsync(distinctIds)).Select(bundle => bundle.Id).ToList();
         var productsById = products.ToDictionary(product => product.EntityId);
         return productIds
             .Select(productId => productsById[productId])
-            .Select(product => new BundleProduct(product.EntityId, product.OwnerId, product.Price))
+            .Select(product => new BundleProduct(
+                product.EntityId, product.OwnerId, product.Price, product.IsArchived, bundleIds.Contains(product.EntityId)))
             .ToList();
     }
 }

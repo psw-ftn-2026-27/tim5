@@ -18,6 +18,11 @@ internal sealed class BundleRepository : IBundleRepository
         return _dbContext.Bundles.FirstOrDefaultAsync(bundle => bundle.Id == id);
     }
 
+    public Task<List<Bundle>> GetByIdsAsync(IReadOnlyCollection<Guid> ids)
+    {
+        return _dbContext.Bundles.Where(bundle => ids.Contains(bundle.Id)).ToListAsync();
+    }
+
     public void Add(Bundle bundle)
     {
         _dbContext.Bundles.Add(bundle);

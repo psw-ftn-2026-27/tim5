@@ -38,7 +38,8 @@ export class Bundles {
   protected readonly selectedProductIds = signal<string[]>([]);
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
-  protected readonly deleteError = signal<string | null>(null);
+  // An error of a command run from the bundle list (delete, publish, archive).
+  protected readonly listError = signal<string | null>(null);
 
   protected readonly selectedProducts = computed(() =>
     (this.products.value() ?? []).filter((product) =>
@@ -117,12 +118,38 @@ export class Bundles {
 
   protected async delete(bundle: BundleDto): Promise<void> {
     this.pending.set(true);
-    this.deleteError.set(null);
+    this.listError.set(null);
     try {
       await this.bundling.deleteBundle(bundle.id);
       this.bundles.reload();
     } catch (failure) {
-      this.deleteError.set(serverMessage(failure, 'The bundle was not deleted.'));
+      this.listError.set(serverMessage(failure, 'The bundle was not deleted.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async publish(bundle: BundleDto): Promise<void> {
+    this.pending.set(true);
+    this.listError.set(null);
+    try {
+      await this.bundling.publishBundle(bundle.id);
+      this.bundles.reload();
+    } catch (failure) {
+      this.listError.set(serverMessage(failure, 'The bundle was not published.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async archive(bundle: BundleDto): Promise<void> {
+    this.pending.set(true);
+    this.listError.set(null);
+    try {
+      await this.bundling.archiveBundle(bundle.id);
+      this.bundles.reload();
+    } catch (failure) {
+      this.listError.set(serverMessage(failure, 'The bundle was not archived.'));
     } finally {
       this.pending.set(false);
     }

@@ -24,7 +24,7 @@ public class BundleTests
     [Fact]
     public void A_bundle_with_another_owners_product_is_rejected()
     {
-        var foreignProduct = new BundleProduct(Guid.NewGuid(), OtherOwnerId, new Price(200));
+        var foreignProduct = new BundleProduct(Guid.NewGuid(), OtherOwnerId, new Price(200), false, false);
 
         var create = () => new Bundle(OwnerId, "Fortresses", new Price(250), [OwnedProduct(100), foreignProduct]);
 
@@ -38,6 +38,16 @@ public class BundleTests
     public void A_bundle_priced_at_zero_or_at_least_the_sum_of_its_product_prices_is_rejected(int price)
     {
         var create = () => new Bundle(OwnerId, "Fortresses", new Price(price), OwnedProducts());
+
+        create.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void A_bundle_with_another_bundle_is_not_created()
+    {
+        var otherBundle = new BundleProduct(Guid.NewGuid(), OwnerId, new Price(200), false, true);
+
+        var create = () => new Bundle(OwnerId, "Fortresses", new Price(250), [OwnedProduct(100), otherBundle]);
 
         create.Should().Throw<DomainException>();
     }
@@ -82,9 +92,96 @@ public class BundleTests
         delete.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void A_bundle_with_fewer_than_two_products_is_not_published()
+    {
+        var product = OwnedProduct(200);
+        var bundle = new Bundle(OwnerId, "Fortress", new Price(100), [product]);
+
+        var publish = () => bundle.Publish(OwnerId, [product]);
+
+        publish.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void A_bundle_with_an_archived_product_is_not_published()
+    {
+        var products = OwnedProducts();
+        var bundle = new Bundle(OwnerId, "Fortresses", new Price(250), products);
+
+        var publish = () => bundle.Publish(OwnerId, [products[0], products[1] with { IsArchived = true }]);
+
+        publish.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(150)]
+    [InlineData(100)]
+    public void A_bundle_whose_price_is_not_below_the_current_sum_of_its_product_prices_is_not_published(int currentSecondPrice)
+    {
+        var products = OwnedProducts();
+        var bundle = new Bundle(OwnerId, "Fortresses", new Price(250), products);
+
+        var publish = () => bundle.Publish(OwnerId, [products[0], products[1] with { Price = new Price(currentSecondPrice) }]);
+
+        publish.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Another_owners_bundle_cannot_be_published()
+    {
+        var products = OwnedProducts();
+        var bundle = new Bundle(OwnerId, "Fortresses", new Price(250), products);
+
+        var publish = () => bundle.Publish(OtherOwnerId, products);
+
+        publish.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void A_published_bundle_cannot_be_changed()
+    {
+        var bundle = CreatePublishedBundle();
+
+        var change = () => bundle.Change(OwnerId, "Fortresses", new Price(200), OwnedProducts());
+
+        change.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void A_published_bundle_cannot_be_deleted()
+    {
+        var bundle = CreatePublishedBundle();
+
+        var delete = () => bundle.Delete(OwnerId);
+
+        delete.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void An_archived_bundle_cannot_be_published_again()
+    {
+        var bundle = CreatePublishedBundle();
+        bundle.Archive(OwnerId);
+
+        var publish = () => bundle.Publish(OwnerId, OwnedProducts());
+
+        publish.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void A_draft_bundle_cannot_be_archived()
+    {
+        var bundle = CreateBundle();
+
+        var archive = () => bundle.Archive(OwnerId);
+
+        archive.Should().Throw<DomainException>();
+    }
+
     private static BundleProduct OwnedProduct(int price)
     {
-        return new BundleProduct(Guid.NewGuid(), OwnerId, new Price(price));
+        return new BundleProduct(Guid.NewGuid(), OwnerId, new Price(price), false, false);
     }
 
     private static List<BundleProduct> OwnedProducts()
@@ -95,5 +192,13 @@ public class BundleTests
     private static Bundle CreateBundle()
     {
         return new Bundle(OwnerId, "Fortresses", new Price(250), OwnedProducts());
+    }
+
+    private static Bundle CreatePublishedBundle()
+    {
+        var products = OwnedProducts();
+        var bundle = new Bundle(OwnerId, "Fortresses", new Price(250), products);
+        bundle.Publish(OwnerId, products);
+        return bundle;
     }
 }

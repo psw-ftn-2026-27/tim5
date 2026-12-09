@@ -50,4 +50,18 @@ public sealed class BundlingController : ControllerBase
         await _bundlingService.DeleteBundleAsync(User.GetUserId(), id);
         return NoContent();
     }
+
+    [HttpPost("{id:guid}/publish")]
+    public async Task<ActionResult> PublishBundle(Guid id)
+    {
+        await _bundlingService.PublishBundleAsync(User.GetUserId(), id);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/archive")]
+    public async Task<ActionResult> ArchiveBundle(Guid id)
+    {
+        await _bundlingService.ArchiveBundleAsync(User.GetUserId(), id);
+        return NoContent();
+    }
 }

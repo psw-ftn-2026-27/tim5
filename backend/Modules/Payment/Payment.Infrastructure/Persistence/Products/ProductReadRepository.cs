@@ -54,6 +54,7 @@ internal sealed class ProductReadRepository : IProductReadRepository
     {
         return await _dbContext.Products
             .Where(product => product.OwnerId == ownerId && !product.IsArchived)
+            .Where(product => !_dbContext.Bundles.Any(bundle => bundle.Id == product.EntityId))
             .OrderBy(product => product.Name)
             .Select(product => new BundleableProductDto(product.EntityId, product.Name, product.Price.Value))
             .ToListAsync();

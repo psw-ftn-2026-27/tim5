@@ -166,7 +166,7 @@ export interface CreatedDiscountDto {
   id: string;
 }
 
-export type BundleStatus = 'Draft';
+export type BundleStatus = 'Draft' | 'Published' | 'Archived';
 
 export interface BundleProductDto {
   productId: string;
@@ -179,6 +179,8 @@ export interface BundleDto {
   price: number;
   status: BundleStatus;
   products: BundleProductDto[];
+  currentProductPriceSum: number | null;
+  isPriceNoLongerBelowSum: boolean | null;
 }
 
 export interface BundleableProductDto {

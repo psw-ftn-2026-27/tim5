@@ -93,8 +93,8 @@
     </section>
   }
 
-  @if (deleteError()) {
-    <p class="error" role="alert">{{ deleteError() }}</p>
+  @if (listError()) {
+    <p class="error" role="alert">{{ listError() }}</p>
   }
 
   @if (bundles.isLoading()) {
@@ -121,13 +121,23 @@
               <tr>
                 <td>{{ bundle.name }}</td>
                 <td>{{ productNames(bundle) }}</td>
-                <td>{{ bundle.price }} EC</td>
+                <td>
+                  {{ bundle.price }} EC
+                  @if (bundle.isPriceNoLongerBelowSum) {
+                    <p class="error">Price is no longer below the current sum ({{ bundle.currentProductPriceSum }} EC)</p>
+                  }
+                </td>
                 <td><span class="badge">{{ bundle.status }}</span></td>
                 <td>
                   @if (bundle.status === 'Draft') {
                     <div class="actions">
                       <button class="button" type="button" [disabled]="pending()" (click)="openEdit(bundle)">Edit</button>
                       <button class="button button--danger" type="button" [disabled]="pending()" (click)="delete(bundle)">Delete</button>
+                      <button class="button button--primary" type="button" [disabled]="pending()" (click)="publish(bundle)">Publish</button>
+                    </div>
+                  } @else if (bundle.status === 'Published') {
+                    <div class="actions">
+                      <button class="button button--danger" type="button" [disabled]="pending()" (click)="archive(bundle)">Archive</button>
                     </div>
                   }
                 </td>

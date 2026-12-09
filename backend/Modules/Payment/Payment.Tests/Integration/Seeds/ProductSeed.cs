@@ -27,10 +27,16 @@ internal static class ProductSeed
     public static readonly Product PaidProductUnknownToExploration = new(
         Guid.Parse("00000000-0000-0000-0004-000000000006"), "Skriveno blago Petrovaradina", WellKnownUsers.Administrator, new Price(90));
 
+    public static readonly Product PublishedBundleOfExplorer = new(
+        BundleSeed.PublishedBundleOfExplorer.Id, BundleSeed.PublishedBundleOfExplorer.Name, WellKnownUsers.Explorer, BundleSeed.PublishedBundleOfExplorer.Price);
+
+    public static readonly Product PublishedBundleNoLongerBelowCurrentSum = new(
+        BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Id, BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Name, WellKnownUsers.Explorer, BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Price);
+
     static ProductSeed()
     {
         ArchivedPaidTour.Archive();
     }
 
-    public static Product[] All => [PaidTour, FreeTour, SecondPaidTour, ArchivedPaidTour, OtherOwnersTour, PublishedFreeTour, PaidProductUnknownToExploration];
+    public static Product[] All => [PaidTour, FreeTour, SecondPaidTour, ArchivedPaidTour, OtherOwnersTour, PublishedFreeTour, PaidProductUnknownToExploration, PublishedBundleOfExplorer, PublishedBundleNoLongerBelowCurrentSum];
 }
