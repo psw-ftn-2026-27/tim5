@@ -27,6 +27,13 @@ internal static class UploadedImageSeed
     public static readonly UploadedImage AdministratorsLinkedGalleriesLookoutPhoto;
     public static readonly UploadedImage AdministratorsLinkedFortressClockPhoto;
     public static readonly UploadedImage AdministratorsLinkedLeopoldGatePhoto;
+    public static readonly UploadedImage AdministratorsLinkedClockTowerStairsPhoto;
+    public static readonly UploadedImage AdministratorsLinkedRiverGatePhoto;
+    public static readonly UploadedImage AdministratorsLinkedCityHallPhoto;
+    public static readonly UploadedImage AdministratorsLinkedCathedralDoorPhoto;
+    public static readonly UploadedImage AdministratorsLinkedGalleriesEntrancePhoto;
+    public static readonly UploadedImage AdministratorsLinkedGalleriesWellPhoto;
+    public static readonly UploadedImage AdministratorsLinkedGalleriesExitPhoto;
 
     static UploadedImageSeed()
     {
@@ -62,6 +69,27 @@ internal static class UploadedImageSeed
 
         AdministratorsLinkedLeopoldGatePhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
         AdministratorsLinkedLeopoldGatePhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedClockTowerStairsPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedClockTowerStairsPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedRiverGatePhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedRiverGatePhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedCityHallPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedCityHallPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedCathedralDoorPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedCathedralDoorPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedGalleriesEntrancePhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedGalleriesEntrancePhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedGalleriesWellPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedGalleriesWellPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedGalleriesExitPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedGalleriesExitPhoto.LinkTo(WellKnownUsers.Administrator);
     }
 
     public static UploadedImage[] All =>
@@ -77,6 +105,13 @@ internal static class UploadedImageSeed
         AdministratorsLinkedRavelinStepsPhoto,
         AdministratorsLinkedGalleriesLookoutPhoto,
         AdministratorsLinkedFortressClockPhoto,
-        AdministratorsLinkedLeopoldGatePhoto
+        AdministratorsLinkedLeopoldGatePhoto,
+        AdministratorsLinkedClockTowerStairsPhoto,
+        AdministratorsLinkedRiverGatePhoto,
+        AdministratorsLinkedCityHallPhoto,
+        AdministratorsLinkedCathedralDoorPhoto,
+        AdministratorsLinkedGalleriesEntrancePhoto,
+        AdministratorsLinkedGalleriesWellPhoto,
+        AdministratorsLinkedGalleriesExitPhoto
     ];
 }

@@ -6,11 +6,19 @@ import { Auth } from '../../../../core/auth/auth';
 import { ImagePicker, PickedImage } from '../../../../shared/image-picker/image-picker';
 import { MapPin, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { MyTourReviewDto, TourPreviewDto, TourReviewDto } from '../../api/exploration-api-types';
+import {
+  MyTourReviewDto,
+  TourPreviewDto,
+  TourReviewDto,
+  TourReviewSortOrder,
+  TourReviewsDto,
+} from '../../api/exploration-api-types';
 import { TourBrowsing } from '../tour-browsing';
 
 // The select binds strings, so the rating is turned into a number when the review is sent.
 const EMPTY_REVIEW_FORM = { rating: '5', comment: '' };
+
+const REVIEWS_PAGE_SIZE = 10;
 
 @Component({
   imports: [FormField, ImagePicker, MapView, RouterLink],
@@ -37,6 +45,24 @@ export class TourPreview {
   protected readonly myReview = httpResource<MyTourReviewDto>(() =>
     this.isExplorer() ? `/api/exploration/tours/${this.id()}/reviews/mine` : undefined,
   );
+
+  // The server serves the reviews of a tour only to an explorer, like the "Your review" section.
+  // Picking another order starts again from the first page.
+  protected readonly reviewsFilter = form(signal({ sort: 'Newest' as TourReviewSortOrder }));
+  protected readonly reviewsPage = signal(1);
+
+  protected readonly reviews = httpResource<TourReviewsDto>(() =>
+    this.isExplorer()
+      ? `/api/exploration/tours/${this.id()}/reviews?sort=${this.reviewsFilter.sort().value()}` +
+        `&page=${this.reviewsPage()}&pageSize=${REVIEWS_PAGE_SIZE}`
+      : undefined,
+  );
+
+  // 404 means the tour is not published, so its reviews are not shown; that is not a failure.
+  protected readonly reviewsHidden = computed(() => {
+    const failure = this.reviews.error();
+    return failure instanceof HttpErrorResponse && failure.status === 404;
+  });
 
   // Only the public key points are shown, as pins without a path: a path through them
   // alone would not match the real tour.
@@ -157,12 +183,39 @@ export class TourPreview {
       this.editingReview.set(false);
       this.clearReviewForm();
       this.myReview.reload();
+      this.reviews.reload();
     } catch (failure) {
       // The entered values stay, so the explorer can read the reason and try again.
       this.reviewError.set(serverMessage(failure, 'Could not save the review.'));
     } finally {
       this.reviewPending.set(false);
     }
+  }
+
+  // The server lists the ratings from 1 to 5; the distribution is shown from 5 down to 1.
+  protected readonly ratingCountsHighestFirst = computed(() =>
+    [...(this.reviews.value()?.statistics.ratingCounts ?? [])].reverse(),
+  );
+
+  // Width of a rating's bar, as a percentage of all of the tour's reviews.
+  protected ratingShare(count: number, totalCount: number): number {
+    return totalCount === 0 ? 0 : (count / totalCount) * 100;
+  }
+
+  protected firstReviewsPage(): void {
+    this.reviewsPage.set(1);
+  }
+
+  protected previousReviewsPage(): void {
+    this.reviewsPage.update((page) => page - 1);
+  }
+
+  protected nextReviewsPage(): void {
+    this.reviewsPage.update((page) => page + 1);
+  }
+
+  protected isLastReviewsPage(totalCount: number): boolean {
+    return this.reviewsPage() * REVIEWS_PAGE_SIZE >= totalCount;
   }
 
   protected localTime(time: string): string {

@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Games.Domain.Quizzes;
+using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
 using Shared.Domain.Exceptions;
 using Xunit;
@@ -8,6 +10,8 @@ namespace Games.Tests.Unit.TreasureHunts;
 
 public class TreasureHuntTests
 {
+    private static readonly DateTime Now = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
+
     private static Location CreateLocation() => new(45.2517, 19.8628);
 
     private static List<Question> CreateQuestions() =>
@@ -19,6 +23,20 @@ public class TreasureHuntTests
     {
         var hunt = CreateHunt();
         hunt.AddQuiz("Tajne tvrđave", "Odgovorite na pitanja.", CreateLocation(), CreateQuestions());
+        return hunt;
+    }
+
+    // The correct answers are at positions 0, 1, 0, 1.
+    private static TreasureHunt CreateHuntWithFourQuestionQuiz()
+    {
+        var hunt = CreateHunt();
+        hunt.AddQuiz("Tajne tvrđave", "Odgovorite na pitanja.", CreateLocation(),
+            [
+                new Question("Koliko hodnika ima tvrđava?", [new Answer("Oko 16 km", true), new Answer("Oko 2 km", false)]),
+                new Question("Na kojoj reci je tvrđava?", [new Answer("Sava", false), new Answer("Dunav", true)]),
+                new Question("Kako se zove sat na tvrđavi?", [new Answer("Pijani sat", true), new Answer("Kameni sat", false)]),
+                new Question("Ko je gradio tvrđavu?", [new Answer("Turci", false), new Answer("Austrijanci", true)])
+            ]);
         return hunt;
     }
 
@@ -39,6 +57,35 @@ public class TreasureHuntTests
         var hunt = CreateHunt();
         hunt.AddLocationChallenge("Kapije tvrđave", CreateLocation());
         hunt.AddHiddenPoint(hunt.LocationChallenges[0].Id, Guid.NewGuid(), new Location(45.2522, 19.8615));
+        return hunt;
+    }
+
+    private static TreasureHunt CreatePublishableHunt()
+    {
+        var hunt = CreateHuntWithQuiz();
+        hunt.AddLocationChallenge("Kapije tvrđave", CreateLocation());
+        hunt.AddLocationChallenge("Podzemni hodnici", CreateLocation());
+        hunt.AddHiddenPoint(hunt.LocationChallenges[0].Id, Guid.NewGuid(), new Location(45.2522, 19.8615));
+        hunt.AddHiddenPoint(hunt.LocationChallenges[1].Id, Guid.NewGuid(), new Location(45.2509, 19.8641));
+        return hunt;
+    }
+
+    private static TreasureHunt CreateHuntIn(ChallengeStatus status)
+    {
+        var hunt = CreatePublishableHunt();
+        switch (status)
+        {
+            case ChallengeStatus.Published:
+                hunt.Publish();
+                break;
+            case ChallengeStatus.Retired:
+                hunt.Publish();
+                hunt.Retire();
+                break;
+            case ChallengeStatus.Archived:
+                hunt.Archive();
+                break;
+        }
         return hunt;
     }
 
@@ -288,5 +335,210 @@ public class TreasureHuntTests
 
         removal.Should().Throw<NotFoundException>();
         challenge.HiddenPoints.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void Draft_hunt_with_a_quiz_and_two_location_challenges_with_hidden_points_becomes_published()
+    {
+        var hunt = CreatePublishableHunt();
+
+        hunt.Publish();
+
+        hunt.Status.Should().Be(ChallengeStatus.Published);
+    }
+
+    [Fact]
+    public void Hunt_without_a_quiz_is_not_published()
+    {
+        var hunt = CreatePublishableHunt();
+        hunt.RemoveQuiz();
+
+        var publishing = () => hunt.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(ChallengeStatus.Draft);
+    }
+
+    [Fact]
+    public void Hunt_with_fewer_than_two_location_challenges_is_not_published()
+    {
+        var hunt = CreatePublishableHunt();
+        hunt.RemoveLocationChallenge(hunt.LocationChallenges[1].Id);
+
+        var publishing = () => hunt.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(ChallengeStatus.Draft);
+    }
+
+    [Fact]
+    public void Hunt_with_a_location_challenge_without_a_hidden_point_is_not_published()
+    {
+        var hunt = CreatePublishableHunt();
+        hunt.AddLocationChallenge("Bastion", CreateLocation());
+
+        var publishing = () => hunt.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(ChallengeStatus.Draft);
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Published)]
+    [InlineData(ChallengeStatus.Retired)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Hunt_that_is_not_a_draft_is_not_published(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var publishing = () => hunt.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Published_hunt_becomes_retired()
+    {
+        var hunt = CreateHuntIn(ChallengeStatus.Published);
+
+        hunt.Retire();
+
+        hunt.Status.Should().Be(ChallengeStatus.Retired);
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Draft)]
+    [InlineData(ChallengeStatus.Retired)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Hunt_that_is_not_published_is_not_retired(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var retiring = () => hunt.Retire();
+
+        retiring.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(status);
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Draft)]
+    [InlineData(ChallengeStatus.Retired)]
+    public void Draft_or_retired_hunt_becomes_archived(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        hunt.Archive();
+
+        hunt.Status.Should().Be(ChallengeStatus.Archived);
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Published)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Published_or_archived_hunt_is_not_archived(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var archiving = () => hunt.Archive();
+
+        archiving.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Draft_hunt_can_be_deleted()
+    {
+        var hunt = CreateHuntIn(ChallengeStatus.Draft);
+
+        var deletion = () => hunt.Delete();
+
+        deletion.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Published)]
+    [InlineData(ChallengeStatus.Retired)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Hunt_that_is_not_a_draft_cannot_be_deleted(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var deletion = () => hunt.Delete();
+
+        deletion.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(status);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(50)]
+    public void Published_hunt_is_started_from_up_to_50_meters_of_its_quiz_and_the_attempt_records_the_start(double meters)
+    {
+        var hunt = CreateHuntIn(ChallengeStatus.Published);
+        var userId = Guid.NewGuid();
+
+        var attempt = hunt.Start(userId, NorthOfQuiz(meters), Now);
+
+        attempt.UserId.Should().Be(userId);
+        attempt.HuntId.Should().Be(hunt.Id);
+        attempt.StartedAt.Should().Be(Now);
+        attempt.Status.Should().Be(AttemptStatus.Started);
+    }
+
+    [Fact]
+    public void Hunt_is_not_started_from_51_meters_of_its_quiz()
+    {
+        var hunt = CreateHuntIn(ChallengeStatus.Published);
+
+        var starting = () => hunt.Start(Guid.NewGuid(), NorthOfQuiz(51), Now);
+
+        starting.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Draft)]
+    [InlineData(ChallengeStatus.Retired)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Hunt_that_is_not_published_is_not_started(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var starting = () => hunt.Start(Guid.NewGuid(), CreateLocation(), Now);
+
+        starting.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(new[] { 0, 1, 1, 0 }, 2, true)]
+    [InlineData(new[] { 0, 0, 1, 0 }, 1, false)]
+    public void Quiz_is_solved_with_exactly_half_of_the_answers_correct_and_not_with_one_correct_answer_less(
+        int[] selectedAnswers, int correctCount, bool isSolved)
+    {
+        var hunt = CreateHuntWithFourQuestionQuiz();
+
+        var result = hunt.GradeQuiz(selectedAnswers);
+
+        result.CorrectCount.Should().Be(correctCount);
+        result.QuestionCount.Should().Be(4);
+        result.IsSolved.Should().Be(isSolved);
+    }
+
+    [Fact]
+    public void Submission_missing_an_answer_to_a_question_is_rejected()
+    {
+        var hunt = CreateHuntWithFourQuestionQuiz();
+
+        var grading = () => hunt.GradeQuiz([0, 1, 0]);
+
+        grading.Should().Throw<DomainException>();
+    }
+
+    // One degree of latitude is about 111 195 m, a little more than the haversine formula gives,
+    // so the location lands a fraction of a millimetre short of the requested distance.
+    private static Location NorthOfQuiz(double meters)
+    {
+        var quizLocation = CreateLocation();
+        return new Location(quizLocation.Latitude + meters / 111_195, quizLocation.Longitude);
     }
 }

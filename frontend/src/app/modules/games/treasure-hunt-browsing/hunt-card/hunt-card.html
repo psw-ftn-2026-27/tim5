@@ -1,0 +1,34 @@
+<article class="card stack">
+  <h3>{{ hunt().name }}</h3>
+
+  <p class="excerpt">{{ hunt().description }}</p>
+
+  <p class="meta">XP: {{ hunt().xp }}</p>
+
+  <p class="meta">
+    Price:
+    @if (hunt().price === null) {
+      Free
+    } @else {
+      {{ hunt().price }} EC
+    }
+  </p>
+
+  @if (hunt().lastAttemptStatus; as status) {
+    <p><span class="badge">{{ status }}</span></p>
+  }
+
+  <div class="actions">
+    <a [routerLink]="['/games/hunts', hunt().id]">Details</a>
+    @if (hunt().lastAttemptStatus === 'Started') {
+      <button
+        class="button button--danger"
+        type="button"
+        [disabled]="pending()"
+        (click)="abandon.emit(hunt().id)"
+      >
+        Abandon hunt
+      </button>
+    }
+  </div>
+</article>

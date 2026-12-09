@@ -4,6 +4,7 @@ using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Payment.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
 
@@ -29,5 +30,8 @@ public abstract class BaseIntegrationTest
         Factory = factory;
         Factory.Reseed<GamesDbContext>(GamesSeed.All);
         Factory.Reseed<ExplorationDbContext>(ExplorationSeed.All);
+        // Payment holds the seeded paid hunt and its purchases; a product that publishing lists is gone before the next test.
+        Factory.Reseed<PaymentDbContext>([.. HuntProductSeed.All, .. HuntPurchaseSeed.All]);
+        Factory.ReseedJobs(GamesJobSeed.All);
     }
 }

@@ -3,7 +3,8 @@ using Exploration.Domain.Tours;
 
 namespace Exploration.Application.TourAuthoring;
 
-// ExecutionCount and CompletionPercentage are null for a draft tour; CompletionPercentage is also null for a tour without executions.
+// ExecutionCount, CompletionPercentage and AverageRating are null for a draft tour; CompletionPercentage is also null
+// for a tour without executions, and AverageRating for a tour without reviews.
 public sealed record TourWithIndicatorsDto(
     Guid Id,
     Guid AuthorId,
@@ -17,4 +18,5 @@ public sealed record TourWithIndicatorsDto(
     GroupSizeDto? RecommendedGroupSize,
     List<TransportTimeDto> TransportTimes,
     int? ExecutionCount,
-    double? CompletionPercentage);
+    double? CompletionPercentage,
+    double? AverageRating);

@@ -22,4 +22,10 @@ public sealed class TourStatisticsController : ControllerBase
     {
         return await _statisticsQueries.GetExecutionStatisticsAsync(id, User.GetUserId());
     }
+
+    [HttpGet("mine/{id:guid}/statistics/ratings")]
+    public async Task<ActionResult<List<MonthlyRatingDto>>> GetRatingsByMonth(Guid id)
+    {
+        return await _statisticsQueries.GetRatingsByMonthAsync(id, User.GetUserId());
+    }
 }

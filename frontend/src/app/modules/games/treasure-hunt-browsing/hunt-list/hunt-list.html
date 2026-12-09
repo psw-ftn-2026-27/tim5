@@ -1,0 +1,23 @@
+<div class="stack">
+  <p><a routerLink="/games">Back to games</a></p>
+
+  <h1>Treasure hunts</h1>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (hunts.isLoading() && !hunts.hasValue()) {
+    <p class="meta">Loading treasure hunts...</p>
+  } @else if (hunts.error()) {
+    <p class="error">Could not load treasure hunts. Sign in as an explorer and try again.</p>
+  } @else if (hunts.value(); as list) {
+    <div class="grid">
+      @for (hunt of list; track hunt.id) {
+        <app-hunt-card [hunt]="hunt" [pending]="pending()" (abandon)="abandon($event)" />
+      } @empty {
+        <p class="meta">No treasure hunts to show.</p>
+      }
+    </div>
+  }
+</div>

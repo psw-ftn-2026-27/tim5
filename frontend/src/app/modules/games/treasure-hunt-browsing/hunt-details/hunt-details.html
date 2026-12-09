@@ -1,0 +1,65 @@
+<div class="stack">
+  <p><a routerLink="/games/hunts">Back to treasure hunts</a></p>
+
+  @if (hunt.isLoading() && !hunt.hasValue()) {
+    <p class="meta">Loading the treasure hunt...</p>
+  } @else if (hunt.error()) {
+    <p class="error">Could not load the treasure hunt. Sign in as an explorer and try again.</p>
+  } @else if (hunt.value(); as current) {
+    <h1>{{ current.name }}</h1>
+
+    <p>{{ current.description }}</p>
+
+    <p class="meta">XP: {{ current.xp }}</p>
+
+    <p class="meta">
+      Price:
+      @if (current.price === null) {
+        Free
+      } @else {
+        {{ current.price }} EC
+      }
+    </p>
+
+    <!-- Above the Start button, and outside its branch, so a rejection stays visible after the reload. -->
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    @if (!current.canPlay) {
+      <div class="actions">
+        <a class="button button--primary" [routerLink]="['/payment/products', current.id]">Buy</a>
+      </div>
+    } @else {
+      <app-map [pins]="pins()" />
+
+      @if (current.lastAttemptStatus === 'Completed') {
+        <p>
+          <span class="badge">Completed</span>
+          <a [routerLink]="['/games/hunts', current.id, 'treasure']">View the treasure</a>
+        </p>
+      } @else if (current.lastAttemptStatus === 'Started') {
+        <div class="actions">
+          <a class="button button--primary" [routerLink]="['/games/hunts', current.id, 'attempt']">
+            Continue
+          </a>
+        </div>
+      } @else {
+        @if (current.lastAttemptStatus === 'Interrupted') {
+          <p class="meta">Your last attempt was interrupted. You can start a new one.</p>
+        }
+
+        <div class="actions">
+          <button
+            class="button button--primary"
+            type="button"
+            [disabled]="pending()"
+            (click)="start()"
+          >
+            Start
+          </button>
+        </div>
+      }
+    }
+  }
+</div>

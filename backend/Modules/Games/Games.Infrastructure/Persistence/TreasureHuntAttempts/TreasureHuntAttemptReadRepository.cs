@@ -1,0 +1,97 @@
+using Games.Application.Quizzes;
+using Games.Application.TreasureHuntAttempts;
+using Games.Application.TreasureHuntPlaying;
+using Games.Application.UploadedImages;
+using Games.Domain.TreasureHuntAttempts;
+using Microsoft.EntityFrameworkCore;
+
+namespace Games.Infrastructure.Persistence.TreasureHuntAttempts;
+
+internal sealed class TreasureHuntAttemptReadRepository : ITreasureHuntAttemptReadRepository
+{
+    private readonly GamesDbContext _dbContext;
+
+    public TreasureHuntAttemptReadRepository(GamesDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    // An attempt is started only in a published hunt, which always has a quiz. The quiz's questions carry only
+    // the answer texts, and the active location challenge only the photos of its hidden points, never their locations.
+    public Task<HuntAttemptDto?> GetStartedAsync(Guid huntId, Guid userId)
+    {
+        return _dbContext.TreasureHuntAttempts
+            .Where(attempt => attempt.HuntId == huntId && attempt.UserId == userId && attempt.Status == AttemptStatus.Started)
+            .Join(
+                _dbContext.TreasureHunts,
+                attempt => attempt.HuntId,
+                hunt => hunt.Id,
+                (attempt, hunt) => new HuntAttemptDto(
+                    hunt.Id,
+                    hunt.Name,
+                    attempt.StartedAt,
+                    attempt.SolvedChallengeCount == 0
+                        ? new ActiveHuntQuizDto(
+                            hunt.Quiz!.Name,
+                            hunt.Quiz.Instructions,
+                            new LocationDto(hunt.Quiz.Location.Latitude, hunt.Quiz.Location.Longitude),
+                            hunt.Quiz.Questions
+                                .Select(question => new HuntQuizQuestionDto(
+                                    question.Text,
+                                    question.Answers.Select(answer => answer.Text).ToList()))
+                                .ToList())
+                        : null,
+                    hunt.LocationChallenges
+                        .Where(challenge => challenge.OrderNumber == attempt.SolvedChallengeCount)
+                        .Select(challenge => new ActiveHuntLocationChallengeDto(
+                            challenge.Name,
+                            challenge.OrderNumber,
+                            hunt.LocationChallenges.Count,
+                            new LocationDto(challenge.StartLocation.Latitude, challenge.StartLocation.Longitude),
+                            attempt.AreaRadius!.Value,
+                            challenge.HiddenPoints
+                                .Select(point => new HuntHiddenPointPhotoDto(
+                                    ImageAddress.For(point.ImageId),
+                                    attempt.DiscoveredPointIds.Contains(point.Id)))
+                                .ToList()))
+                        .FirstOrDefault()))
+            .FirstOrDefaultAsync();
+    }
+
+    // A user completes a hunt at most once. The titles are matched by the time of the hunt's XP gain, which is the
+    // completion time: the gain and the titles are stored in the same JSON, so their times have the same precision.
+    public async Task<TreasureDto?> GetTreasureAsync(Guid huntId, Guid userId)
+    {
+        var completed = await _dbContext.TreasureHuntAttempts
+            .Where(attempt => attempt.HuntId == huntId && attempt.UserId == userId && attempt.Status == AttemptStatus.Completed)
+            .Join(
+                _dbContext.TreasureHunts,
+                attempt => attempt.HuntId,
+                hunt => hunt.Id,
+                (attempt, hunt) => new { hunt.Name, attempt.StartedAt, attempt.CompletedAt, hunt.Xp })
+            .FirstOrDefaultAsync();
+        if (completed is null)
+        {
+            return null;
+        }
+
+        var progresses = _dbContext.PlayerProgresses.Where(progress => progress.UserId == userId);
+        var completionTime = await progresses
+            .SelectMany(progress => progress.XpGains)
+            .Where(gain => gain.Source == HuntLocationChecker.XpSource && gain.SourceId == huntId)
+            .Select(gain => (DateTime?)gain.EarnedAt)
+            .FirstOrDefaultAsync();
+        var titles = await progresses
+            .SelectMany(progress => progress.AchievedTitles)
+            .Where(achieved => achieved.AchievedAt == completionTime)
+            .OrderBy(achieved => achieved.Title.XpThreshold)
+            .Select(achieved => achieved.Title.Name)
+            .ToListAsync();
+
+        return new TreasureDto(
+            completed.Name,
+            (completed.CompletedAt!.Value - completed.StartedAt).TotalMinutes,
+            completed.Xp,
+            titles);
+    }
+}

@@ -255,6 +255,12 @@ export interface HuntHiddenPointInputDto {
   imageId: string;
   location: LocationDto;
 }
+
+export interface PriceDto {
+  isFree: boolean;
+  amount: number;
+}
+
 export type GoalType = 'CollectXp' | 'SolveLocationChallenges';
 
 export type GoalStatus = 'Active' | 'Fulfilled' | 'Expired';
@@ -290,4 +296,81 @@ export interface GoalTypeStatisticsDto {
 export interface GoalStatisticsDto {
   byType: GoalTypeStatisticsDto[];
   averageFulfillmentHours: number | null;
+}
+
+export type AttemptStatus = 'Started' | 'Interrupted' | 'Completed';
+
+export interface TreasureHuntCardDto {
+  id: string;
+  name: string;
+  description: string;
+  xp: number;
+  price: number | null;
+  lastAttemptStatus: AttemptStatus | null;
+}
+
+export interface TreasureHuntDetailsDto {
+  id: string;
+  name: string;
+  description: string;
+  xp: number;
+  price: number | null;
+  canPlay: boolean;
+  startPoint: LocationDto | null;
+  lastAttemptStatus: AttemptStatus | null;
+}
+
+export interface HuntQuizQuestionDto {
+  text: string;
+  answers: string[];
+}
+
+export interface ActiveHuntQuizDto {
+  name: string;
+  instructions: string;
+  location: LocationDto;
+  questions: HuntQuizQuestionDto[];
+}
+
+export interface HuntHiddenPointPhotoDto {
+  photoUrl: string;
+  isDiscovered: boolean;
+}
+
+export interface ActiveHuntLocationChallengeDto {
+  name: string;
+  orderNumber: number;
+  challengeCount: number;
+  center: LocationDto;
+  radiusInMeters: number;
+  photos: HuntHiddenPointPhotoDto[];
+}
+
+export interface HuntAttemptDto {
+  huntId: string;
+  huntName: string;
+  startedAt: string;
+  quiz: ActiveHuntQuizDto | null;
+  locationChallenge: ActiveHuntLocationChallengeDto | null;
+}
+
+export interface QuizSubmissionDto {
+  selectedAnswers: number[];
+}
+
+export interface QuizResultDto {
+  correctCount: number;
+  questionCount: number;
+  isSolved: boolean;
+}
+
+export interface HuntLocationCheckResultDto {
+  isHuntCompleted: boolean;
+}
+
+export interface TreasureDto {
+  huntName: string;
+  durationInMinutes: number;
+  xp: number;
+  titles: string[];
 }

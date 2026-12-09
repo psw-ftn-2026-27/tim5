@@ -18,6 +18,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Identity.Tests" />
     <InternalsVisibleTo Include="Payment.Tests" />
+    <InternalsVisibleTo Include="Exploration.Tests" />
     <InternalsVisibleTo Include="Shared.Mail.Tests" />
   </ItemGroup>
 

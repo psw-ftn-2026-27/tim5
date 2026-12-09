@@ -162,6 +162,101 @@
           }
         }
       </section>
+
+      <section class="stack">
+        <h2>Reviews</h2>
+
+        @if (reviewsHidden()) {
+          <p class="meta">Reviews are shown only while the tour is published.</p>
+        } @else if (reviews.error()) {
+          <p class="error">Could not load the reviews.</p>
+        } @else {
+          @if (reviews.value()?.statistics; as statistics) {
+            <div class="card review">
+              <p>
+                @if (statistics.averageRating !== null) {
+                  <strong>{{ statistics.averageRating.toFixed(1) }} / 5</strong> ·
+                }
+                {{ statistics.totalCount }} reviews
+              </p>
+              <ul class="rating-counts">
+                @for (ratingCount of ratingCountsHighestFirst(); track ratingCount.rating) {
+                  <li class="rating-count">
+                    <span class="rating-label">{{ ratingCount.rating }} ★</span>
+                    <span class="rating-bar">
+                      <span
+                        class="rating-bar-fill"
+                        [style.width.%]="ratingShare(ratingCount.count, statistics.totalCount)"
+                      ></span>
+                    </span>
+                    <span class="rating-number">{{ ratingCount.count }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <div class="field">
+            <label for="reviews-sort">Order</label>
+            <select id="reviews-sort" [formField]="reviewsFilter.sort" (change)="firstReviewsPage()">
+              <option value="Newest">Newest first</option>
+              <option value="Oldest">Oldest first</option>
+              <option value="HighestRating">Highest rating</option>
+              <option value="LowestRating">Lowest rating</option>
+            </select>
+          </div>
+
+          @if (reviews.isLoading()) {
+            <p class="meta">Loading the reviews...</p>
+          } @else if (reviews.value(); as loaded) {
+            @if (loaded.reviews.items.length === 0) {
+              <p class="meta">No reviews yet</p>
+            } @else {
+              <ul class="reviews">
+                @for (review of loaded.reviews.items; track review.id) {
+                  <li class="card review">
+                    <p><strong>{{ review.touristUsername ?? 'Unknown user' }}</strong></p>
+                    <p><strong>Rating: {{ review.rating }} / 5</strong></p>
+                    <p>{{ review.comment }}</p>
+                    @if (review.images.length > 0) {
+                      <ul class="review-images">
+                        @for (image of review.images; track image.id; let index = $index) {
+                          <li><img [src]="image.url" alt="Review image {{ index + 1 }}" /></li>
+                        }
+                      </ul>
+                    }
+                    <p class="meta">Written {{ localTime(review.createdAt) }}</p>
+                    @if (review.lastModifiedAt; as modifiedAt) {
+                      <p class="meta">Last edited {{ localTime(modifiedAt) }}</p>
+                    }
+                    <p class="meta">Completed {{ review.completionPercentage }}% of the tour</p>
+                  </li>
+                }
+              </ul>
+
+              <div class="actions">
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="reviewsPage() === 1"
+                  (click)="previousReviewsPage()"
+                >
+                  Previous
+                </button>
+                <span class="meta">Page {{ reviewsPage() }}</span>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="isLastReviewsPage(loaded.reviews.totalCount)"
+                  (click)="nextReviewsPage()"
+                >
+                  Next
+                </button>
+              </div>
+            }
+          }
+        }
+      </section>
     }
 
     <h2>Key points</h2>

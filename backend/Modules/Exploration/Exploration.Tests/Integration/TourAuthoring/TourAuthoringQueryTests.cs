@@ -53,6 +53,22 @@ public class TourAuthoringQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_gets_with_each_of_their_tours_the_average_of_all_its_ratings_and_none_for_a_published_tour_without_ratings()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var reviewedTourIds = TourReviewSeed.All.Select(review => review.TourId).Distinct().ToList();
+
+        var tours = await client.GetFromJsonAsync<List<TourWithIndicatorsDto>>("/api/exploration/tours/mine", JsonOptions);
+
+        foreach (var tourId in reviewedTourIds)
+        {
+            var expected = TourReviewSeed.All.Where(review => review.TourId == tourId).Average(review => review.Rating.Value);
+            tours!.Single(listed => listed.Id == tourId).AverageRating.Should().BeApproximately(expected, 0.001);
+        }
+        tours!.Single(listed => listed.Id == TourSeed.PublishedVineyards.Id).AverageRating.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Author_gets_no_indicators_for_a_draft_tour()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
