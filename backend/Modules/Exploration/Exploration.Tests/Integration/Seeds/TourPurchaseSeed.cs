@@ -36,8 +36,19 @@ internal static class TourPurchaseSeed
         TourSeed.PublishedFortressWithSecrets.Id,
         new DateTime(2026, 11, 16, 12, 5, 0, DateTimeKind.Utc));
 
+    public static readonly TourPurchaseToken OldTownBoughtByReviewerWithoutReview = new(
+        Guid.Parse("00000000-0000-0000-0008-000000000006"),
+        TourSeed.PublishedOldTown.Id,
+        new DateTime(2026, 11, 15, 13, 0, 0, DateTimeKind.Utc));
+
+    public static readonly TourPurchaseToken OldTownBoughtByReviewerWithReview = new(
+        Guid.Parse("00000000-0000-0000-0008-000000000007"),
+        TourSeed.PublishedOldTown.Id,
+        new DateTime(2026, 11, 15, 14, 0, 0, DateTimeKind.Utc));
+
     public static TourPurchaseToken[] All =>
         [OldTownBoughtByBuyerWithPosition, ArchivedSalasiBoughtByBuyerWithPosition,
             OldTownBoughtByBuyerWithoutPosition, OldTownBoughtByTouristOnOldTown,
-            FortressBoughtByTouristOnFortress, FortressBoughtByBuyerWhoAbandoned];
+            FortressBoughtByTouristOnFortress, FortressBoughtByBuyerWhoAbandoned,
+            OldTownBoughtByReviewerWithoutReview, OldTownBoughtByReviewerWithReview];
 }

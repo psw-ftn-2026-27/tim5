@@ -38,7 +38,7 @@ public class TourExecutionStatisticsTests
         var keyPoints = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).ToList();
         for (var index = 0; index < completedKeyPoints; index++)
         {
-            execution.CompleteKeyPoint(keyPoints[index].Id, StartedAt.AddMinutes(10 * (index + 1)), false);
+            execution.CompleteKeyPoint(keyPoints[index].Id, StartedAt.AddMinutes(10 * (index + 1)), false, keyPoints.Count);
         }
         execution.Abandon(StartedAt.AddHours(2));
         return execution;
@@ -48,9 +48,9 @@ public class TourExecutionStatisticsTests
     {
         var execution = CreateExecution(tour);
         var keyPoints = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).ToList();
-        execution.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(1), false);
-        execution.CompleteKeyPoint(keyPoints[1].Id, StartedAt.AddMinutes(2), false);
-        execution.CompleteKeyPoint(keyPoints[2].Id, StartedAt.AddMinutes(minutesToFinish), true);
+        execution.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(1), false, keyPoints.Count);
+        execution.CompleteKeyPoint(keyPoints[1].Id, StartedAt.AddMinutes(2), false, keyPoints.Count);
+        execution.CompleteKeyPoint(keyPoints[2].Id, StartedAt.AddMinutes(minutesToFinish), true, keyPoints.Count);
         return execution;
     }
 
@@ -85,14 +85,14 @@ public class TourExecutionStatisticsTests
         var tour = CreatePublishedTour();
         var keyPoints = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).ToList();
         var walkedToTheEnd = CreateExecution(tour);
-        walkedToTheEnd.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(10), false);
-        walkedToTheEnd.CompleteKeyPoint(keyPoints[1].Id, StartedAt.AddMinutes(40), false);
-        walkedToTheEnd.CompleteKeyPoint(keyPoints[2].Id, StartedAt.AddMinutes(60), true);
+        walkedToTheEnd.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(10), false, keyPoints.Count);
+        walkedToTheEnd.CompleteKeyPoint(keyPoints[1].Id, StartedAt.AddMinutes(40), false, keyPoints.Count);
+        walkedToTheEnd.CompleteKeyPoint(keyPoints[2].Id, StartedAt.AddMinutes(60), true, keyPoints.Count);
         var stoppedAtTheSecond = CreateExecution(tour);
-        stoppedAtTheSecond.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(20), false);
-        stoppedAtTheSecond.CompleteKeyPoint(keyPoints[1].Id, StartedAt.AddMinutes(40), false);
+        stoppedAtTheSecond.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(20), false, keyPoints.Count);
+        stoppedAtTheSecond.CompleteKeyPoint(keyPoints[1].Id, StartedAt.AddMinutes(40), false, keyPoints.Count);
         var stoppedAtTheFirst = CreateExecution(tour);
-        stoppedAtTheFirst.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(30), false);
+        stoppedAtTheFirst.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(30), false, keyPoints.Count);
         List<TourExecution> executions = [walkedToTheEnd, stoppedAtTheSecond, stoppedAtTheFirst, CreateExecution(tour)];
 
         var summary = TourExecutionStatistics.Calculate(tour, executions, Now);

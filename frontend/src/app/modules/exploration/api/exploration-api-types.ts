@@ -194,6 +194,35 @@ export interface PlaceStatisticsDto {
   isHighlighted: boolean;
 }
 
+export interface TourReviewDto {
+  id: string;
+  rating: number;
+  comment: string;
+  images: UploadedImageDto[];
+  createdAt: string;
+  completionPercentage: number;
+  lastModifiedAt: string | null;
+}
+
+// Review is null when the explorer has not reviewed the tour yet; refusalReason is null
+// when the explorer may write or edit a review.
+export interface MyTourReviewDto {
+  review: TourReviewDto | null;
+  refusalReason: string | null;
+}
+
+export interface WriteReviewDto {
+  rating: number;
+  comment: string;
+  imageIds: string[] | null;
+}
+
+export interface EditReviewDto {
+  rating: number;
+  comment: string;
+  imageIds: string[] | null;
+}
+
 export interface TourExecutionStatisticsDto {
   tourId: string;
   tourName: string;
