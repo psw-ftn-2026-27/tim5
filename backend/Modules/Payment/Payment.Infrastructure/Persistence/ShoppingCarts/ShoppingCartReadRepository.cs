@@ -19,7 +19,7 @@ internal sealed class ShoppingCartReadRepository : IShoppingCartReadRepository
             .Where(cart => cart.TouristId == touristId)
             .Select(cart => new ShoppingCartDto(
                 cart.Items
-                    .Select(item => new OrderItemDto(item.EntityId, item.Name, item.Price.Value))
+                    .Select(item => new OrderItemDto(item.EntityId, item.Name, item.Price.Value, null, null))
                     .ToList(),
                 cart.Items.Sum(item => item.Price.Value)))
             .FirstOrDefaultAsync();

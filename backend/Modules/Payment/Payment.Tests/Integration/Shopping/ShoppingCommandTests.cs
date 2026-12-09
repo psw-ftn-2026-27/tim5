@@ -37,6 +37,21 @@ public class ShoppingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task A_bundle_added_to_the_cart_keeps_its_products()
+    {
+        var bundle = BundleSeed.PublishedBundleOfExplorer;
+        var client = Factory.CreateClientFor(TouristWithoutCart, "explorer");
+
+        var response = await client.PostAsJsonAsync("/api/payment/cart/items", new AddToCartDto(bundle.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var stored = assertContext.ShoppingCarts.Single(cart => cart.TouristId == TouristWithoutCart);
+        stored.Items.Should().ContainSingle(item => item.EntityId == bundle.Id)
+            .Which.BundleProductIds.Should().BeEquivalentTo(bundle.ProductIds);
+    }
+
+    [Fact]
     public async Task Tourist_without_a_cart_adds_a_tour_and_gets_a_cart_with_that_one_tour()
     {
         var product = ProductSeed.PaidTour;
@@ -301,6 +316,54 @@ public class ShoppingCommandTests : BaseIntegrationTest
             .Where(token => token.TouristId == seededCart.TouristId)
             .Select(token => token.EntityId)
             .Should().BeEquivalentTo([product.EntityId]);
+    }
+
+    [Fact]
+    public async Task Buyer_owning_one_bundle_product_pays_the_lowered_price_gets_tokens_only_for_the_other_products_and_a_record_of_the_bundle_purchase()
+    {
+        var seededCart = ShoppingCartSeed.CartWithBundleOfBuyerOwningOneBundleProduct;
+        var seededWallet = WalletSeed.WalletOfBundleBuyerOwningOneBundleProduct;
+        var bundle = BundleSeed.PublishedBundleOfExplorer;
+        var ownedProduct = ProductSeed.PaidTour;
+        var loweredPrice = bundle.Price.Value - ownedProduct.Price.Value;
+        var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
+
+        var response = await client.PostAsync("/api/payment/cart/checkout", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.Id == seededCart.Id).Items.Should().BeEmpty();
+        assertContext.Wallets.Single(wallet => wallet.Id == seededWallet.Id).Balance.Should().Be(seededWallet.Balance - loweredPrice);
+        assertContext.PurchaseTokens
+            .Where(token => token.TouristId == seededCart.TouristId)
+            .Select(token => token.EntityId)
+            .Should().BeEquivalentTo(bundle.ProductIds);
+        assertContext.PurchasedBundles
+            .Where(purchasedBundle => purchasedBundle.TouristId == seededCart.TouristId)
+            .Select(purchasedBundle => new { purchasedBundle.BundleId, purchasedBundle.PaidPrice })
+            .Should().BeEquivalentTo([new { BundleId = bundle.Id, PaidPrice = loweredPrice }]);
+    }
+
+    [Fact]
+    public async Task Paying_a_bundle_no_longer_cheaper_than_its_products_is_rejected_and_creates_no_token_and_no_record_of_the_bundle_purchase()
+    {
+        var seededCart = ShoppingCartSeed.CartWithBundleNoLongerBelowSum;
+        var seededWallet = WalletSeed.WalletOfBundleBuyerWithBundleNoLongerBelowSumInCart;
+        var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var tokenCountBefore = arrangeContext.PurchaseTokens.Count();
+        var purchasedBundleCountBefore = arrangeContext.PurchasedBundles.Count();
+
+        var response = await client.PostAsync("/api/payment/cart/checkout", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.Id == seededCart.Id).Items
+            .Select(item => item.EntityId)
+            .Should().BeEquivalentTo(seededCart.Items.Select(item => item.EntityId));
+        assertContext.Wallets.Single(wallet => wallet.Id == seededWallet.Id).Balance.Should().Be(seededWallet.Balance);
+        assertContext.PurchaseTokens.Count().Should().Be(tokenCountBefore);
+        assertContext.PurchasedBundles.Count().Should().Be(purchasedBundleCountBefore);
     }
 
     [Fact]

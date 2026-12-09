@@ -13,6 +13,7 @@ using Payment.Application.GiftCardReading;
 using Payment.Application.GiftCards;
 using Payment.Application.Listing;
 using Payment.Application.Products;
+using Payment.Application.PurchasedBundles;
 using Payment.Application.Purchasing;
 using Payment.Application.Reversing;
 using Payment.Application.Shopping;
@@ -25,6 +26,7 @@ using Payment.Contracts;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Bundles;
 using Payment.Infrastructure.Persistence.Products;
+using Payment.Infrastructure.Persistence.PurchasedBundles;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
@@ -63,6 +65,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
         services.AddScoped<IBundleRepository, BundleRepository>();
         services.AddScoped<IBundleReadRepository, BundleReadRepository>();
+        services.AddScoped<IPurchasedBundleRepository, PurchasedBundleRepository>();
+        services.AddScoped<IPurchasedBundleReadRepository, PurchasedBundleReadRepository>();
 
         services.AddScoped<WalletReadingQueries>();
         services.AddScoped<GiftCardPurchasingService>();

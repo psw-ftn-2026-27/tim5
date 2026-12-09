@@ -242,6 +242,31 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.ToTable("TourPurchaseTokens", "payment");
                 });
 
+            modelBuilder.Entity("Payment.Domain.PurchasedBundles.PurchasedBundle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BundleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PaidPrice")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("PurchasedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TouristId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TouristId");
+
+                    b.ToTable("PurchasedBundles", "payment");
+                });
+
             modelBuilder.Entity("Payment.Domain.Purchases.Purchase", b =>
                 {
                     b.Property<Guid>("Id")
@@ -280,6 +305,10 @@ namespace Payment.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("BundleProductIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
 
                     b.Property<Guid>("EntityId")
                         .HasColumnType("uuid");

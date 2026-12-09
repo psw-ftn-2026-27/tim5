@@ -1,3 +1,3 @@
-namespace Payment.Application.Bundling;
+namespace Payment.Application.Bundles;
 
 public sealed record BundleProductDto(Guid ProductId, string Name);

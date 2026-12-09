@@ -6,6 +6,8 @@ namespace Payment.Domain.Bundles;
 
 public sealed class Bundle : AggregateRoot
 {
+    private const string PriceNotBelowSumMessage = "A bundle price must be above zero and below the sum of its product prices.";
+
     public Guid OwnerId { get; private set; }
     public string Name { get; private set; } = null!;
     public Price Price { get; private set; } = null!;
@@ -52,7 +54,7 @@ public sealed class Bundle : AggregateRoot
             throw new DomainException("A bundle with an archived product cannot be published.");
         }
 
-        EnsurePriceBelowSum(Price, products);
+        EnsurePriceBelowSum(Price, products, PriceNotBelowSumMessage);
 
         Status = BundleStatus.Published;
     }
@@ -75,6 +77,30 @@ public sealed class Bundle : AggregateRoot
         {
             Status = BundleStatus.Archived;
         }
+    }
+
+    public BuyerBundlePrice PriceFor(IReadOnlyList<BundleProduct> products, IReadOnlyCollection<Guid> ownedProductIds)
+    {
+        var ownedDeduction = products
+            .Where(product => _productIds.Contains(product.ProductId) && ownedProductIds.Contains(product.ProductId))
+            .Sum(product => product.Price.Value);
+
+        return new BuyerBundlePrice(Price.Value, ownedDeduction);
+    }
+
+    public void EnsureCanBeBought(IReadOnlyList<BundleProduct> products, IReadOnlyCollection<Guid> ownedProductIds)
+    {
+        if (_productIds.All(ownedProductIds.Contains))
+        {
+            throw new DomainException("You already own every product in this bundle.");
+        }
+
+        EnsurePriceBelowSum(Price, products, "The bundle is no longer cheaper than its products bought separately.");
+    }
+
+    public IReadOnlyList<Guid> ProductsToUnlock(IReadOnlyCollection<Guid> ownedProductIds)
+    {
+        return _productIds.Where(productId => !ownedProductIds.Contains(productId)).ToList();
     }
 
     private void EnsureOwnedBy(Guid requesterId)
@@ -115,7 +141,7 @@ public sealed class Bundle : AggregateRoot
             throw new DomainException("A product can appear in a bundle only once.");
         }
 
-        EnsurePriceBelowSum(price, products);
+        EnsurePriceBelowSum(price, products, PriceNotBelowSumMessage);
 
         Name = name;
         Price = price;
@@ -123,12 +149,12 @@ public sealed class Bundle : AggregateRoot
         _productIds.AddRange(products.Select(product => product.ProductId));
     }
 
-    private static void EnsurePriceBelowSum(Price price, IReadOnlyList<BundleProduct> products)
+    private static void EnsurePriceBelowSum(Price price, IReadOnlyList<BundleProduct> products, string message)
     {
         var fullPrice = products.Sum(product => product.Price.Value);
         if (price.Value <= 0 || price.Value >= fullPrice)
         {
-            throw new DomainException("A bundle price must be above zero and below the sum of its product prices.");
+            throw new DomainException(message);
         }
     }
 }

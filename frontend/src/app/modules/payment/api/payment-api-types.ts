@@ -50,6 +50,8 @@ export interface OrderItemDto {
   entityId: string;
   name: string;
   price: number;
+  basePrice: number | null;
+  ownedDeduction: number | null;
 }
 
 export interface ShoppingCartDto {
@@ -91,6 +93,14 @@ export interface AddToCartDto {
 export interface PurchasedTourDto {
   entityId: string;
   name: string;
+  purchasedAt: string;
+}
+
+export interface PurchasedBundleDto {
+  bundleId: string;
+  name: string;
+  products: BundleProductDto[];
+  paidPrice: number;
   purchasedAt: string;
 }
 

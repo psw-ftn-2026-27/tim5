@@ -29,8 +29,13 @@ internal static class PurchaseTokenSeed
         ProductSeed.SecondPaidTour.EntityId,
         new DateTime(2026, 11, 13, 9, 0, 0, DateTimeKind.Utc));
 
+    public static readonly PurchaseToken PaidTourOwnedByBundleBuyer = new(
+        WalletSeed.WalletOfBundleBuyerOwningOneBundleProduct.TouristId,
+        ProductSeed.PaidTour.EntityId,
+        new DateTime(2026, 11, 14, 9, 0, 0, DateTimeKind.Utc));
+
     public static PurchaseToken[] All =>
         [PaidTourPurchasedByTouristWithoutCart, PaidTourPurchasedFirstByTouristWithTwoPurchases,
             SecondPaidTourPurchasedLaterByTouristWithTwoPurchases, PaidTourPurchasedByAnotherTourist,
-            ZeroCostTourPurchasedWithoutWalletTransaction];
+            ZeroCostTourPurchasedWithoutWalletTransaction, PaidTourOwnedByBundleBuyer];
 }

@@ -1,3 +1,4 @@
+using Payment.Application.Bundles;
 using Payment.Domain.Bundles;
 
 namespace Payment.Application.Bundling;
