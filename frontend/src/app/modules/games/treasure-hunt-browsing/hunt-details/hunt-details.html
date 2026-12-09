@@ -21,6 +21,9 @@
       }
     </p>
 
+    <!-- Every user may see the leaderboard, whatever the attempt and the hunt's state. -->
+    <p><a [routerLink]="['/games/hunts', current.id, 'leaderboard']">Leaderboard</a></p>
+
     <!-- Above the Start button, and outside its branch, so a rejection stays visible after the reload. -->
     @if (error()) {
       <p class="error">{{ error() }}</p>

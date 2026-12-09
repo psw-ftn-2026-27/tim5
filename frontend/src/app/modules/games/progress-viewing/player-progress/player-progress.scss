@@ -14,6 +14,12 @@ progress {
   width: 100%;
 }
 
+.badge-image {
+  display: block;
+  height: 3rem;
+  width: 3rem;
+}
+
 .history {
   margin: 0;
   padding-left: var(--space-4);

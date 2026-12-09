@@ -50,9 +50,9 @@ public sealed class TreasureHuntLifecycleService
     public async Task ArchiveAsync(Guid huntId)
     {
         var hunt = await GetHuntAsync(huntId);
-        var startedAttempts = await _attemptRepository.GetStartedByHuntAsync(huntId);
+        var attempts = await _attemptRepository.GetByHuntAsync(huntId);
 
-        TreasureHuntArchiver.Archive(hunt, startedAttempts);
+        TreasureHuntArchiver.Archive(hunt, attempts, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

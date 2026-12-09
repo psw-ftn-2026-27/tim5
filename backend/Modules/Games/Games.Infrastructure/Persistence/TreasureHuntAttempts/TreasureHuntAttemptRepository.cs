@@ -32,10 +32,10 @@ internal sealed class TreasureHuntAttemptRepository : ITreasureHuntAttemptReposi
                 attempt.HuntId == huntId && attempt.UserId == userId && attempt.Status == AttemptStatus.Started);
     }
 
-    public Task<List<TreasureHuntAttempt>> GetStartedByHuntAsync(Guid huntId)
+    public Task<List<TreasureHuntAttempt>> GetByHuntAsync(Guid huntId)
     {
         return _dbContext.TreasureHuntAttempts
-            .Where(attempt => attempt.HuntId == huntId && attempt.Status == AttemptStatus.Started)
+            .Where(attempt => attempt.HuntId == huntId)
             .ToListAsync();
     }
 

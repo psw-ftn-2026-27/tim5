@@ -636,6 +636,30 @@ namespace Games.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>
+                {
+                    b.OwnsOne("Games.Domain.TreasureHuntAttempts.Badge", "Badge", b1 =>
+                        {
+                            b1.Property<Guid>("TreasureHuntAttemptId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTime>("AwardedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<int>("Place")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("TreasureHuntAttemptId");
+
+                            b1.ToTable("TreasureHuntAttempts", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TreasureHuntAttemptId");
+                        });
+
+                    b.Navigation("Badge");
+                });
+
             modelBuilder.Entity("Games.Domain.TreasureHunts.HuntHiddenPoint", b =>
                 {
                     b.HasOne("Games.Domain.TreasureHunts.HuntLocationChallenge", null)

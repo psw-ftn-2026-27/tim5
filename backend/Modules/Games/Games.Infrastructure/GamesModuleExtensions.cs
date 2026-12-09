@@ -5,6 +5,7 @@ using Games.Application.HiddenPointAuthoring;
 using Games.Application.HuntChallengeAuthoring;
 using Games.Application.HuntHiddenPointAuthoring;
 using Games.Application.ImageViewing;
+using Games.Application.LeaderboardViewing;
 using Games.Application.LocationChallengeActivation;
 using Games.Application.LocationChallengeActivations;
 using Games.Application.LocationChallengeAuthoring;
@@ -93,6 +94,7 @@ public static class GamesModuleExtensions
         services.AddScoped<TreasureHuntBrowsingQueries>();
         services.AddScoped<TreasureHuntPlayingService>();
         services.AddScoped<TreasureHuntPlayingQueries>();
+        services.AddScoped<LeaderboardViewingQueries>();
         services.AddScoped<GoalSettingService>();
         services.AddScoped<GoalSettingQueries>();
 

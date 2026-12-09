@@ -1,4 +1,5 @@
 using Games.Application.PlayerProgresses;
+using Games.Application.TreasureHuntAttempts;
 using Games.Domain.PlayerProgresses;
 using Shared.Domain;
 
@@ -8,13 +9,16 @@ public sealed class ProgressViewingQueries
 {
     private readonly IPlayerProgressRepository _progressRepository;
     private readonly IPlayerProgressReadRepository _progressReadRepository;
+    private readonly ITreasureHuntAttemptReadRepository _attemptReadRepository;
 
     public ProgressViewingQueries(
         IPlayerProgressRepository progressRepository,
-        IPlayerProgressReadRepository progressReadRepository)
+        IPlayerProgressReadRepository progressReadRepository,
+        ITreasureHuntAttemptReadRepository attemptReadRepository)
     {
         _progressRepository = progressRepository;
         _progressReadRepository = progressReadRepository;
+        _attemptReadRepository = attemptReadRepository;
     }
 
     // Loads the aggregate because the titles are derived by the domain rule about thresholds.
@@ -39,5 +43,40 @@ public sealed class ProgressViewingQueries
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         return _progressReadRepository.GetXpHistoryAsync(userId, page, pageSize);
+    }
+
+    // A badge's name and image are not stored but derived from its place, and the name also from the hunt's name.
+    // The images are the frontend's three predefined badge images.
+    public async Task<List<BadgeDto>> GetBadgesAsync(Guid userId)
+    {
+        var badges = await _attemptReadRepository.GetBadgesAsync(userId);
+
+        return badges
+            .Select(badge => badge with
+            {
+                Name = $"{PlaceName(badge.Place)} – {badge.HuntName}",
+                Image = $"/images/games/badges/{PlaceImage(badge.Place)}.svg"
+            })
+            .ToList();
+    }
+
+    private static string PlaceName(int place)
+    {
+        return place switch
+        {
+            1 => "Zlatni tragač",
+            2 => "Srebrni tragač",
+            _ => "Bronzani tragač"
+        };
+    }
+
+    private static string PlaceImage(int place)
+    {
+        return place switch
+        {
+            1 => "gold",
+            2 => "silver",
+            _ => "bronze"
+        };
     }
 }
