@@ -35,7 +35,8 @@ export interface TourDto {
   transportTimes: TransportTimeDto[];
 }
 
-// executionCount and completionPercentage are null for a draft tour; completionPercentage is also null for a tour without executions.
+// executionCount, completionPercentage and averageRating are null for a draft tour; completionPercentage is also null
+// for a tour without executions, and averageRating for a tour without ratings.
 export interface TourWithIndicatorsDto {
   id: string;
   authorId: string;
@@ -50,6 +51,7 @@ export interface TourWithIndicatorsDto {
   transportTimes: TransportTimeDto[];
   executionCount: number | null;
   completionPercentage: number | null;
+  averageRating: number | null;
 }
 
 export interface CreateTourDto {
@@ -283,4 +285,11 @@ export interface TourExecutionStatisticsDto {
   inProgress: number;
   averageDurationInMinutes: number | null;
   places: PlaceStatisticsDto[];
+}
+
+// One row per month in which the tour received at least one rating, oldest first.
+export interface MonthlyRatingDto {
+  year: number;
+  month: number;
+  averageRating: number;
 }

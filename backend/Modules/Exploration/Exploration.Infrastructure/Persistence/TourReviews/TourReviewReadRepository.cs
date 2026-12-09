@@ -1,5 +1,6 @@
 using Exploration.Application.TourReviewing;
 using Exploration.Application.TourReviews;
+using Exploration.Application.TourStatistics;
 using Exploration.Application.UploadedImages;
 using Exploration.Domain.TourReviews;
 using Microsoft.EntityFrameworkCore;
@@ -78,6 +79,21 @@ internal sealed class TourReviewReadRepository : ITourReviewReadRepository
             .ToListAsync();
 
         return new PageResult<PublicTourReviewDto>(items, totalCount);
+    }
+
+    // A review counts in the month it was first given, with its current rating; a month without reviews has no row.
+    public Task<List<MonthlyRatingDto>> GetMonthlyAveragesAsync(Guid tourId)
+    {
+        return _dbContext.TourReviews
+            .Where(review => review.TourId == tourId)
+            .GroupBy(review => new { review.CreatedAt.Year, review.CreatedAt.Month })
+            .OrderBy(group => group.Key.Year)
+            .ThenBy(group => group.Key.Month)
+            .Select(group => new MonthlyRatingDto(
+                group.Key.Year,
+                group.Key.Month,
+                group.Average(review => (double)review.Rating.Value)))
+            .ToListAsync();
     }
 
     // Reviews with the same rating go newest first; the ID keeps the order stable across pages.
