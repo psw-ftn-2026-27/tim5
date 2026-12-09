@@ -52,14 +52,31 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .ToListAsync();
     }
 
-    // Both dates are included, so purchases are counted from the start of the first day
-    // up to the start of the day after the last one.
-    public Task<int> CountPurchasesAsync(Guid entityId, DateOnly from, DateOnly to)
+    // One query loads the purchases of all the products across all the periods; each period is
+    // then counted from the start of its first day up to the start of the day after its last one.
+    public async Task<IReadOnlyList<int>> CountPurchasesAsync(IReadOnlyList<PurchasePeriodDto> periods)
     {
-        var fromTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var untilTime = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        if (periods.Count == 0)
+        {
+            return [];
+        }
 
-        return _dbContext.TourPurchaseTokens
-            .CountAsync(token => token.EntityId == entityId && token.PurchasedAt >= fromTime && token.PurchasedAt < untilTime);
+        var entityIds = periods.Select(period => period.EntityId).Distinct().ToList();
+        var fromTime = ToStartOfDay(periods.Min(period => period.From));
+        var untilTime = ToStartOfDay(periods.Max(period => period.To).AddDays(1));
+
+        var purchases = await _dbContext.TourPurchaseTokens
+            .Where(token => entityIds.Contains(token.EntityId) && token.PurchasedAt >= fromTime && token.PurchasedAt < untilTime)
+            .Select(token => new { token.EntityId, token.PurchasedAt })
+            .ToListAsync();
+
+        return periods
+            .Select(period => purchases.Count(purchase =>
+                purchase.EntityId == period.EntityId
+                && purchase.PurchasedAt >= ToStartOfDay(period.From)
+                && purchase.PurchasedAt < ToStartOfDay(period.To.AddDays(1))))
+            .ToList();
     }
+
+    private static DateTime ToStartOfDay(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 }

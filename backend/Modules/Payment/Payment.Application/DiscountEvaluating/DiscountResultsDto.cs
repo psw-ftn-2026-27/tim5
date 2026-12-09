@@ -1,4 +1,4 @@
-namespace Payment.Application.Discounting;
+namespace Payment.Application.DiscountEvaluating;
 
 public sealed record DiscountResultsDto(
     int Percentage,

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
 using Payment.Application.Depositing;
 using Payment.Application.CouponCreating;
+using Payment.Application.DiscountEvaluating;
 using Payment.Application.Discounting;
 using Payment.Application.Discounts;
 using Payment.Application.Coupons;
@@ -76,6 +77,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<PurchasingQueries>();
         services.AddScoped<DiscountingService>();
         services.AddScoped<DiscountingQueries>();
+        services.AddScoped<DiscountEvaluatingQueries>();
         services.AddScoped<Payment.Domain.Discounts.DiscountOverlap>();
         services.AddScoped<Payment.Domain.Discounts.DiscountComparisonPeriods>();
 

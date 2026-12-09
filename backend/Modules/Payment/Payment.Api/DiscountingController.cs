@@ -31,12 +31,6 @@ public sealed class DiscountingController : ControllerBase
         return Ok(await _discountingQueries.GetDiscountableProductsAsync(User.GetUserId()));
     }
 
-    [HttpGet("{id:guid}/results")]
-    public async Task<ActionResult<DiscountResultsDto>> GetDiscountResults(Guid id)
-    {
-        return Ok(await _discountingQueries.GetDiscountResultsAsync(User.GetUserId(), id));
-    }
-
     [HttpPost]
     public async Task<ActionResult<CreatedDiscountDto>> CreateDiscount(SaveDiscountDto dto)
     {
