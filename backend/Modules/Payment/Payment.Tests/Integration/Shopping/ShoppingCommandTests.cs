@@ -121,6 +121,22 @@ public class ShoppingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Adding_a_bundle_with_a_treasure_hunt_that_is_not_published_in_games_is_rejected_and_leaves_the_cart_unchanged()
+    {
+        var seeded = ShoppingCartSeed.SecondExplorersCartWithPaidTour;
+        var bundle = BundleSeed.PublishedBundleWithDraftHunt;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var response = await client.PostAsJsonAsync("/api/payment/cart/items", new AddToCartDto(bundle.Id));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.Id == seeded.Id).Items
+            .Select(item => item.EntityId)
+            .Should().BeEquivalentTo(seeded.Items.Select(item => item.EntityId));
+    }
+
+    [Fact]
     public async Task Tourist_removes_a_tour_and_it_is_no_longer_in_their_cart()
     {
         var seeded = ShoppingCartSeed.SecondExplorersCartWithPaidTour;
@@ -413,6 +429,27 @@ public class ShoppingCommandTests : BaseIntegrationTest
         assertContext.Wallets.Single(wallet => wallet.Id == seededWallet.Id).Balance.Should().Be(seededWallet.Balance);
         assertContext.PurchaseTokens.Count().Should().Be(tokenCountBefore);
         assertContext.PurchasedBundles.Count().Should().Be(purchasedBundleCountBefore);
+    }
+
+    [Fact]
+    public async Task Paying_a_cart_with_a_bundle_whose_tour_is_archived_in_exploration_is_rejected_and_leaves_the_cart_the_tokens_and_the_purchases_unchanged()
+    {
+        var seededCart = ShoppingCartSeed.CartWithBundleWithArchivedTour;
+        var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var tokenCountBefore = arrangeContext.PurchaseTokens.Count();
+        var purchaseCountBefore = arrangeContext.Purchases.Count();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, seededCart.Total));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.Id == seededCart.Id).Items
+            .Select(item => item.EntityId)
+            .Should().BeEquivalentTo(seededCart.Items.Select(item => item.EntityId));
+        assertContext.PurchaseTokens.Count().Should().Be(tokenCountBefore);
+        assertContext.Purchases.Count().Should().Be(purchaseCountBefore);
     }
 
     [Fact]

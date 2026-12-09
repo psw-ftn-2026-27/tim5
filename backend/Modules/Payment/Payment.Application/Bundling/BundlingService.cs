@@ -106,7 +106,7 @@ public sealed class BundlingService
         return productIds
             .Select(productId => productsById[productId])
             .Select(product => new BundleProduct(
-                product.EntityId, product.OwnerId, product.Price, unavailableIds.Contains(product.EntityId), bundleIds.Contains(product.EntityId)))
+                product.EntityId, product.Name, product.OwnerId, product.Price, unavailableIds.Contains(product.EntityId), bundleIds.Contains(product.EntityId)))
             .ToList();
     }
 }

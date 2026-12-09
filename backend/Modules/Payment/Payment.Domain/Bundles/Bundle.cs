@@ -94,6 +94,19 @@ public sealed class Bundle : AggregateRoot
             throw new DomainException("You already own every product in this bundle.");
         }
 
+        // A product the buyer already owns is not bought again, so its availability does not matter.
+        var unavailableNames = products
+            .Where(product => _productIds.Contains(product.ProductId)
+                && product.IsUnavailable
+                && !ownedProductIds.Contains(product.ProductId))
+            .Select(product => product.Name)
+            .ToList();
+        if (unavailableNames.Count > 0)
+        {
+            throw new DomainException(
+                $"The bundle {Name} contains products that are no longer available: {string.Join(", ", unavailableNames)}.");
+        }
+
         EnsurePriceBelowSum(Price, products, "The bundle is no longer cheaper than its products bought separately.");
     }
 

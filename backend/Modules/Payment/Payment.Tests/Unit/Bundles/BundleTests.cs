@@ -24,7 +24,7 @@ public class BundleTests
     [Fact]
     public void A_bundle_with_another_owners_product_is_rejected()
     {
-        var foreignProduct = new BundleProduct(Guid.NewGuid(), OtherOwnerId, new Price(200), false, false);
+        var foreignProduct = new BundleProduct(Guid.NewGuid(), "Foreign tour", OtherOwnerId, new Price(200), false, false);
 
         var create = () => new Bundle(OwnerId, "Fortresses", new Price(250), [OwnedProduct(100), foreignProduct]);
 
@@ -45,7 +45,7 @@ public class BundleTests
     [Fact]
     public void A_bundle_with_another_bundle_is_not_created()
     {
-        var otherBundle = new BundleProduct(Guid.NewGuid(), OwnerId, new Price(200), false, true);
+        var otherBundle = new BundleProduct(Guid.NewGuid(), "Other bundle", OwnerId, new Price(200), false, true);
 
         var create = () => new Bundle(OwnerId, "Fortresses", new Price(250), [OwnedProduct(100), otherBundle]);
 
@@ -240,6 +240,28 @@ public class BundleTests
     }
 
     [Fact]
+    public void A_bundle_with_an_unavailable_product_the_buyer_does_not_own_cannot_be_bought()
+    {
+        var products = OwnedProducts();
+        var bundle = CreatePublishedBundle(products);
+
+        var buy = () => bundle.EnsureCanBeBought([products[0], products[1] with { IsUnavailable = true }], []);
+
+        buy.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void A_bundle_whose_only_unavailable_product_the_buyer_already_owns_can_be_bought()
+    {
+        var products = OwnedProducts();
+        var bundle = CreatePublishedBundle(products);
+
+        var buy = () => bundle.EnsureCanBeBought([products[0], products[1] with { IsUnavailable = true }], [products[1].ProductId]);
+
+        buy.Should().NotThrow();
+    }
+
+    [Fact]
     public void Buying_a_bundle_unlocks_only_the_products_the_buyer_does_not_own_yet()
     {
         var products = OwnedProducts();
@@ -252,7 +274,7 @@ public class BundleTests
 
     private static BundleProduct OwnedProduct(int price)
     {
-        return new BundleProduct(Guid.NewGuid(), OwnerId, new Price(price), false, false);
+        return new BundleProduct(Guid.NewGuid(), "Tour", OwnerId, new Price(price), false, false);
     }
 
     private static List<BundleProduct> OwnedProducts()

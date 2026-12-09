@@ -213,7 +213,7 @@ public sealed class ShoppingQueries
     {
         var products = await _productRepository.GetByEntitiesAsync(bundle.ProductIds);
         return products
-            .Select(product => new BundleProduct(product.EntityId, product.OwnerId, product.Price, false, false))
+            .Select(product => new BundleProduct(product.EntityId, product.Name, product.OwnerId, product.Price, false, false))
             .ToList();
     }
 

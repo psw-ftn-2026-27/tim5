@@ -46,11 +46,17 @@ internal static class ProductSeed
     public static readonly Product PublishedBundleNoLongerBelowCurrentSum = new(
         BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Id, BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Name, WellKnownUsers.Explorer, BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Price, ListedLongAgo);
 
+    public static readonly Product PublishedBundleWithDraftHunt = new(
+        BundleSeed.PublishedBundleWithDraftHunt.Id, BundleSeed.PublishedBundleWithDraftHunt.Name, WellKnownUsers.Administrator, BundleSeed.PublishedBundleWithDraftHunt.Price, ListedLongAgo);
+
+    public static readonly Product PublishedBundleWithArchivedTour = new(
+        BundleSeed.PublishedBundleWithArchivedTour.Id, BundleSeed.PublishedBundleWithArchivedTour.Name, WellKnownUsers.Explorer, BundleSeed.PublishedBundleWithArchivedTour.Price, ListedLongAgo);
+
     public static readonly Product TourWithDiscountEndedEarly = new(
         Guid.Parse("00000000-0000-0000-0004-000000000008"), "Futoski park", WellKnownUsers.Explorer, new Price(110), ListedLongAgo);
 
     public static Product[] All =>
         [PaidTour, FreeTour, SecondPaidTour, ArchivedPaidTour, OtherOwnersTour, PublishedFreeTour, PaidPublishedHunt, PaidDraftHunt,
             TourListedLongBeforeEndedDiscountWithSales, TourListedShortlyBeforeEndedDiscountWithSales, TourWithDiscountEndedEarly,
-            PublishedBundleOfExplorer, PublishedBundleNoLongerBelowCurrentSum];
+            PublishedBundleOfExplorer, PublishedBundleNoLongerBelowCurrentSum, PublishedBundleWithDraftHunt, PublishedBundleWithArchivedTour];
 }

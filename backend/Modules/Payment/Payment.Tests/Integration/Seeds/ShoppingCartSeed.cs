@@ -25,6 +25,8 @@ internal static class ShoppingCartSeed
 
     public static readonly ShoppingCart CartWithBundleNoLongerBelowSum = new(WalletSeed.WalletOfBundleBuyerWithBundleNoLongerBelowSumInCart.TouristId);
 
+    public static readonly ShoppingCart CartWithBundleWithArchivedTour = new(WalletSeed.WalletOfBundleBuyerWithBundleWithArchivedTourInCart.TouristId);
+
     public static readonly ShoppingCart BuyersCartWithDiscountedTour = new(WalletSeed.BuyersWalletWithDiscountedTourInCart.TouristId);
 
     public static readonly ShoppingCart CartWithTourOfDiscountEndedEarlyAtDiscountedPrice = new(Guid.Parse("00000000-0000-0000-0005-000000000003"));
@@ -79,9 +81,11 @@ internal static class ShoppingCartSeed
             ProductSeed.PublishedBundleOfExplorer.EntityId, ProductSeed.PublishedBundleOfExplorer.Name, ProductSeed.PublishedBundleOfExplorer.Price, ProductSeed.PublishedBundleOfExplorer.OwnerId, false, false, BundleSeed.PublishedBundleOfExplorer.ProductIds);
         CartWithBundleNoLongerBelowSum.AddItem(
             ProductSeed.PublishedBundleNoLongerBelowCurrentSum.EntityId, ProductSeed.PublishedBundleNoLongerBelowCurrentSum.Name, ProductSeed.PublishedBundleNoLongerBelowCurrentSum.Price, ProductSeed.PublishedBundleNoLongerBelowCurrentSum.OwnerId, false, false, BundleSeed.PublishedBundleNoLongerBelowCurrentSum.ProductIds);
+        CartWithBundleWithArchivedTour.AddItem(
+            ProductSeed.PublishedBundleWithArchivedTour.EntityId, ProductSeed.PublishedBundleWithArchivedTour.Name, ProductSeed.PublishedBundleWithArchivedTour.Price, ProductSeed.PublishedBundleWithArchivedTour.OwnerId, false, false, BundleSeed.PublishedBundleWithArchivedTour.ProductIds);
     }
 
     public static ShoppingCart[] All => [SecondExplorersCartWithPaidTour, CartWithTwoTours, BuyersCartWithEnoughEC, BuyersCartShortOfEC, BuyersCartWithArchivedTour, CartWithOnlyFreeTourOfTouristWithoutWallet,
             BuyersCartWithPublishedHunt, BuyersCartWithDraftHunt, BuyersCartWithDiscountedTour, CartWithTourOfDiscountEndedEarlyAtDiscountedPrice, SecondCartWithTourOfDiscountEndedEarlyAtDiscountedPrice,
-            CartWithBundleOfBuyerOwningOneBundleProduct, CartWithBundleNoLongerBelowSum];
+            CartWithBundleOfBuyerOwningOneBundleProduct, CartWithBundleNoLongerBelowSum, CartWithBundleWithArchivedTour];
 }

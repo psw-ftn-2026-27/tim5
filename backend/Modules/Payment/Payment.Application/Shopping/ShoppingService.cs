@@ -80,13 +80,13 @@ public sealed class ShoppingService
         var currentPrice = GetCurrentPrice(product, discounts, DateOnly.FromDateTime(DateTime.UtcNow));
 
         var token = await _purchaseTokenRepository.GetByTouristAndEntityAsync(touristId, product.EntityId);
-        var unavailableEntityIds = await GetUnavailableEntityIdsAsync([product.EntityId]);
-
         var bundle = await _bundleRepository.GetByIdAsync(product.EntityId);
+        var unavailableEntityIds = await GetUnavailableEntityIdsAsync(
+            bundle is null ? [product.EntityId] : [product.EntityId, .. bundle.ProductIds]);
         if (bundle is not null)
         {
             var ownedProductIds = await GetOwnedProductIdsAsync(touristId, [bundle]);
-            bundle.EnsureCanBeBought(await GetBundleProductsAsync(bundle), ownedProductIds);
+            bundle.EnsureCanBeBought(await GetBundleProductsAsync(bundle, unavailableEntityIds), ownedProductIds);
         }
 
         var cart = await _shoppingCartRepository.GetByTouristAsync(touristId);
@@ -131,9 +131,11 @@ public sealed class ShoppingService
         // A bundle is priced for this buyer instead: what they already own is deducted.
         var bundles = await _bundleRepository.GetByIdsAsync(entityIds);
         var ownedProductIds = await GetOwnedProductIdsAsync(touristId, bundles);
+        var unavailableEntityIds = await GetUnavailableEntityIdsAsync(
+            entityIds.Concat(bundles.SelectMany(bundle => bundle.ProductIds)).Distinct().ToList());
         foreach (var bundle in bundles)
         {
-            var bundleProducts = await GetBundleProductsAsync(bundle);
+            var bundleProducts = await GetBundleProductsAsync(bundle, unavailableEntityIds);
             bundle.EnsureCanBeBought(bundleProducts, ownedProductIds);
             currentPrices[bundle.Id] = new Price(bundle.PriceFor(bundleProducts, ownedProductIds).FinalPrice);
         }
@@ -143,8 +145,6 @@ public sealed class ShoppingService
         var giftCard = checkout.GiftCardId is Guid giftCardId
             ? await _giftCardRepository.GetByIdAsync(giftCardId)
             : null;
-
-        var unavailableEntityIds = await GetUnavailableEntityIdsAsync(entityIds);
 
         if (checkout.GiftCardId is not null && giftCard is null)
         {
@@ -257,12 +257,13 @@ public sealed class ShoppingService
             today);
     }
 
-    // The products of a bundle with their current prices; a bundle never contains another bundle.
-    private async Task<List<BundleProduct>> GetBundleProductsAsync(Bundle bundle)
+    // The products of a bundle with their current prices and availability; a bundle never contains another bundle.
+    private async Task<List<BundleProduct>> GetBundleProductsAsync(Bundle bundle, IReadOnlyCollection<Guid> unavailableEntityIds)
     {
         var products = await _productRepository.GetByEntitiesAsync(bundle.ProductIds);
         return products
-            .Select(product => new BundleProduct(product.EntityId, product.OwnerId, product.Price, false, false))
+            .Select(product => new BundleProduct(
+                product.EntityId, product.Name, product.OwnerId, product.Price, unavailableEntityIds.Contains(product.EntityId), false))
             .ToList();
     }
 
