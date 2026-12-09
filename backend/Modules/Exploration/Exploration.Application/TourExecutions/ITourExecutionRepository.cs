@@ -5,5 +5,6 @@ namespace Exploration.Application.TourExecutions;
 public interface ITourExecutionRepository
 {
     Task<Domain.TourExecutions.TourExecution?> GetActiveByTouristAsync(Guid touristId);
+    Task<List<Domain.TourExecutions.TourExecution>> GetByTourAsync(Guid tourId);
     void Add(Domain.TourExecutions.TourExecution execution);
 }
