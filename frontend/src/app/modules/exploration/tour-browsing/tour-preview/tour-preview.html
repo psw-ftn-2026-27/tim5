@@ -69,6 +69,101 @@
       <p><a class="button button--primary" [routerLink]="['/payment/products', current.id]">Buy</a></p>
     }
 
+    @if (isExplorer()) {
+      <section class="stack">
+        <h2>Your review</h2>
+
+        @if (myReview.isLoading() && !myReview.value()) {
+          <p class="meta">Loading your review...</p>
+        } @else if (myReview.error()) {
+          <p class="error">Could not load your review.</p>
+        } @else if (myReview.value(); as mine) {
+          @if (mine.review; as review) {
+            @if (!editingReview()) {
+              <div class="card review">
+                <p><strong>Rating: {{ review.rating }} / 5</strong></p>
+                <p>{{ review.comment }}</p>
+                @if (review.images.length > 0) {
+                  <ul class="review-images">
+                    @for (image of review.images; track image.id; let index = $index) {
+                      <li><img [src]="image.url" alt="Review image {{ index + 1 }}" /></li>
+                    }
+                  </ul>
+                }
+                <p class="meta">Written {{ localTime(review.createdAt) }}</p>
+                @if (review.lastModifiedAt; as modifiedAt) {
+                  <p class="meta">Last edited {{ localTime(modifiedAt) }}</p>
+                }
+                <p class="meta">Completed {{ review.completionPercentage }}% of the tour</p>
+              </div>
+            }
+          }
+
+          @if (mine.refusalReason; as reason) {
+            <p class="meta">{{ reason }}</p>
+          } @else if (mine.review && !editingReview()) {
+            <div class="actions">
+              <button class="button" type="button" (click)="startEditReview(mine.review)">Edit</button>
+            </div>
+          } @else {
+            <form class="card stack" (submit)="sendReview($event)">
+              @if (reviewError()) {
+                <p class="error">{{ reviewError() }}</p>
+              }
+
+              <div class="field">
+                <label for="review-rating">Rating</label>
+                <select id="review-rating" [formField]="reviewForm.rating">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="review-comment">Comment</label>
+                <textarea id="review-comment" rows="4" [formField]="reviewForm.comment"></textarea>
+                @if (reviewForm.comment().touched()) {
+                  @for (message of reviewForm.comment().errors(); track $index) {
+                    <p class="error">{{ message.message }}</p>
+                  }
+                }
+              </div>
+
+              <app-image-picker
+                [images]="reviewImages()"
+                [serverError]="reviewImageError()"
+                (filePicked)="uploadReviewImage($event)"
+                (imageRemoved)="removeReviewImage($event)"
+              />
+
+              <div class="actions">
+                @if (editingReview()) {
+                  <button class="button button--primary" type="submit" [disabled]="!canSendReview()">
+                    Save
+                  </button>
+                  <button
+                    class="button"
+                    type="button"
+                    [disabled]="reviewPending()"
+                    (click)="cancelEditReview()"
+                  >
+                    Cancel
+                  </button>
+                } @else {
+                  <button class="button button--primary" type="submit" [disabled]="!canSendReview()">
+                    Submit review
+                  </button>
+                }
+              </div>
+            </form>
+          }
+        }
+      </section>
+    }
+
     <h2>Key points</h2>
 
     @if (current.publicKeyPoints.length > 0) {
