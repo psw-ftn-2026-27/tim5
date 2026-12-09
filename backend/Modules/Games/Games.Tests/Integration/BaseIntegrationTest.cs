@@ -30,7 +30,8 @@ public abstract class BaseIntegrationTest
         Factory = factory;
         Factory.Reseed<GamesDbContext>(GamesSeed.All);
         Factory.Reseed<ExplorationDbContext>(ExplorationSeed.All);
-        // Publishing a paid treasure hunt lists it as a product in Payment; no test sees another test's product.
-        Factory.Reseed<PaymentDbContext>([]);
+        // Payment holds the seeded paid hunt and its purchases; a product that publishing lists is gone before the next test.
+        Factory.Reseed<PaymentDbContext>([.. HuntProductSeed.All, .. HuntPurchaseSeed.All]);
+        Factory.ReseedJobs(GamesJobSeed.All);
     }
 }

@@ -297,3 +297,38 @@ export interface GoalStatisticsDto {
   byType: GoalTypeStatisticsDto[];
   averageFulfillmentHours: number | null;
 }
+
+export type AttemptStatus = 'Started' | 'Interrupted' | 'Completed';
+
+export interface TreasureHuntCardDto {
+  id: string;
+  name: string;
+  description: string;
+  xp: number;
+  price: number | null;
+  lastAttemptStatus: AttemptStatus | null;
+}
+
+export interface TreasureHuntDetailsDto {
+  id: string;
+  name: string;
+  description: string;
+  xp: number;
+  price: number | null;
+  canPlay: boolean;
+  startPoint: LocationDto | null;
+  lastAttemptStatus: AttemptStatus | null;
+}
+
+export interface ActiveHuntQuizDto {
+  name: string;
+  instructions: string;
+  location: LocationDto;
+}
+
+export interface HuntAttemptDto {
+  huntId: string;
+  huntName: string;
+  startedAt: string;
+  quiz: ActiveHuntQuizDto;
+}

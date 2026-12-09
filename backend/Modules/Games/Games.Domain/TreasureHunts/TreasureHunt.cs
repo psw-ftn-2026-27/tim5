@@ -1,5 +1,6 @@
 using Games.Domain.Quizzes;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -7,6 +8,8 @@ namespace Games.Domain.TreasureHunts;
 
 public sealed class TreasureHunt : AggregateRoot
 {
+    private const int StartDistanceInMeters = 50;
+
     private readonly List<HuntLocationChallenge> _locationChallenges = [];
 
     public string Name { get; private set; }
@@ -217,6 +220,22 @@ public sealed class TreasureHunt : AggregateRoot
         }
 
         Status = ChallengeStatus.Archived;
+    }
+
+    // Does not change the hunt: each user's attempt is a separate aggregate. A published hunt
+    // always has a quiz, and the quiz's location is where the hunt starts.
+    public TreasureHuntAttempt Start(Guid userId, Location userPosition, DateTime now)
+    {
+        if (Status != ChallengeStatus.Published)
+        {
+            throw new DomainException("Only a published treasure hunt can be started.");
+        }
+        if (userPosition.DistanceTo(Quiz!.Location) > StartDistanceInMeters)
+        {
+            throw new DomainException($"Come within {StartDistanceInMeters} m of the quiz to start the treasure hunt.");
+        }
+
+        return new TreasureHuntAttempt(userId, Id, now);
     }
 
     // Its challenges are deleted together with it. A hunt that was ever published is
