@@ -10,6 +10,9 @@ internal static class TreasureHuntSeed
     // then the tunnels (no hidden points) are moved before them, so the tunnels have order number 1
     // and the gates order number 2.
     public static readonly TreasureHunt DraftFortressHuntWithQuizAndTwoChallenges;
+    // Ready to be published: a quiz and two location challenges, each with a hidden point.
+    public static readonly TreasureHunt DraftRiversideHuntReadyForPublishing;
+    public static readonly TreasureHunt PublishedCityCenterHunt;
 
     static TreasureHuntSeed()
     {
@@ -25,7 +28,32 @@ internal static class TreasureHuntSeed
             UploadedImageSeed.AdministratorsLinkedFortressClockPhoto.Id, new Location(45.2524, 19.8619));
         DraftFortressHuntWithQuizAndTwoChallenges.AddHiddenPoint(DraftFortressHuntWithQuizAndTwoChallenges.LocationChallenges[0].Id,
             UploadedImageSeed.AdministratorsLinkedLeopoldGatePhoto.Id, new Location(45.2519, 19.8611));
+
+        DraftRiversideHuntReadyForPublishing = new("Blago keja", "Rešite kviz i pronađite skrivena mesta uz kej.", 120);
+        DraftRiversideHuntReadyForPublishing.AddQuiz("Priče keja", "Odgovorite na pitanja pre polaska u potragu.", new Location(45.2551, 19.8552),
+            [
+                new Question("Koja reka teče pored keja?", [new Answer("Dunav", true), new Answer("Sava", false)])
+            ]);
+        DraftRiversideHuntReadyForPublishing.AddLocationChallenge("Stepenice sata", new Location(45.2548, 19.8560));
+        DraftRiversideHuntReadyForPublishing.AddLocationChallenge("Rečna kapija", new Location(45.2539, 19.8571));
+        DraftRiversideHuntReadyForPublishing.AddHiddenPoint(DraftRiversideHuntReadyForPublishing.LocationChallenges[0].Id,
+            UploadedImageSeed.AdministratorsLinkedClockTowerStairsPhoto.Id, new Location(45.2549, 19.8562));
+        DraftRiversideHuntReadyForPublishing.AddHiddenPoint(DraftRiversideHuntReadyForPublishing.LocationChallenges[1].Id,
+            UploadedImageSeed.AdministratorsLinkedRiverGatePhoto.Id, new Location(45.2540, 19.8573));
+
+        PublishedCityCenterHunt = new("Blago centra", "Rešite kviz i pronađite skrivena mesta u centru grada.", 130);
+        PublishedCityCenterHunt.AddQuiz("Tajne centra", "Odgovorite na pitanja pre polaska u potragu.", new Location(45.2551, 19.8451),
+            [
+                new Question("Koja zgrada stoji na glavnom trgu?", [new Answer("Gradska kuća", true), new Answer("Železnička stanica", false)])
+            ]);
+        PublishedCityCenterHunt.AddLocationChallenge("Gradska kuća", new Location(45.2553, 19.8449));
+        PublishedCityCenterHunt.AddLocationChallenge("Vrata katedrale", new Location(45.2557, 19.8452));
+        PublishedCityCenterHunt.AddHiddenPoint(PublishedCityCenterHunt.LocationChallenges[0].Id,
+            UploadedImageSeed.AdministratorsLinkedCityHallPhoto.Id, new Location(45.2554, 19.8447));
+        PublishedCityCenterHunt.AddHiddenPoint(PublishedCityCenterHunt.LocationChallenges[1].Id,
+            UploadedImageSeed.AdministratorsLinkedCathedralDoorPhoto.Id, new Location(45.2558, 19.8454));
+        PublishedCityCenterHunt.Publish();
     }
 
-    public static TreasureHunt[] All => [DraftDanubeHuntWithoutChallenges, DraftFortressHuntWithQuizAndTwoChallenges];
+    public static TreasureHunt[] All => [DraftDanubeHuntWithoutChallenges, DraftFortressHuntWithQuizAndTwoChallenges, DraftRiversideHuntReadyForPublishing, PublishedCityCenterHunt];
 }

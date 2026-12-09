@@ -175,12 +175,57 @@ public sealed class TreasureHunt : AggregateRoot
         GetLocationChallenge(challengeId).RemoveHiddenPoint(pointId);
     }
 
-    // Its challenges are deleted together with it.
+    // The quiz itself already guarantees its location and at least one question.
+    public void Publish()
+    {
+        if (Status != ChallengeStatus.Draft)
+        {
+            throw new DomainException("Only a draft treasure hunt can be published.");
+        }
+        if (Quiz is null)
+        {
+            throw new DomainException("A treasure hunt requires a quiz before it is published.");
+        }
+        if (_locationChallenges.Count < 2)
+        {
+            throw new DomainException("A treasure hunt requires at least two location challenges before it is published.");
+        }
+        if (_locationChallenges.Any(challenge => challenge.HiddenPoints.Count == 0))
+        {
+            throw new DomainException("Every location challenge of a treasure hunt requires a hidden point before it is published.");
+        }
+
+        Status = ChallengeStatus.Published;
+    }
+
+    // Attempts already started may still be finished.
+    public void Retire()
+    {
+        if (Status != ChallengeStatus.Published)
+        {
+            throw new DomainException("Only a published treasure hunt can be retired.");
+        }
+
+        Status = ChallengeStatus.Retired;
+    }
+
+    public void Archive()
+    {
+        if (Status != ChallengeStatus.Draft && Status != ChallengeStatus.Retired)
+        {
+            throw new DomainException("Only a draft or retired treasure hunt can be archived.");
+        }
+
+        Status = ChallengeStatus.Archived;
+    }
+
+    // Its challenges are deleted together with it. A hunt that was ever published is
+    // never deleted, because Payment and the leaderboard still refer to it.
     public void Delete()
     {
-        if (Status != ChallengeStatus.Draft && Status != ChallengeStatus.Archived)
+        if (Status != ChallengeStatus.Draft)
         {
-            throw new DomainException("Only a draft or archived treasure hunt can be deleted.");
+            throw new DomainException("Only a draft treasure hunt can be deleted.");
         }
     }
 
