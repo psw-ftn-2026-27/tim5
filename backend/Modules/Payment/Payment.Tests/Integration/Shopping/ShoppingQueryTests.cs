@@ -49,4 +49,39 @@ public class ShoppingQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Product_on_an_active_discount_shows_the_full_price_the_discounted_price_and_the_percentage()
+    {
+        var product = ProductSeed.SecondPaidTour;
+        var discount = DiscountSeed.ActiveDiscountOfExplorer;
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var expected = new ProductDto(
+            product.Name, product.Price.Value, discount.Percentage.ApplyTo(product.Price).Value, discount.Percentage.Value);
+
+        var result = await client.GetFromJsonAsync<ProductDto>($"/api/payment/products/{product.EntityId}", JsonOptions);
+
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Product_whose_discount_was_ended_early_before_its_end_date_shows_only_the_full_price()
+    {
+        var product = ProductSeed.TourWithDiscountEndedEarly;
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var result = await client.GetFromJsonAsync<ProductDto>($"/api/payment/products/{product.EntityId}", JsonOptions);
+
+        result.Should().Be(new ProductDto(product.Name, product.Price.Value, null, null));
+    }
+
+    [Fact]
+    public async Task An_anonymous_user_cannot_see_a_product()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/payment/products/{ProductSeed.PaidTour.EntityId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }

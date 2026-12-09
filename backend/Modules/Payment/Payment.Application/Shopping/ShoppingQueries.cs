@@ -3,6 +3,8 @@ using Payment.Application.GiftCards;
 using Payment.Application.Products;
 using Payment.Application.Purchases;
 using Payment.Application.ShoppingCarts;
+using Payment.Domain.Discounts;
+using Payment.Domain.Products;
 using Payment.Domain.ShoppingCarts;
 using Shared.Domain.Exceptions;
 
@@ -41,8 +43,20 @@ public sealed class ShoppingQueries
 
     public async Task<ProductDto> GetProductAsync(Guid entityId)
     {
-        return await _productReadRepository.GetByEntityAsync(entityId)
+        var items = await _productReadRepository.GetPriceDetailsAsync([entityId]);
+        var item = items.SingleOrDefault()
             ?? throw new NotFoundException($"Tour {entityId} has no product.");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var activeDiscount = item.Discounts.FirstOrDefault(discount =>
+            Discount.GetState(discount.StartDate, discount.EndDate, discount.EndedEarlyAt, today) == DiscountState.Active);
+        if (activeDiscount is null)
+        {
+            return new ProductDto(item.Name, item.FullPrice, null, null);
+        }
+
+        var discountedPrice = new DiscountPercentage(activeDiscount.Percentage).ApplyTo(new Price(item.FullPrice));
+        return new ProductDto(item.Name, item.FullPrice, discountedPrice.Value, activeDiscount.Percentage);
     }
 
     public async Task<ShoppingCartDto> GetMyCartAsync(Guid touristId)

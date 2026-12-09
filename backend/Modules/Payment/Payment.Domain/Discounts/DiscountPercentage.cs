@@ -1,3 +1,4 @@
+using Payment.Domain.Products;
 using Shared.Domain.Exceptions;
 
 namespace Payment.Domain.Discounts;
@@ -16,5 +17,12 @@ public sealed record DiscountPercentage
         }
 
         Value = value;
+    }
+
+    // The discount amount is rounded down to a whole EC, the same way as a coupon's.
+    public Price ApplyTo(Price fullPrice)
+    {
+        var discountAmount = (int)Math.Floor(fullPrice.Value * Value / 100m);
+        return new Price(fullPrice.Value - discountAmount);
     }
 }

@@ -44,6 +44,8 @@ export interface TouristDepositsDto {
 export interface ProductDto {
   name: string;
   price: number;
+  discountedPrice: number | null;
+  discountPercentage: number | null;
 }
 
 export interface OrderItemDto {
