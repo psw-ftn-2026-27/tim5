@@ -1,4 +1,6 @@
 using Games.Application.TreasureHunts;
+using Games.Domain.TreasureHunts;
+using Payment.Contracts;
 using Shared.Domain.Exceptions;
 
 namespace Games.Application.TreasureHuntLifecycle;
@@ -7,14 +9,55 @@ public sealed class TreasureHuntLifecycleService
 {
     private readonly ITreasureHuntRepository _huntRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IPaymentApi _paymentApi;
 
-    public TreasureHuntLifecycleService(ITreasureHuntRepository huntRepository, IUnitOfWork unitOfWork)
+    public TreasureHuntLifecycleService(ITreasureHuntRepository huntRepository, IUnitOfWork unitOfWork, IPaymentApi paymentApi)
     {
         _huntRepository = huntRepository;
         _unitOfWork = unitOfWork;
+        _paymentApi = paymentApi;
+    }
+
+    // A paid hunt becomes a product in Payment, in Payment's own transaction; a free hunt is not handed over.
+    public async Task PublishAsync(Guid huntId, Guid administratorId, PriceDto dto)
+    {
+        var hunt = await GetHuntAsync(huntId);
+        var price = new Price(dto.IsFree, dto.Amount);
+
+        hunt.Publish();
+        if (!price.IsFree)
+        {
+            await _paymentApi.ListProductAsync(hunt.Id, hunt.Name, administratorId, price.Amount);
+        }
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task RetireAsync(Guid huntId)
+    {
+        var hunt = await GetHuntAsync(huntId);
+
+        hunt.Retire();
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    public async Task ArchiveAsync(Guid huntId)
+    {
+        var hunt = await GetHuntAsync(huntId);
+
+        hunt.Archive();
+        await _unitOfWork.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(Guid huntId)
+    {
+        var hunt = await GetHuntAsync(huntId);
+
+        hunt.Delete();
+        _huntRepository.Remove(hunt);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    private async Task<TreasureHunt> GetHuntAsync(Guid huntId)
     {
         var hunt = await _huntRepository.GetByIdAsync(huntId);
         if (hunt is null)
@@ -22,8 +65,6 @@ public sealed class TreasureHuntLifecycleService
             throw new NotFoundException("The treasure hunt no longer exists.");
         }
 
-        hunt.Delete();
-        _huntRepository.Remove(hunt);
-        await _unitOfWork.SaveChangesAsync();
+        return hunt;
     }
 }

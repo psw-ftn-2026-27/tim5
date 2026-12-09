@@ -41,19 +41,104 @@
                       View
                     }
                   </a>
-                  @if (hunt.status === 'Draft' || hunt.status === 'Archived') {
-                    <button
-                      class="button button--danger"
-                      type="button"
-                      [disabled]="actionPending()"
-                      (click)="delete(hunt.id)"
-                    >
-                      Delete
-                    </button>
+                  @switch (hunt.status) {
+                    @case ('Draft') {
+                      <button
+                        class="button button--primary"
+                        type="button"
+                        [disabled]="actionsLocked()"
+                        (click)="selectPublish(hunt.id)"
+                      >
+                        Publish
+                      </button>
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="actionsLocked()"
+                        (click)="archive(hunt.id)"
+                      >
+                        Archive
+                      </button>
+                      <button
+                        class="button button--danger"
+                        type="button"
+                        [disabled]="actionsLocked()"
+                        (click)="delete(hunt.id)"
+                      >
+                        Delete
+                      </button>
+                    }
+                    @case ('Published') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="actionsLocked()"
+                        (click)="retire(hunt.id)"
+                      >
+                        Retire
+                      </button>
+                    }
+                    @case ('Retired') {
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="actionsLocked()"
+                        (click)="archive(hunt.id)"
+                      >
+                        Archive
+                      </button>
+                    }
                   }
                 </div>
               </td>
             </tr>
+
+            @if (publishHuntId() === hunt.id) {
+              <tr>
+                <td colspan="5">
+                  <form class="card card--narrow stack" (submit)="publish($event)">
+                    <h2>Publish treasure hunt</h2>
+
+                    <div class="actions">
+                      <button class="button" type="button" (click)="choosePrice('Free')">
+                        Free
+                      </button>
+                      <button class="button" type="button" (click)="choosePrice('Paid')">
+                        Paid
+                      </button>
+                    </div>
+
+                    @if (priceChoice() === 'Free') {
+                      <p>This treasure hunt is free.</p>
+                    } @else if (priceChoice() === 'Paid') {
+                      <div class="field">
+                        <label for="price-amount">Amount (EC)</label>
+                        <input id="price-amount" type="number" [formField]="priceForm.amount" />
+                        @if (priceForm.amount().touched()) {
+                          @for (message of priceForm.amount().errors(); track $index) {
+                            <p class="error">{{ message.message }}</p>
+                          }
+                        }
+                      </div>
+                    }
+
+                    <div class="actions">
+                      <button class="button button--primary" type="submit" [disabled]="!canConfirm()">
+                        Confirm
+                      </button>
+                      <button
+                        class="button"
+                        type="button"
+                        [disabled]="actionPending()"
+                        (click)="closePublish()"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                </td>
+              </tr>
+            }
           } @empty {
             <tr>
               <td colspan="5" class="meta">No treasure hunts to show.</td>

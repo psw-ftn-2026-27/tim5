@@ -255,6 +255,12 @@ export interface HuntHiddenPointInputDto {
   imageId: string;
   location: LocationDto;
 }
+
+export interface PriceDto {
+  isFree: boolean;
+  amount: number;
+}
+
 export type GoalType = 'CollectXp' | 'SolveLocationChallenges';
 
 export type GoalStatus = 'Active' | 'Fulfilled' | 'Expired';
