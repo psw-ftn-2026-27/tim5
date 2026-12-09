@@ -1,8 +1,10 @@
 using Payment.Application.Discounts;
 using Payment.Application.Products;
+using Payment.Application.Shopping;
 using Payment.Domain.Discounts;
 using Payment.Domain.Products;
 using Shared.Domain.Exceptions;
+using Shared.Jobs.Contracts;
 
 namespace Payment.Application.Discounting;
 
@@ -11,17 +13,20 @@ public sealed class DiscountingService
     private readonly IDiscountRepository _discountRepository;
     private readonly IProductRepository _productRepository;
     private readonly DiscountOverlap _discountOverlap;
+    private readonly IJobScheduler _jobScheduler;
     private readonly IUnitOfWork _unitOfWork;
 
     public DiscountingService(
         IDiscountRepository discountRepository,
         IProductRepository productRepository,
         DiscountOverlap discountOverlap,
+        IJobScheduler jobScheduler,
         IUnitOfWork unitOfWork)
     {
         _discountRepository = discountRepository;
         _productRepository = productRepository;
         _discountOverlap = discountOverlap;
+        _jobScheduler = jobScheduler;
         _unitOfWork = unitOfWork;
     }
 
@@ -39,6 +44,7 @@ public sealed class DiscountingService
         _discountOverlap.EnsureNoOverlap(discount, products, otherDiscounts);
 
         _discountRepository.Add(discount);
+        await ScheduleStartAndEndAsync(discount);
         await _unitOfWork.SaveChangesAsync();
 
         return new CreatedDiscountDto(discount.Id);
@@ -57,6 +63,7 @@ public sealed class DiscountingService
         var otherDiscounts = await _discountRepository.GetByProductsAsync(discount.ProductIds);
         _discountOverlap.EnsureNoOverlap(discount, products, otherDiscounts);
 
+        await ScheduleStartAndEndAsync(discount);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -66,6 +73,8 @@ public sealed class DiscountingService
 
         discount.EnsureCanBeDeleted(Today());
         _discountRepository.Remove(discount);
+        await _jobScheduler.CancelJobAsync(DiscountStartJobHandler.JobKind, discount.Id);
+        await _jobScheduler.CancelJobAsync(DiscountEndJobHandler.JobKind, discount.Id);
 
         await _unitOfWork.SaveChangesAsync();
     }
@@ -74,9 +83,21 @@ public sealed class DiscountingService
     {
         var discount = await GetDiscountAsync(discountId, ownerId);
 
-        discount.EndEarly(DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+        discount.EndEarly(now);
+        await _jobScheduler.ScheduleJobAsync(DiscountEndJobHandler.JobKind, discount.Id, now);
 
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    // The start job runs at the beginning of the first day, and the end job at the beginning
+    // of the day after the last one, when the discount is no longer active.
+    private async Task ScheduleStartAndEndAsync(Discount discount)
+    {
+        var startsAt = discount.Period.StartDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var endsAt = discount.Period.EndDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        await _jobScheduler.ScheduleJobAsync(DiscountStartJobHandler.JobKind, discount.Id, startsAt);
+        await _jobScheduler.ScheduleJobAsync(DiscountEndJobHandler.JobKind, discount.Id, endsAt);
     }
 
     private async Task<Discount> GetDiscountAsync(Guid discountId, Guid ownerId)

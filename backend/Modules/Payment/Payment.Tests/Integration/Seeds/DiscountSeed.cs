@@ -58,7 +58,19 @@ internal static class DiscountSeed
         new DiscountPeriod(Today.AddDays(-30), Today.AddDays(-21)),
         Today.AddDays(-34));
 
+    public static readonly Discount DiscountEndedEarlyBeforeItsEndDateOfExplorer = new(
+        WellKnownUsers.Explorer,
+        [new DiscountProduct(ProductSeed.TourWithDiscountEndedEarly.EntityId, ProductSeed.TourWithDiscountEndedEarly.OwnerId, ProductSeed.TourWithDiscountEndedEarly.Price)],
+        new DiscountPercentage(45),
+        new DiscountPeriod(Today.AddDays(-2), Today.AddDays(5)),
+        Today.AddDays(-3));
+
+    static DiscountSeed()
+    {
+        DiscountEndedEarlyBeforeItsEndDateOfExplorer.EndEarly(DateTime.UtcNow);
+    }
+
     public static Discount[] All =>
         [ScheduledDiscountOfExplorer, ActiveDiscountOfExplorer, EndedDiscountOfExplorer, ScheduledDiscountOfSecondExplorer, ActiveDiscountOfSecondExplorer,
-            EndedDiscountWithSalesOfExplorer];
+            EndedDiscountWithSalesOfExplorer, DiscountEndedEarlyBeforeItsEndDateOfExplorer];
 }

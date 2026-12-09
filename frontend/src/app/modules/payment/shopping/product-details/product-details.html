@@ -9,7 +9,15 @@
   } @else if (product.value(); as current) {
     <h1>{{ current.name }}</h1>
 
-    <p class="price">Price: {{ current.price }} EC</p>
+    @if (current.discountedPrice !== null) {
+      <p class="price">
+        Price: <s class="full-price">{{ current.price }} EC</s>
+        <strong class="discounted-price">{{ current.discountedPrice }} EC</strong>
+        <span class="percentage">&minus;{{ current.discountPercentage }}%</span>
+      </p>
+    } @else {
+      <p class="price">Price: {{ current.price }} EC</p>
+    }
 
     @if (isExplorer()) {
       @if (error()) {

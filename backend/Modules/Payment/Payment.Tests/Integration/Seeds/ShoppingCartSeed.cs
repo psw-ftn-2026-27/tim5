@@ -17,6 +17,12 @@ internal static class ShoppingCartSeed
 
     public static readonly ShoppingCart CartWithOnlyFreeTourOfTouristWithoutWallet = new(Guid.Parse("00000000-0000-0000-0005-000000000002"));
 
+    public static readonly ShoppingCart BuyersCartWithDiscountedTour = new(WalletSeed.BuyersWalletWithDiscountedTourInCart.TouristId);
+
+    public static readonly ShoppingCart CartWithTourOfDiscountEndedEarlyAtDiscountedPrice = new(Guid.Parse("00000000-0000-0000-0005-000000000003"));
+
+    public static readonly ShoppingCart SecondCartWithTourOfDiscountEndedEarlyAtDiscountedPrice = new(Guid.Parse("00000000-0000-0000-0005-000000000004"));
+
     static ShoppingCartSeed()
     {
         SecondExplorersCartWithPaidTour.AddItem(
@@ -37,7 +43,28 @@ internal static class ShoppingCartSeed
             ProductSeed.ArchivedPaidTour.EntityId, ProductSeed.ArchivedPaidTour.Name, ProductSeed.ArchivedPaidTour.Price, ProductSeed.ArchivedPaidTour.OwnerId, false);
         CartWithOnlyFreeTourOfTouristWithoutWallet.AddItem(
             ProductSeed.PublishedFreeTour.EntityId, ProductSeed.PublishedFreeTour.Name, ProductSeed.PublishedFreeTour.Price, ProductSeed.PublishedFreeTour.OwnerId, false);
+        BuyersCartWithDiscountedTour.AddItem(
+            ProductSeed.SecondPaidTour.EntityId,
+            ProductSeed.SecondPaidTour.Name,
+            DiscountSeed.ActiveDiscountOfExplorer.Percentage.ApplyTo(ProductSeed.SecondPaidTour.Price),
+            ProductSeed.SecondPaidTour.OwnerId,
+            false);
+        CartWithTourOfDiscountEndedEarlyAtDiscountedPrice.AddItem(
+            ProductSeed.TourWithDiscountEndedEarly.EntityId,
+            ProductSeed.TourWithDiscountEndedEarly.Name,
+            DiscountSeed.DiscountEndedEarlyBeforeItsEndDateOfExplorer.Percentage.ApplyTo(ProductSeed.TourWithDiscountEndedEarly.Price),
+            ProductSeed.TourWithDiscountEndedEarly.OwnerId,
+            false);
+        SecondCartWithTourOfDiscountEndedEarlyAtDiscountedPrice.AddItem(
+            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false);
+        SecondCartWithTourOfDiscountEndedEarlyAtDiscountedPrice.AddItem(
+            ProductSeed.TourWithDiscountEndedEarly.EntityId,
+            ProductSeed.TourWithDiscountEndedEarly.Name,
+            DiscountSeed.DiscountEndedEarlyBeforeItsEndDateOfExplorer.Percentage.ApplyTo(ProductSeed.TourWithDiscountEndedEarly.Price),
+            ProductSeed.TourWithDiscountEndedEarly.OwnerId,
+            false);
     }
 
-    public static ShoppingCart[] All => [SecondExplorersCartWithPaidTour, CartWithTwoTours, BuyersCartWithEnoughEC, BuyersCartShortOfEC, BuyersCartWithArchivedTour, CartWithOnlyFreeTourOfTouristWithoutWallet];
+    public static ShoppingCart[] All => [SecondExplorersCartWithPaidTour, CartWithTwoTours, BuyersCartWithEnoughEC, BuyersCartShortOfEC, BuyersCartWithArchivedTour, CartWithOnlyFreeTourOfTouristWithoutWallet,
+            BuyersCartWithDiscountedTour, CartWithTourOfDiscountEndedEarlyAtDiscountedPrice, SecondCartWithTourOfDiscountEndedEarlyAtDiscountedPrice];
 }

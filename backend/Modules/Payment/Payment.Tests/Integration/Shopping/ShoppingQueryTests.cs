@@ -15,18 +15,33 @@ public class ShoppingQueryTests : BaseIntegrationTest
     public ShoppingQueryTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Tourist_sees_only_the_tours_in_their_own_cart_and_their_total_while_another_tourist_has_a_cart()
+    public async Task Tourist_sees_only_the_tours_in_their_own_cart_while_another_tourist_has_a_cart()
     {
         var seeded = ShoppingCartSeed.CartWithTwoTours;
         var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
-        var expected = seeded.Items
-            .Select(item => new OrderItemDto(item.EntityId, item.Name, item.Price.Value))
-            .ToList();
 
         var cart = await client.GetFromJsonAsync<ShoppingCartDto>("/api/payment/cart", JsonOptions);
 
-        cart!.Items.Should().BeEquivalentTo(expected);
-        cart.Total.Should().Be(seeded.Items.Sum(item => item.Price.Value));
+        cart!.Items.Select(item => new { item.EntityId, item.Name })
+            .Should().BeEquivalentTo(seeded.Items.Select(item => new { item.EntityId, item.Name }));
+    }
+
+    [Fact]
+    public async Task Cart_whose_stored_price_is_full_while_the_discount_is_active_shows_the_discounted_price_and_a_total_of_current_prices()
+    {
+        var seeded = ShoppingCartSeed.CartWithTwoTours;
+        var paidTour = ProductSeed.PaidTour;
+        var discountedTour = ProductSeed.SecondPaidTour;
+        var discount = DiscountSeed.ActiveDiscountOfExplorer;
+        var discountedPrice = discount.Percentage.ApplyTo(discountedTour.Price).Value;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var cart = await client.GetFromJsonAsync<ShoppingCartDto>("/api/payment/cart", JsonOptions);
+
+        cart!.Items.Should().BeEquivalentTo([
+            new OrderItemDto(paidTour.EntityId, paidTour.Name, paidTour.Price.Value, null, null),
+            new OrderItemDto(discountedTour.EntityId, discountedTour.Name, discountedTour.Price.Value, discountedPrice, discount.Percentage.Value)]);
+        cart.Total.Should().Be(paidTour.Price.Value + discountedPrice);
     }
 
     [Fact]
@@ -48,5 +63,40 @@ public class ShoppingQueryTests : BaseIntegrationTest
         var response = await client.GetAsync($"/api/payment/products/{TourWithoutProduct}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Product_on_an_active_discount_shows_the_full_price_the_discounted_price_and_the_percentage()
+    {
+        var product = ProductSeed.SecondPaidTour;
+        var discount = DiscountSeed.ActiveDiscountOfExplorer;
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var expected = new ProductDto(
+            product.Name, product.Price.Value, discount.Percentage.ApplyTo(product.Price).Value, discount.Percentage.Value);
+
+        var result = await client.GetFromJsonAsync<ProductDto>($"/api/payment/products/{product.EntityId}", JsonOptions);
+
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Product_whose_discount_was_ended_early_before_its_end_date_shows_only_the_full_price()
+    {
+        var product = ProductSeed.TourWithDiscountEndedEarly;
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var result = await client.GetFromJsonAsync<ProductDto>($"/api/payment/products/{product.EntityId}", JsonOptions);
+
+        result.Should().Be(new ProductDto(product.Name, product.Price.Value, null, null));
+    }
+
+    [Fact]
+    public async Task An_anonymous_user_cannot_see_a_product()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/payment/products/{ProductSeed.PaidTour.EntityId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }
