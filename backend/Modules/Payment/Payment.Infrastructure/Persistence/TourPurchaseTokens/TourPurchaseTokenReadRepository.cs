@@ -51,4 +51,15 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .Select(purchase => new PurchasedTourDto(purchase.EntityId, purchase.Name, purchase.PurchasedAt))
             .ToListAsync();
     }
+
+    // Both dates are included, so purchases are counted from the start of the first day
+    // up to the start of the day after the last one.
+    public Task<int> CountPurchasesAsync(Guid entityId, DateOnly from, DateOnly to)
+    {
+        var fromTime = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var untilTime = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+        return _dbContext.TourPurchaseTokens
+            .CountAsync(token => token.EntityId == entityId && token.PurchasedAt >= fromTime && token.PurchasedAt < untilTime);
+    }
 }

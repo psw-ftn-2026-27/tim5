@@ -77,6 +77,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<DiscountingService>();
         services.AddScoped<DiscountingQueries>();
         services.AddScoped<Payment.Domain.Discounts.DiscountOverlap>();
+        services.AddScoped<Payment.Domain.Discounts.DiscountComparisonPeriods>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

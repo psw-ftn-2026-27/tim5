@@ -9,15 +9,17 @@ public sealed class Product : AggregateRoot
     public string Name { get; private set; } = null!;
     public Guid OwnerId { get; private set; }
     public Price Price { get; private set; } = null!;
+    public DateOnly? ListedAt { get; private set; }
 
     private Product() { }
 
-    public Product(Guid entityId, string name, Guid ownerId, Price price) : base(Guid.NewGuid())
+    public Product(Guid entityId, string name, Guid ownerId, Price price, DateOnly listedAt) : base(Guid.NewGuid())
     {
         EntityId = entityId;
         Name = name;
         OwnerId = ownerId;
         Price = price;
+        ListedAt = listedAt;
     }
 
     public void UpdateListing(string name, Price price)
