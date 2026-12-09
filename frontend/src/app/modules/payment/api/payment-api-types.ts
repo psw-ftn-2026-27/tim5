@@ -54,6 +54,8 @@ export interface OrderItemDto {
   price: number;
   discountedPrice: number | null;
   discountPercentage: number | null;
+  basePrice: number | null;
+  ownedDeduction: number | null;
 }
 
 export interface ShoppingCartDto {
@@ -96,6 +98,14 @@ export interface AddToCartDto {
 export interface PurchasedTourDto {
   entityId: string;
   name: string;
+  purchasedAt: string;
+}
+
+export interface PurchasedBundleDto {
+  bundleId: string;
+  name: string;
+  products: BundleProductDto[];
+  paidPrice: number;
   purchasedAt: string;
 }
 
@@ -168,6 +178,39 @@ export interface SaveDiscountDto {
 }
 
 export interface CreatedDiscountDto {
+  id: string;
+}
+
+export type BundleStatus = 'Draft' | 'Published' | 'Archived';
+
+export interface BundleProductDto {
+  productId: string;
+  name: string;
+}
+
+export interface BundleDto {
+  id: string;
+  name: string;
+  price: number;
+  status: BundleStatus;
+  products: BundleProductDto[];
+  currentProductPriceSum: number | null;
+  isPriceNoLongerBelowSum: boolean | null;
+}
+
+export interface BundleableProductDto {
+  productId: string;
+  name: string;
+  price: number;
+}
+
+export interface SaveBundleDto {
+  name: string;
+  price: number;
+  productIds: string[];
+}
+
+export interface CreatedBundleDto {
   id: string;
 }
 

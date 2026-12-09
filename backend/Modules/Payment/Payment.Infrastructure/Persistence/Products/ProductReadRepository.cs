@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Payment.Application.Bundling;
 using Payment.Application.Discounting;
 using Payment.Application.Products;
 using Payment.Application.Listing;
@@ -72,6 +73,16 @@ internal sealed class ProductReadRepository : IProductReadRepository
             .Where(product => product.OwnerId == ownerId && product.Price.Value != 0)
             .OrderBy(product => product.Name)
             .Select(product => new DiscountableProductDto(product.EntityId, product.Name, product.Price.Value))
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<BundleableProductDto>> GetBundleableProductsAsync(Guid ownerId)
+    {
+        return await _dbContext.Products
+            .Where(product => product.OwnerId == ownerId)
+            .Where(product => !_dbContext.Bundles.Any(bundle => bundle.Id == product.EntityId))
+            .OrderBy(product => product.Name)
+            .Select(product => new BundleableProductDto(product.EntityId, product.Name, product.Price.Value))
             .ToListAsync();
     }
 }

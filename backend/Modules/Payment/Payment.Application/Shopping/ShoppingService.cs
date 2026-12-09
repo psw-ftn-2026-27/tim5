@@ -1,13 +1,17 @@
+using Payment.Application.Bundles;
 using Exploration.Contracts;
 using Games.Contracts;
 using Payment.Application.Coupons;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
+using Payment.Application.PurchasedBundles;
 using Payment.Application.Purchases;
 using Payment.Application.ShoppingCarts;
 using Payment.Application.PurchaseTokens;
 using Payment.Application.Wallets;
+using Payment.Domain.Bundles;
+using Payment.Domain.PurchasedBundles;
 using Payment.Domain.Discounts;
 using Payment.Domain.Products;
 using Payment.Domain.Purchases;
@@ -28,6 +32,8 @@ public sealed class ShoppingService
     private readonly ICouponRepository _couponRepository;
     private readonly IGiftCardRepository _giftCardRepository;
     private readonly IPurchaseRepository _purchaseRepository;
+    private readonly IBundleRepository _bundleRepository;
+    private readonly IPurchasedBundleRepository _purchasedBundleRepository;
     private readonly IExplorationApi _explorationApi;
     private readonly IGamesApi _gamesApi;
     private readonly BenefitCalculator _benefitCalculator;
@@ -42,6 +48,8 @@ public sealed class ShoppingService
         ICouponRepository couponRepository,
         IGiftCardRepository giftCardRepository,
         IPurchaseRepository purchaseRepository,
+        IBundleRepository bundleRepository,
+        IPurchasedBundleRepository purchasedBundleRepository,
         IExplorationApi explorationApi,
         IGamesApi gamesApi,
         BenefitCalculator benefitCalculator,
@@ -55,6 +63,8 @@ public sealed class ShoppingService
         _couponRepository = couponRepository;
         _giftCardRepository = giftCardRepository;
         _purchaseRepository = purchaseRepository;
+        _bundleRepository = bundleRepository;
+        _purchasedBundleRepository = purchasedBundleRepository;
         _explorationApi = explorationApi;
         _gamesApi = gamesApi;
         _benefitCalculator = benefitCalculator;
@@ -70,7 +80,14 @@ public sealed class ShoppingService
         var currentPrice = GetCurrentPrice(product, discounts, DateOnly.FromDateTime(DateTime.UtcNow));
 
         var token = await _purchaseTokenRepository.GetByTouristAndEntityAsync(touristId, product.EntityId);
-        var unavailableEntityIds = await GetUnavailableEntityIdsAsync([product.EntityId]);
+        var bundle = await _bundleRepository.GetByIdAsync(product.EntityId);
+        var unavailableEntityIds = await GetUnavailableEntityIdsAsync(
+            bundle is null ? [product.EntityId] : [product.EntityId, .. bundle.ProductIds]);
+        if (bundle is not null)
+        {
+            var ownedProductIds = await GetOwnedProductIdsAsync(touristId, [bundle]);
+            bundle.EnsureCanBeBought(await GetBundleProductsAsync(bundle, unavailableEntityIds), ownedProductIds);
+        }
 
         var cart = await _shoppingCartRepository.GetByTouristAsync(touristId);
         if (cart is null)
@@ -79,7 +96,14 @@ public sealed class ShoppingService
             _shoppingCartRepository.Add(cart);
         }
 
-        cart.AddItem(product.EntityId, product.Name, currentPrice, product.OwnerId, token is not null, unavailableEntityIds.Contains(product.EntityId));
+        cart.AddItem(
+            product.EntityId,
+            product.Name,
+            currentPrice,
+            product.OwnerId,
+            token is not null,
+            unavailableEntityIds.Contains(product.EntityId),
+            bundle is null ? [] : bundle.ProductIds);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -103,13 +127,24 @@ public sealed class ShoppingService
         var currentPrices = products.Values.ToDictionary(
             product => product.EntityId,
             product => GetCurrentPrice(product, discounts, DateOnly.FromDateTime(now)));
+
+        // A bundle is priced for this buyer instead: what they already own is deducted.
+        var bundles = await _bundleRepository.GetByIdsAsync(entityIds);
+        var ownedProductIds = await GetOwnedProductIdsAsync(touristId, bundles);
+        var unavailableEntityIds = await GetUnavailableEntityIdsAsync(
+            entityIds.Concat(bundles.SelectMany(bundle => bundle.ProductIds)).Distinct().ToList());
+        foreach (var bundle in bundles)
+        {
+            var bundleProducts = await GetBundleProductsAsync(bundle, unavailableEntityIds);
+            bundle.EnsureCanBeBought(bundleProducts, ownedProductIds);
+            currentPrices[bundle.Id] = new Price(bundle.PriceFor(bundleProducts, ownedProductIds).FinalPrice);
+        }
+
         var couponCode = NormalizeCouponCode(checkout.CouponCode);
         var coupon = couponCode is null ? null : await _couponRepository.GetByCodeAsync(couponCode);
         var giftCard = checkout.GiftCardId is Guid giftCardId
             ? await _giftCardRepository.GetByIdAsync(giftCardId)
             : null;
-
-        var unavailableEntityIds = await GetUnavailableEntityIdsAsync(entityIds);
 
         if (checkout.GiftCardId is not null && giftCard is null)
         {
@@ -161,7 +196,21 @@ public sealed class ShoppingService
 
         foreach (var item in checkedOutItems)
         {
-            _purchaseTokenRepository.Add(new PurchaseToken(touristId, item.EntityId, now));
+            var bundle = bundles.FirstOrDefault(bundle => bundle.Id == item.EntityId);
+            if (bundle is null)
+            {
+                _purchaseTokenRepository.Add(new PurchaseToken(touristId, item.EntityId, now));
+                continue;
+            }
+
+            foreach (var productId in bundle.ProductsToUnlock(ownedProductIds))
+            {
+                _purchaseTokenRepository.Add(new PurchaseToken(touristId, productId, now));
+            }
+
+            // A line the benefits brought down to 0 EC has no wallet item, so the bundle was paid 0 EC.
+            var paidPrice = calculation.WalletItems.FirstOrDefault(walletItem => walletItem.EntityId == bundle.Id)?.Price.Value ?? 0;
+            _purchasedBundleRepository.Add(new PurchasedBundle(touristId, bundle.Id, paidPrice, now));
         }
 
         await _unitOfWork.SaveChangesAsync();
@@ -206,6 +255,23 @@ public sealed class ShoppingService
             activeDiscount.Period.EndDate,
             activeDiscount.EndedEarlyAt,
             today);
+    }
+
+    // The products of a bundle with their current prices and availability; a bundle never contains another bundle.
+    private async Task<List<BundleProduct>> GetBundleProductsAsync(Bundle bundle, IReadOnlyCollection<Guid> unavailableEntityIds)
+    {
+        var products = await _productRepository.GetByEntitiesAsync(bundle.ProductIds);
+        return products
+            .Select(product => new BundleProduct(
+                product.EntityId, product.Name, product.OwnerId, product.Price, unavailableEntityIds.Contains(product.EntityId), false))
+            .ToList();
+    }
+
+    private async Task<List<Guid>> GetOwnedProductIdsAsync(Guid touristId, IReadOnlyList<Bundle> bundles)
+    {
+        var productIds = bundles.SelectMany(bundle => bundle.ProductIds).Distinct().ToList();
+        var tokens = await _purchaseTokenRepository.GetByTouristAndEntitiesAsync(touristId, productIds);
+        return tokens.Select(token => token.EntityId).ToList();
     }
 
     internal static string? NormalizeCouponCode(string? couponCode)

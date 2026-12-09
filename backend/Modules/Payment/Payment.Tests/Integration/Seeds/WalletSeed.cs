@@ -31,6 +31,12 @@ internal static class WalletSeed
 
     public static readonly Wallet GiftCardBuyerWallet = new(GiftCardSeed.GiftCardBuyerId);
 
+    public static readonly Wallet WalletOfBundleBuyerOwningOneBundleProduct = new(Guid.Parse("00000000-0000-0000-0002-000000000012"));
+
+    public static readonly Wallet WalletOfBundleBuyerWithBundleNoLongerBelowSumInCart = new(Guid.Parse("00000000-0000-0000-0002-000000000013"));
+
+    public static readonly Wallet WalletOfBundleBuyerWithBundleWithArchivedTourInCart = new(Guid.Parse("00000000-0000-0000-0002-000000000014"));
+
     static WalletSeed()
     {
         WalletWithTwoDeposits.Deposit(new Amount(100), WellKnownUsers.Administrator);
@@ -57,6 +63,9 @@ internal static class WalletSeed
         BuyersWalletWithDraftHuntInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
         BuyersWalletWithDiscountedTourInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
         GiftCardBuyerWallet.Deposit(new Amount(500), WellKnownUsers.Administrator);
+        WalletOfBundleBuyerOwningOneBundleProduct.Deposit(new Amount(500), WellKnownUsers.Administrator);
+        WalletOfBundleBuyerWithBundleNoLongerBelowSumInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
+        WalletOfBundleBuyerWithBundleWithArchivedTourInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
         GiftCardBuyerWallet.PurchaseGiftCard(
             GiftCardSeed.GiftCardBuyerSentToSecondExplorer.Id,
             GiftCardSeed.GiftCardBuyerSentToSecondExplorer.Amount,
@@ -65,5 +74,6 @@ internal static class WalletSeed
 
     public static Wallet[] All =>
         [ExplorersEmptyWallet, WalletWithTwoDeposits, WalletWithOneDeposit, WalletWithOneReversedDeposit, BuyersWalletWithEnoughEC, BuyersWalletShortOfEC,
-            WalletWithTwoPurchases, AnotherTouristsWalletWithOnePurchase, BuyersWalletWithArchivedTourInCart, BuyersWalletWithPublishedHuntInCart, BuyersWalletWithDraftHuntInCart, BuyersWalletWithDiscountedTourInCart, GiftCardBuyerWallet];
+            WalletWithTwoPurchases, AnotherTouristsWalletWithOnePurchase, BuyersWalletWithArchivedTourInCart, BuyersWalletWithPublishedHuntInCart, BuyersWalletWithDraftHuntInCart, BuyersWalletWithDiscountedTourInCart, GiftCardBuyerWallet,
+            WalletOfBundleBuyerOwningOneBundleProduct, WalletOfBundleBuyerWithBundleNoLongerBelowSumInCart, WalletOfBundleBuyerWithBundleWithArchivedTourInCart];
 }

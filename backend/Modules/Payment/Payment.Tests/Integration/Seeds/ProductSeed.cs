@@ -40,10 +40,23 @@ internal static class ProductSeed
     public static readonly Product TourListedShortlyBeforeEndedDiscountWithSales = new(
         Guid.Parse("00000000-0000-0000-0004-000000000007"), "Ribarsko ostrvo", WellKnownUsers.Explorer, new Price(160), Today.AddDays(-35));
 
+    public static readonly Product PublishedBundleOfExplorer = new(
+        BundleSeed.PublishedBundleOfExplorer.Id, BundleSeed.PublishedBundleOfExplorer.Name, WellKnownUsers.Explorer, BundleSeed.PublishedBundleOfExplorer.Price, ListedLongAgo);
+
+    public static readonly Product PublishedBundleNoLongerBelowCurrentSum = new(
+        BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Id, BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Name, WellKnownUsers.Explorer, BundleSeed.PublishedBundleNoLongerBelowCurrentSum.Price, ListedLongAgo);
+
+    public static readonly Product PublishedBundleWithDraftHunt = new(
+        BundleSeed.PublishedBundleWithDraftHunt.Id, BundleSeed.PublishedBundleWithDraftHunt.Name, WellKnownUsers.Administrator, BundleSeed.PublishedBundleWithDraftHunt.Price, ListedLongAgo);
+
+    public static readonly Product PublishedBundleWithArchivedTour = new(
+        BundleSeed.PublishedBundleWithArchivedTour.Id, BundleSeed.PublishedBundleWithArchivedTour.Name, WellKnownUsers.Explorer, BundleSeed.PublishedBundleWithArchivedTour.Price, ListedLongAgo);
+
     public static readonly Product TourWithDiscountEndedEarly = new(
         Guid.Parse("00000000-0000-0000-0004-000000000008"), "Futoski park", WellKnownUsers.Explorer, new Price(110), ListedLongAgo);
 
     public static Product[] All =>
         [PaidTour, FreeTour, SecondPaidTour, ArchivedPaidTour, OtherOwnersTour, PublishedFreeTour, PaidPublishedHunt, PaidDraftHunt,
-            TourListedLongBeforeEndedDiscountWithSales, TourListedShortlyBeforeEndedDiscountWithSales, TourWithDiscountEndedEarly];
+            TourListedLongBeforeEndedDiscountWithSales, TourListedShortlyBeforeEndedDiscountWithSales, TourWithDiscountEndedEarly,
+            PublishedBundleOfExplorer, PublishedBundleNoLongerBelowCurrentSum, PublishedBundleWithDraftHunt, PublishedBundleWithArchivedTour];
 }

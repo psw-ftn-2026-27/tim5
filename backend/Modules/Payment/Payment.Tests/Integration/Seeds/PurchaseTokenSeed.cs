@@ -32,6 +32,11 @@ internal static class PurchaseTokenSeed
         ProductSeed.SecondPaidTour.EntityId,
         new DateTime(2026, 11, 13, 9, 0, 0, DateTimeKind.Utc));
 
+    public static readonly PurchaseToken PaidTourOwnedByBundleBuyer = new(
+        WalletSeed.WalletOfBundleBuyerOwningOneBundleProduct.TouristId,
+        ProductSeed.PaidTour.EntityId,
+        new DateTime(2026, 11, 14, 9, 0, 0, DateTimeKind.Utc));
+
     public static readonly PurchaseToken LongListedTourPurchasedBeforeThePeriodBeforeTheEndedDiscount = new(
         Guid.Parse("00000000-0000-0000-0007-000000000011"),
         ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
@@ -88,5 +93,5 @@ internal static class PurchaseTokenSeed
             ZeroCostTourPurchasedWithoutWalletTransaction,
             LongListedTourPurchasedBeforeThePeriodBeforeTheEndedDiscount, LongListedTourPurchasedEarlyInThePeriodBeforeTheEndedDiscount, LongListedTourPurchasedTheDayBeforeTheEndedDiscount,
             LongListedTourPurchasedOnTheFirstDayOfTheEndedDiscount, LongListedTourPurchasedDuringTheEndedDiscount, LongListedTourPurchasedOnTheLastDayOfTheEndedDiscount, LongListedTourPurchasedTheDayAfterTheEndedDiscount,
-            ShortlyListedTourPurchasedOnItsListingDay, ShortlyListedTourPurchasedDuringTheEndedDiscount, ShortlyListedTourPurchasedAfterTheEndedDiscount];
+            ShortlyListedTourPurchasedOnItsListingDay, ShortlyListedTourPurchasedDuringTheEndedDiscount, ShortlyListedTourPurchasedAfterTheEndedDiscount, PaidTourOwnedByBundleBuyer];
 }

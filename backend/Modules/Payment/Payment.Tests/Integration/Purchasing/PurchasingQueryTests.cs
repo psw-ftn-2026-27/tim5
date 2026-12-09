@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Payment.Application.Bundles;
 using Payment.Application.Purchasing;
 using Payment.Contracts;
 using Payment.Domain.Wallets;
@@ -72,6 +73,46 @@ public class PurchasingQueryTests : BaseIntegrationTest
             purchase.EntityId == token.EntityId &&
             purchase.Name == ProductSeed.SecondPaidTour.Name &&
             purchase.PurchasedAt == token.PurchasedAt);
+    }
+
+    [Fact]
+    public async Task Tourist_sees_their_purchased_bundle_with_its_name_products_paid_price_and_purchase_time()
+    {
+        var purchasedBundle = PurchasedBundleSeed.PublishedBundlePurchasedByTourist;
+        var bundle = BundleSeed.PublishedBundleOfExplorer;
+        var client = Factory.CreateClientFor(purchasedBundle.TouristId, "explorer");
+        var expected = new PurchasedBundleDto(
+            bundle.Id,
+            bundle.Name,
+            bundle.ProductIds
+                .Select(productId => new BundleProductDto(productId, ProductSeed.All.Single(product => product.EntityId == productId).Name))
+                .ToList(),
+            purchasedBundle.PaidPrice,
+            purchasedBundle.PurchasedAt);
+
+        var purchasedBundles = await client.GetFromJsonAsync<List<PurchasedBundleDto>>("/api/payment/purchases/bundles", JsonOptions);
+
+        purchasedBundles.Should().BeEquivalentTo([expected]);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_see_purchased_bundles()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/payment/purchases/bundles");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_see_purchased_bundles_as_a_tourist()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync("/api/payment/purchases/bundles");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
+using Payment.Application.Bundles;
+using Payment.Application.Bundling;
 using Payment.Application.Depositing;
 using Payment.Application.CouponCreating;
 using Payment.Application.DiscountEvaluating;
@@ -12,6 +14,7 @@ using Payment.Application.GiftCardReading;
 using Payment.Application.GiftCards;
 using Payment.Application.Listing;
 using Payment.Application.Products;
+using Payment.Application.PurchasedBundles;
 using Payment.Application.Purchasing;
 using Payment.Application.Reversing;
 using Payment.Application.Shopping;
@@ -22,7 +25,9 @@ using Payment.Application.Wallets;
 using Payment.Application.Purchases;
 using Payment.Contracts;
 using Payment.Infrastructure.Persistence;
+using Payment.Infrastructure.Persistence.Bundles;
 using Payment.Infrastructure.Persistence.Products;
+using Payment.Infrastructure.Persistence.PurchasedBundles;
 using Payment.Infrastructure.Persistence.Coupons;
 using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
@@ -60,6 +65,10 @@ public static class PaymentModuleExtensions
         services.AddScoped<IPurchaseReadRepository, PurchaseReadRepository>();
         services.AddScoped<IDiscountRepository, DiscountRepository>();
         services.AddScoped<IDiscountReadRepository, DiscountReadRepository>();
+        services.AddScoped<IBundleRepository, BundleRepository>();
+        services.AddScoped<IBundleReadRepository, BundleReadRepository>();
+        services.AddScoped<IPurchasedBundleRepository, PurchasedBundleRepository>();
+        services.AddScoped<IPurchasedBundleReadRepository, PurchasedBundleReadRepository>();
 
         services.AddScoped<WalletReadingQueries>();
         services.AddScoped<GiftCardPurchasingService>();
@@ -80,6 +89,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<DiscountingQueries>();
         services.AddScoped<DiscountEvaluatingQueries>();
         services.AddScoped<Payment.Domain.Discounts.DiscountOverlap>();
+        services.AddScoped<BundlingService>();
+        services.AddScoped<BundlingQueries>();
         services.AddScoped<Payment.Domain.Discounts.DiscountComparisonPeriods>();
 
         services.AddScoped<IJobHandler, DiscountStartJobHandler>();

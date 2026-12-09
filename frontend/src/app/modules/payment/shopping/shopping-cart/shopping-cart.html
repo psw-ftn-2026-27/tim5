@@ -40,7 +40,14 @@
       <tbody>
         @for (item of current.items; track item.entityId) {
           <tr>
-            <td>{{ item.name }}</td>
+            <td>
+              {{ item.name }}
+              @if (item.basePrice !== null) {
+                <p class="meta">
+                  Base price {{ item.basePrice }} EC · −{{ item.ownedDeduction }} EC for products you own
+                </p>
+              }
+            </td>
             @if (item.discountedPrice !== null) {
               <td>
                 <s class="full-price">{{ item.price }} EC</s>

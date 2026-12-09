@@ -18,7 +18,14 @@ public sealed class ShoppingCart : AggregateRoot
         TouristId = touristId;
     }
 
-    public void AddItem(Guid entityId, string name, Price price, Guid ownerId, bool isPurchased, bool isUnavailable)
+    public void AddItem(
+        Guid entityId,
+        string name,
+        Price price,
+        Guid ownerId,
+        bool isPurchased,
+        bool isUnavailable,
+        IReadOnlyList<Guid> bundleProductIds)
     {
         if (_items.Any(item => item.EntityId == entityId))
         {
@@ -40,7 +47,22 @@ public sealed class ShoppingCart : AggregateRoot
             throw new DomainException("A tourist cannot add their own product to the cart.");
         }
 
-        _items.Add(new OrderItem(entityId, name, price));
+        if (_items.Any(item => bundleProductIds.Contains(item.EntityId)))
+        {
+            throw new DomainException("A product of this bundle is already in the cart. Remove it first.");
+        }
+
+        if (_items.Any(item => item.BundleProductIds.Contains(entityId)))
+        {
+            throw new DomainException("This product is part of a bundle that is already in the cart.");
+        }
+
+        if (_items.Any(item => item.BundleProductIds.Intersect(bundleProductIds).Any()))
+        {
+            throw new DomainException("This bundle shares a product with a bundle already in the cart.");
+        }
+
+        _items.Add(new OrderItem(entityId, name, price, bundleProductIds));
     }
 
     public IReadOnlyList<OrderItem> Checkout(

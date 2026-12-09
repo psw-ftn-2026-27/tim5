@@ -39,9 +39,42 @@ public class ShoppingQueryTests : BaseIntegrationTest
         var cart = await client.GetFromJsonAsync<ShoppingCartDto>("/api/payment/cart", JsonOptions);
 
         cart!.Items.Should().BeEquivalentTo([
-            new OrderItemDto(paidTour.EntityId, paidTour.Name, paidTour.Price.Value, null, null),
-            new OrderItemDto(discountedTour.EntityId, discountedTour.Name, discountedTour.Price.Value, discountedPrice, discount.Percentage.Value)]);
+            new OrderItemDto(paidTour.EntityId, paidTour.Name, paidTour.Price.Value, null, null, null, null),
+            new OrderItemDto(discountedTour.EntityId, discountedTour.Name, discountedTour.Price.Value, discountedPrice, discount.Percentage.Value, null, null)]);
         cart.Total.Should().Be(paidTour.Price.Value + discountedPrice);
+    }
+
+    [Fact]
+    public async Task Cart_shows_a_bundle_with_its_base_price_the_deduction_for_owned_products_and_the_lowered_price()
+    {
+        var seeded = ShoppingCartSeed.CartWithBundleOfBuyerOwningOneBundleProduct;
+        var bundle = BundleSeed.PublishedBundleOfExplorer;
+        var ownedProduct = ProductSeed.PaidTour;
+        var loweredPrice = bundle.Price.Value - ownedProduct.Price.Value;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var cart = await client.GetFromJsonAsync<ShoppingCartDto>("/api/payment/cart", JsonOptions);
+
+        cart!.Items.Should().BeEquivalentTo([
+            new OrderItemDto(bundle.Id, bundle.Name, loweredPrice, null, null, bundle.Price.Value, ownedProduct.Price.Value)
+        ]);
+        cart.Total.Should().Be(loweredPrice);
+    }
+
+    [Fact]
+    public async Task Checkout_preview_takes_the_coupon_off_the_lowered_bundle_price()
+    {
+        var seeded = ShoppingCartSeed.CartWithBundleOfBuyerOwningOneBundleProduct;
+        var coupon = CouponSeed.CartWideTwentyPercentCoupon;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var preview = await client.GetFromJsonAsync<CheckoutPreviewDto>(
+            $"/api/payment/cart/checkout-preview?couponCode={coupon.Code}",
+            JsonOptions);
+
+        preview!.CartTotal.Should().Be(150);
+        preview.CouponDiscount.Should().Be(30);
+        preview.Total.Should().Be(120);
     }
 
     [Fact]

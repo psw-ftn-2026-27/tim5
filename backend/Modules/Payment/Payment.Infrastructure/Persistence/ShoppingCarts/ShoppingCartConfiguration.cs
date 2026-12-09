@@ -29,6 +29,7 @@ internal static class ShoppingCartConfiguration
     {
         builder.ToTable("OrderItems");
         builder.Property(item => item.Id).ValueGeneratedNever();
+        builder.PrimitiveCollection(item => item.BundleProductIds);
         builder.ComplexProperty(item => item.Price, price =>
         {
             price.Property(value => value.Value).HasColumnName("Price");

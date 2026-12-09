@@ -32,4 +32,37 @@
       </table>
     }
   }
+
+  <h2>Bundles</h2>
+
+  @if (bundles.isLoading()) {
+    <p class="meta">Loading your bundles...</p>
+  } @else if (bundles.error()) {
+    <p class="error">Could not load your bundles. Log in as a tourist and try again.</p>
+  } @else if (bundles.value(); as purchasedBundles) {
+    @if (purchasedBundles.length === 0) {
+      <p class="meta">You have not purchased any bundles yet.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Products</th>
+            <th scope="col">Paid price</th>
+            <th scope="col">Purchased at</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (bundle of purchasedBundles; track bundle.bundleId) {
+            <tr>
+              <td>{{ bundle.name }}</td>
+              <td>{{ productNames(bundle) }}</td>
+              <td>{{ bundle.paidPrice }} EC</td>
+              <td>{{ localTime(bundle.purchasedAt) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
 </div>
