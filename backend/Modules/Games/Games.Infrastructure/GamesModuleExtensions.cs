@@ -1,5 +1,6 @@
 using Games.Application;
 using Games.Application.ChallengeOverview;
+using Games.Application.GoalSetting;
 using Games.Application.HiddenPointAuthoring;
 using Games.Application.ImageViewing;
 using Games.Application.LocationChallengeActivation;
@@ -27,6 +28,7 @@ using Games.Infrastructure.Persistence.UploadedImages;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
+using Shared.Jobs.Contracts;
 
 namespace Games.Infrastructure;
 
@@ -68,6 +70,10 @@ public static class GamesModuleExtensions
         services.AddScoped<LocationChallengeActivationService>();
         services.AddScoped<LocationChallengeActivationQueries>();
         services.AddScoped<ProgressViewingQueries>();
+        services.AddScoped<GoalSettingService>();
+        services.AddScoped<GoalSettingQueries>();
+
+        services.AddScoped<IJobHandler, GoalExpiryJobHandler>();
 
         return services;
     }
