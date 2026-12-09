@@ -1,0 +1,66 @@
+<div class="stack">
+  <h1>Treasure hunts</h1>
+
+  <div class="toolbar">
+    <a class="button button--primary" routerLink="/games/treasure-hunts/create">Create</a>
+  </div>
+
+  @if (actionError()) {
+    <p class="error">{{ actionError() }}</p>
+  }
+
+  @if (hunts.isLoading()) {
+    <p class="meta">Loading treasure hunts...</p>
+  } @else if (hunts.error()) {
+    <p class="error">Could not load treasure hunts. Log in as an administrator and try again.</p>
+  } @else {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">XP</th>
+            <th scope="col">Challenges</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (hunt of hunts.value() ?? []; track hunt.id) {
+            <tr>
+              <td>{{ hunt.name }}</td>
+              <td>{{ hunt.xp }}</td>
+              <td>{{ hunt.challengeCount }}</td>
+              <td><span class="badge">{{ hunt.status }}</span></td>
+              <td>
+                <div class="actions">
+                  <a class="button" [routerLink]="['/games/treasure-hunts', hunt.id]">
+                    @if (hunt.status === 'Draft') {
+                      Edit
+                    } @else {
+                      View
+                    }
+                  </a>
+                  @if (hunt.status === 'Draft' || hunt.status === 'Archived') {
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="actionPending()"
+                      (click)="delete(hunt.id)"
+                    >
+                      Delete
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="meta">No treasure hunts to show.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
