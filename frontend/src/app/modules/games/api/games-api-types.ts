@@ -1,3 +1,5 @@
+import { PageResult } from '../../../shared/api/page-result';
+
 export type ChallengeStatus = 'Draft' | 'Published' | 'Retired' | 'Archived';
 
 export interface TimeWindowDto {
@@ -178,6 +180,15 @@ export interface XpGainDto {
   sourceId: string;
   xp: number;
   earnedAt: string;
+}
+
+export interface BadgeDto {
+  name: string | null;
+  image: string | null;
+  place: number;
+  huntId: string;
+  huntName: string;
+  awardedAt: string;
 }
 
 export interface TreasureHuntSummaryDto {
@@ -373,4 +384,16 @@ export interface TreasureDto {
   durationInMinutes: number;
   xp: number;
   titles: string[];
+}
+
+export interface LeaderboardEntryDto {
+  userId: string;
+  username: string | null;
+  durationInMinutes: number;
+  completedAt: string;
+}
+
+export interface LeaderboardDto {
+  huntName: string;
+  entries: PageResult<LeaderboardEntryDto>;
 }

@@ -34,6 +34,51 @@
       }
     </ul>
 
+    <h2>Badges</h2>
+
+    @if (badges.isLoading()) {
+      <p class="meta">Loading badges...</p>
+    } @else if (badges.error()) {
+      <p class="error">Badges could not be loaded.</p>
+    } @else if (badges.value(); as list) {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Badge</th>
+              <th scope="col">Name</th>
+              <th scope="col">Place</th>
+              <th scope="col">Treasure hunt</th>
+              <th scope="col">Awarded at</th>
+              <th scope="col">Leaderboard</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (badge of list; track badge.huntId) {
+              <tr>
+                <td>
+                  @if (badge.image; as image) {
+                    <img class="badge-image" [src]="image" [alt]="'Place ' + badge.place" />
+                  }
+                </td>
+                <td>{{ badge.name }}</td>
+                <td>{{ badge.place }}</td>
+                <td>{{ badge.huntName }}</td>
+                <td>{{ formatTime(badge.awardedAt) }}</td>
+                <td>
+                  <a [routerLink]="['/games/hunts', badge.huntId, 'leaderboard']">Leaderboard</a>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="meta">You have not won a badge yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
     <h2>XP history</h2>
 
     @if (xpHistory.isLoading()) {

@@ -7,6 +7,6 @@ public interface ITreasureHuntAttemptRepository
     Task<TreasureHuntAttempt?> GetByIdAsync(Guid id);
     Task<List<TreasureHuntAttempt>> GetByHuntAndUserAsync(Guid huntId, Guid userId);
     Task<TreasureHuntAttempt?> GetStartedAsync(Guid huntId, Guid userId);
-    Task<List<TreasureHuntAttempt>> GetStartedByHuntAsync(Guid huntId);
+    Task<List<TreasureHuntAttempt>> GetByHuntAsync(Guid huntId);
     void Add(TreasureHuntAttempt attempt);
 }

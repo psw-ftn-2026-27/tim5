@@ -1,5 +1,7 @@
 using Exploration.Tests.Integration.Seeds;
 using Games.Domain.TreasureHuntAttempts;
+using Games.Domain.TreasureHunts;
+using Identity.Tests.Integration.Seeds;
 
 namespace Games.Tests.Integration.Seeds;
 
@@ -34,6 +36,22 @@ internal static class TreasureHuntAttemptSeed
 
     // Completed at 12:15, 2 h 15 min after it was started.
     public static readonly TreasureHuntAttempt PlayerWithACompletedGalleriesAttempt;
+
+    // Completed at 11:30, 1 h 30 min after it was started, so it is faster than the attempt above. Its player is a
+    // seeded Identity user, so the leaderboard shows a username for it.
+    public static readonly TreasureHuntAttempt PlayerWithAFasterCompletedGalleriesAttempt;
+
+    public static readonly TreasureHuntAttempt PlayerWithAnInterruptedGalleriesAttempt;
+
+    // The museum hunt's completed attempts, stored out of order of their durations.
+    public static readonly TreasureHuntAttempt PlayerWhoCompletedTheMuseumHuntInThreeHours;
+    public static readonly TreasureHuntAttempt PlayerWhoCompletedTheMuseumHuntInOneHour;
+    public static readonly TreasureHuntAttempt PlayerWhoCompletedTheMuseumHuntInTwoHours;
+    public static readonly TreasureHuntAttempt PlayerWithAnInterruptedMuseumAttempt;
+
+    // Badges of the archived bridge hunt: the gold one for 1 h, the silver one for 1 h 30 min.
+    public static readonly TreasureHuntAttempt PlayerWithAGoldBadgeOnTheBridgeHunt;
+    public static readonly TreasureHuntAttempt PlayerWithASilverBadgeOnTheBridgeHunt;
 
     static TreasureHuntAttemptSeed()
     {
@@ -80,6 +98,102 @@ internal static class TreasureHuntAttemptSeed
             entrance.HiddenPoints[1].Id, entrance.HiddenPoints.Count, hunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 25, 11, 30, 0, DateTimeKind.Utc));
         PlayerWithACompletedGalleriesAttempt.DiscoverPoint(
             exit.HiddenPoints[0].Id, exit.HiddenPoints.Count, null, new DateTime(2026, 11, 25, 12, 15, 0, DateTimeKind.Utc));
+
+        PlayerWithAFasterCompletedGalleriesAttempt = hunt.Start(
+            UserSeed.ExplorerWithDeposit.Id,
+            hunt.Quiz!.Location,
+            new DateTime(2026, 11, 26, 10, 0, 0, DateTimeKind.Utc));
+        PlayerWithAFasterCompletedGalleriesAttempt.SolveQuiz(
+            hunt.AreaRadiusOf(1, 20), new DateTime(2026, 11, 26, 10, 15, 0, DateTimeKind.Utc));
+        PlayerWithAFasterCompletedGalleriesAttempt.DiscoverPoint(
+            entrance.HiddenPoints[0].Id, entrance.HiddenPoints.Count, hunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 26, 10, 30, 0, DateTimeKind.Utc));
+        PlayerWithAFasterCompletedGalleriesAttempt.DiscoverPoint(
+            entrance.HiddenPoints[1].Id, entrance.HiddenPoints.Count, hunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 26, 10, 45, 0, DateTimeKind.Utc));
+        PlayerWithAFasterCompletedGalleriesAttempt.DiscoverPoint(
+            exit.HiddenPoints[0].Id, exit.HiddenPoints.Count, null, new DateTime(2026, 11, 26, 11, 30, 0, DateTimeKind.Utc));
+
+        PlayerWithAnInterruptedGalleriesAttempt = hunt.Start(
+            Guid.Parse("00000000-0000-0000-0009-000000000005"),
+            hunt.Quiz!.Location,
+            new DateTime(2026, 11, 26, 10, 0, 0, DateTimeKind.Utc));
+        PlayerWithAnInterruptedGalleriesAttempt.Abandon();
+
+        var museumHunt = TreasureHuntSeed.RetiredMuseumHunt;
+        var museumHall = museumHunt.LocationChallenges[0];
+        var museumGarden = museumHunt.LocationChallenges[1];
+
+        PlayerWhoCompletedTheMuseumHuntInThreeHours = museumHunt.Start(
+            Guid.Parse("00000000-0000-0000-0009-000000000006"),
+            museumHunt.Quiz!.Location,
+            new DateTime(2026, 11, 27, 9, 0, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInThreeHours.SolveQuiz(
+            museumHunt.AreaRadiusOf(1, 20), new DateTime(2026, 11, 27, 9, 30, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInThreeHours.DiscoverPoint(
+            museumHall.HiddenPoints[0].Id, museumHall.HiddenPoints.Count, museumHunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInThreeHours.DiscoverPoint(
+            museumGarden.HiddenPoints[0].Id, museumGarden.HiddenPoints.Count, null, new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc));
+
+        PlayerWhoCompletedTheMuseumHuntInOneHour = museumHunt.Start(
+            Guid.Parse("00000000-0000-0000-0009-000000000007"),
+            museumHunt.Quiz!.Location,
+            new DateTime(2026, 11, 27, 9, 0, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInOneHour.SolveQuiz(
+            museumHunt.AreaRadiusOf(1, 20), new DateTime(2026, 11, 27, 9, 15, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInOneHour.DiscoverPoint(
+            museumHall.HiddenPoints[0].Id, museumHall.HiddenPoints.Count, museumHunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 27, 9, 30, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInOneHour.DiscoverPoint(
+            museumGarden.HiddenPoints[0].Id, museumGarden.HiddenPoints.Count, null, new DateTime(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc));
+
+        PlayerWhoCompletedTheMuseumHuntInTwoHours = museumHunt.Start(
+            Guid.Parse("00000000-0000-0000-0009-000000000008"),
+            museumHunt.Quiz!.Location,
+            new DateTime(2026, 11, 27, 9, 0, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInTwoHours.SolveQuiz(
+            museumHunt.AreaRadiusOf(1, 20), new DateTime(2026, 11, 27, 9, 30, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInTwoHours.DiscoverPoint(
+            museumHall.HiddenPoints[0].Id, museumHall.HiddenPoints.Count, museumHunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheMuseumHuntInTwoHours.DiscoverPoint(
+            museumGarden.HiddenPoints[0].Id, museumGarden.HiddenPoints.Count, null, new DateTime(2026, 11, 27, 11, 0, 0, DateTimeKind.Utc));
+
+        PlayerWithAnInterruptedMuseumAttempt = museumHunt.Start(
+            Guid.Parse("00000000-0000-0000-0009-000000000009"),
+            museumHunt.Quiz!.Location,
+            new DateTime(2026, 11, 27, 9, 0, 0, DateTimeKind.Utc));
+        PlayerWithAnInterruptedMuseumAttempt.Abandon();
+
+        museumHunt.Retire();
+
+        var bridgeHunt = TreasureHuntSeed.ArchivedBridgeHunt;
+        var bridgePillar = bridgeHunt.LocationChallenges[0];
+        var bridgeTower = bridgeHunt.LocationChallenges[1];
+
+        PlayerWithAGoldBadgeOnTheBridgeHunt = bridgeHunt.Start(
+            Guid.Parse("00000000-0000-0000-0009-00000000000a"),
+            bridgeHunt.Quiz!.Location,
+            new DateTime(2026, 11, 28, 9, 0, 0, DateTimeKind.Utc));
+        PlayerWithAGoldBadgeOnTheBridgeHunt.SolveQuiz(
+            bridgeHunt.AreaRadiusOf(1, 20), new DateTime(2026, 11, 28, 9, 15, 0, DateTimeKind.Utc));
+        PlayerWithAGoldBadgeOnTheBridgeHunt.DiscoverPoint(
+            bridgePillar.HiddenPoints[0].Id, bridgePillar.HiddenPoints.Count, bridgeHunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 28, 9, 30, 0, DateTimeKind.Utc));
+        PlayerWithAGoldBadgeOnTheBridgeHunt.DiscoverPoint(
+            bridgeTower.HiddenPoints[0].Id, bridgeTower.HiddenPoints.Count, null, new DateTime(2026, 11, 28, 10, 0, 0, DateTimeKind.Utc));
+
+        PlayerWithASilverBadgeOnTheBridgeHunt = bridgeHunt.Start(
+            Guid.Parse("00000000-0000-0000-0009-00000000000b"),
+            bridgeHunt.Quiz!.Location,
+            new DateTime(2026, 11, 28, 9, 0, 0, DateTimeKind.Utc));
+        PlayerWithASilverBadgeOnTheBridgeHunt.SolveQuiz(
+            bridgeHunt.AreaRadiusOf(1, 20), new DateTime(2026, 11, 28, 9, 30, 0, DateTimeKind.Utc));
+        PlayerWithASilverBadgeOnTheBridgeHunt.DiscoverPoint(
+            bridgePillar.HiddenPoints[0].Id, bridgePillar.HiddenPoints.Count, bridgeHunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 28, 10, 0, 0, DateTimeKind.Utc));
+        PlayerWithASilverBadgeOnTheBridgeHunt.DiscoverPoint(
+            bridgeTower.HiddenPoints[0].Id, bridgeTower.HiddenPoints.Count, null, new DateTime(2026, 11, 28, 10, 30, 0, DateTimeKind.Utc));
+
+        bridgeHunt.Retire();
+        TreasureHuntArchiver.Archive(
+            bridgeHunt,
+            [PlayerWithAGoldBadgeOnTheBridgeHunt, PlayerWithASilverBadgeOnTheBridgeHunt],
+            new DateTime(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc));
     }
 
     public static TreasureHuntAttempt[] All =>
@@ -89,6 +203,14 @@ internal static class TreasureHuntAttemptSeed
         TouristOnFortressWithAGalleriesAttemptInItsLastChallenge,
         FortressBuyerWithAGalleriesAttemptWithOneEntrancePointDiscovered,
         TouristOnOldTownWithAGalleriesAttemptInItsFirstChallenge,
-        PlayerWithACompletedGalleriesAttempt
+        PlayerWithACompletedGalleriesAttempt,
+        PlayerWithAFasterCompletedGalleriesAttempt,
+        PlayerWithAnInterruptedGalleriesAttempt,
+        PlayerWhoCompletedTheMuseumHuntInThreeHours,
+        PlayerWhoCompletedTheMuseumHuntInOneHour,
+        PlayerWhoCompletedTheMuseumHuntInTwoHours,
+        PlayerWithAnInterruptedMuseumAttempt,
+        PlayerWithAGoldBadgeOnTheBridgeHunt,
+        PlayerWithASilverBadgeOnTheBridgeHunt
     ];
 }

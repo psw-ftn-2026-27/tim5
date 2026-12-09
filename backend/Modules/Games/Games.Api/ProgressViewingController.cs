@@ -31,4 +31,10 @@ public sealed class ProgressViewingController : ControllerBase
     {
         return await _progressQueries.GetXpHistoryAsync(User.GetUserId(), page, pageSize);
     }
+
+    [HttpGet("badges")]
+    public async Task<ActionResult<List<BadgeDto>>> GetBadges()
+    {
+        return await _progressQueries.GetBadgesAsync(User.GetUserId());
+    }
 }

@@ -18,6 +18,13 @@ internal static class TreasureHuntSeed
     // Its first location challenge, the entrance, has two hidden points: one about 1 m from those positions and
     // one about 65 m from them. Its second and last, the exit, has one hidden point, also about 1 m from them.
     public static readonly TreasureHunt PublishedGalleriesHunt;
+    // Free. Published here and retired in TreasureHuntAttemptSeed once its attempts are completed, because only a
+    // published hunt can be started. It has three completed attempts and an interrupted one, and none is started,
+    // so it can be archived.
+    public static readonly TreasureHunt RetiredMuseumHunt;
+    // Free. Published here, then retired and archived in TreasureHuntAttemptSeed, where TreasureHuntArchiver awards
+    // the badges of its two completed attempts.
+    public static readonly TreasureHunt ArchivedBridgeHunt;
 
     static TreasureHuntSeed()
     {
@@ -73,7 +80,33 @@ internal static class TreasureHuntSeed
         PublishedGalleriesHunt.AddHiddenPoint(PublishedGalleriesHunt.LocationChallenges[1].Id,
             UploadedImageSeed.AdministratorsLinkedGalleriesExitPhoto.Id, new Location(45.25299, 19.8636));
         PublishedGalleriesHunt.Publish();
+
+        RetiredMuseumHunt = new("Blago muzeja", "Rešite kviz i pronađite skrivena mesta oko muzeja.", 200);
+        RetiredMuseumHunt.AddQuiz("Tajne muzeja", "Odgovorite na pitanja pre polaska u potragu.", new Location(45.2560, 19.8470),
+            [
+                new Question("Šta se čuva u muzeju?", [new Answer("Stare slike", true), new Answer("Vozovi", false)])
+            ]);
+        RetiredMuseumHunt.AddLocationChallenge("Muzejska sala", new Location(45.2561, 19.8471));
+        RetiredMuseumHunt.AddLocationChallenge("Muzejska bašta", new Location(45.2563, 19.8474));
+        RetiredMuseumHunt.AddHiddenPoint(RetiredMuseumHunt.LocationChallenges[0].Id,
+            UploadedImageSeed.AdministratorsLinkedMuseumHallPhoto.Id, new Location(45.2562, 19.8472));
+        RetiredMuseumHunt.AddHiddenPoint(RetiredMuseumHunt.LocationChallenges[1].Id,
+            UploadedImageSeed.AdministratorsLinkedMuseumGardenPhoto.Id, new Location(45.2564, 19.8475));
+        RetiredMuseumHunt.Publish();
+
+        ArchivedBridgeHunt = new("Blago mosta", "Rešite kviz i pronađite skrivena mesta oko mosta.", 180);
+        ArchivedBridgeHunt.AddQuiz("Tajne mosta", "Odgovorite na pitanja pre polaska u potragu.", new Location(45.2475, 19.8650),
+            [
+                new Question("Preko koje reke vodi most?", [new Answer("Preko Dunava", true), new Answer("Preko Tise", false)])
+            ]);
+        ArchivedBridgeHunt.AddLocationChallenge("Stub mosta", new Location(45.2476, 19.8651));
+        ArchivedBridgeHunt.AddLocationChallenge("Kula mosta", new Location(45.2478, 19.8654));
+        ArchivedBridgeHunt.AddHiddenPoint(ArchivedBridgeHunt.LocationChallenges[0].Id,
+            UploadedImageSeed.AdministratorsLinkedBridgePillarPhoto.Id, new Location(45.2477, 19.8652));
+        ArchivedBridgeHunt.AddHiddenPoint(ArchivedBridgeHunt.LocationChallenges[1].Id,
+            UploadedImageSeed.AdministratorsLinkedBridgeTowerPhoto.Id, new Location(45.2479, 19.8655));
+        ArchivedBridgeHunt.Publish();
     }
 
-    public static TreasureHunt[] All => [DraftDanubeHuntWithoutChallenges, DraftFortressHuntWithQuizAndTwoChallenges, DraftRiversideHuntReadyForPublishing, PublishedCityCenterHunt, PublishedGalleriesHunt];
+    public static TreasureHunt[] All => [DraftDanubeHuntWithoutChallenges, DraftFortressHuntWithQuizAndTwoChallenges, DraftRiversideHuntReadyForPublishing, PublishedCityCenterHunt, PublishedGalleriesHunt, RetiredMuseumHunt, ArchivedBridgeHunt];
 }

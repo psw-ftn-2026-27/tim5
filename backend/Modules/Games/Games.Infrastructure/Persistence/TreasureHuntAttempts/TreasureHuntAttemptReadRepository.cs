@@ -1,9 +1,12 @@
+using Games.Application.LeaderboardViewing;
+using Games.Application.ProgressViewing;
 using Games.Application.Quizzes;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntPlaying;
 using Games.Application.UploadedImages;
 using Games.Domain.TreasureHuntAttempts;
 using Microsoft.EntityFrameworkCore;
+using Shared.Domain;
 
 namespace Games.Infrastructure.Persistence.TreasureHuntAttempts;
 
@@ -93,5 +96,57 @@ internal sealed class TreasureHuntAttemptReadRepository : ITreasureHuntAttemptRe
             (completed.CompletedAt!.Value - completed.StartedAt).TotalMinutes,
             completed.Xp,
             titles);
+    }
+
+    // Null when the hunt does not exist. The shortest duration first and, for the same duration, the earlier
+    // completion, as TreasureHuntArchiver ranks them; the ID keeps the order stable across pages.
+    // The username is left empty here; it comes from Identity.
+    public async Task<LeaderboardDto?> GetLeaderboardAsync(Guid huntId, int page, int pageSize)
+    {
+        var huntName = await _dbContext.TreasureHunts
+            .Where(hunt => hunt.Id == huntId)
+            .Select(hunt => hunt.Name)
+            .FirstOrDefaultAsync();
+        if (huntName is null)
+        {
+            return null;
+        }
+
+        var completed = _dbContext.TreasureHuntAttempts
+            .Where(attempt => attempt.HuntId == huntId && attempt.Status == AttemptStatus.Completed);
+
+        var totalCount = await completed.CountAsync();
+        var rows = await completed
+            .OrderBy(attempt => attempt.CompletedAt - attempt.StartedAt)
+            .ThenBy(attempt => attempt.CompletedAt)
+            .ThenBy(attempt => attempt.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(attempt => new { attempt.UserId, attempt.StartedAt, CompletedAt = attempt.CompletedAt!.Value })
+            .ToListAsync();
+        var items = rows
+            .Select(row => new LeaderboardEntryDto(
+                row.UserId,
+                null,
+                (row.CompletedAt - row.StartedAt).TotalMinutes,
+                row.CompletedAt))
+            .ToList();
+
+        return new LeaderboardDto(huntName, new PageResult<LeaderboardEntryDto>(items, totalCount));
+    }
+
+    // The most recently awarded first. The name and the image are left empty here; ProgressViewingQueries derives them.
+    public Task<List<BadgeDto>> GetBadgesAsync(Guid userId)
+    {
+        return _dbContext.TreasureHuntAttempts
+            .Where(attempt => attempt.UserId == userId && attempt.Badge != null)
+            .Join(
+                _dbContext.TreasureHunts,
+                attempt => attempt.HuntId,
+                hunt => hunt.Id,
+                (attempt, hunt) => new { attempt.Badge, HuntId = hunt.Id, HuntName = hunt.Name })
+            .OrderByDescending(row => row.Badge!.AwardedAt)
+            .Select(row => new BadgeDto(null, null, row.Badge!.Place, row.HuntId, row.HuntName, row.Badge.AwardedAt))
+            .ToListAsync();
     }
 }

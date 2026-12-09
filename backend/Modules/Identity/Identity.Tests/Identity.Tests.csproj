@@ -21,6 +21,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Payment.Tests" />
     <InternalsVisibleTo Include="Exploration.Tests" />
+    <InternalsVisibleTo Include="Games.Tests" />
     <InternalsVisibleTo Include="Shared.Mail.Tests" />
   </ItemGroup>
 
