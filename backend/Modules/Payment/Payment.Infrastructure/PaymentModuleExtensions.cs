@@ -36,6 +36,7 @@ using Payment.Infrastructure.Persistence.PurchaseTokens;
 using Payment.Infrastructure.Persistence.Wallets;
 using Payment.Infrastructure.Persistence.Purchases;
 using Shared.Infrastructure;
+using Shared.Jobs.Contracts;
 
 namespace Payment.Infrastructure;
 
@@ -91,6 +92,9 @@ public static class PaymentModuleExtensions
         services.AddScoped<BundlingService>();
         services.AddScoped<BundlingQueries>();
         services.AddScoped<Payment.Domain.Discounts.DiscountComparisonPeriods>();
+
+        services.AddScoped<IJobHandler, DiscountStartJobHandler>();
+        services.AddScoped<IJobHandler, DiscountEndJobHandler>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

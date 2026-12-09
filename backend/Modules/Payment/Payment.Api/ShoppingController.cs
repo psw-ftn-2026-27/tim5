@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Payment.Application.Shopping;
 using Shared.Api;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Payment.Api;
 
@@ -52,11 +51,9 @@ public sealed class ShoppingController : ControllerBase
 
     [HttpPost("cart/checkout")]
     [Authorize(Roles = "explorer")]
-    public async Task<ActionResult<Guid>> Checkout(
-        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CheckoutBenefitsDto? benefits = null)
+    public async Task<ActionResult<Guid>> Checkout(CheckoutBenefitsDto checkout)
     {
-        var purchaseId = await _shoppingService.CheckoutAsync(User.GetUserId(), benefits);
-        return benefits is null ? NoContent() : purchaseId;
+        return await _shoppingService.CheckoutAsync(User.GetUserId(), checkout);
     }
 
     [HttpGet("purchases/{id:guid}")]

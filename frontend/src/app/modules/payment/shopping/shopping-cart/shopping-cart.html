@@ -48,7 +48,15 @@
                 </p>
               }
             </td>
-            <td>{{ item.price }} EC</td>
+            @if (item.discountedPrice !== null) {
+              <td>
+                <s class="full-price">{{ item.price }} EC</s>
+                <strong class="discounted-price">{{ item.discountedPrice }} EC</strong>
+                <span class="percentage">&minus;{{ item.discountPercentage }}%</span>
+              </td>
+            } @else {
+              <td>{{ item.price }} EC</td>
+            }
             <td>
               <button class="button" type="button" [disabled]="pending()" (click)="remove(item)">
                 Remove

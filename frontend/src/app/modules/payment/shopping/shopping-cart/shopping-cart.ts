@@ -118,12 +118,12 @@ export class ShoppingCart {
     this.error.set(null);
     this.paid.set(false);
     try {
-      const couponCode = this.activeCouponCode();
-      const giftCardId = this.form.giftCardId().value() || null;
-      const benefits: CheckoutBenefitsDto | null = couponCode || giftCardId
-        ? { couponCode, giftCardId }
-        : null;
-      const id = await this.shopping.checkout(benefits);
+      const checkout: CheckoutBenefitsDto = {
+        couponCode: this.activeCouponCode(),
+        giftCardId: this.form.giftCardId().value() || null,
+        shownTotal: this.cart.value()?.total ?? 0,
+      };
+      const id = await this.shopping.checkout(checkout);
       this.purchaseId.set(id);
       this.paid.set(true);
       this.cart.reload();
@@ -133,6 +133,7 @@ export class ShoppingCart {
       this.form().reset({ couponCode: '', giftCardId: '' });
     } catch (failure) {
       this.error.set(serverMessage(failure, 'The cart was not paid. Reload the page and try again.'));
+      this.cart.reload();
     } finally {
       this.pending.set(false);
     }

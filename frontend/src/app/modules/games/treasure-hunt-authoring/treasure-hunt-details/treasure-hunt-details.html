@@ -1,0 +1,377 @@
+<div class="stack">
+  <p><a routerLink="/games/treasure-hunts">Back</a></p>
+
+  @if (hunt.isLoading() && !hunt.hasValue()) {
+    <p class="meta">Loading the treasure hunt...</p>
+  } @else if (hunt.error()) {
+    @if (formError()) {
+      <p class="error">{{ formError() }}</p>
+    }
+    @if (listError()) {
+      <p class="error">{{ listError() }}</p>
+    }
+    <p class="error">Could not load the treasure hunt. It may no longer exist.</p>
+  } @else if (hunt.value(); as current) {
+    <h1>{{ current.name }}</h1>
+
+    @if (openForm() === 'hunt') {
+      <form class="card stack" (submit)="saveHunt($event)">
+        <h2>Edit treasure hunt</h2>
+
+        <div class="field">
+          <label for="hunt-name">Name</label>
+          <input id="hunt-name" type="text" [formField]="huntForm.name" />
+          @if (huntForm.name().touched()) {
+            @for (message of huntForm.name().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <label for="hunt-description">Description</label>
+          <textarea id="hunt-description" rows="3" [formField]="huntForm.description"></textarea>
+          @if (huntForm.description().touched()) {
+            @for (message of huntForm.description().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <label for="hunt-xp">XP</label>
+          <input id="hunt-xp" type="number" [formField]="huntForm.xp" />
+          @if (huntForm.xp().touched()) {
+            @for (message of huntForm.xp().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        @if (formError()) {
+          <p class="error">{{ formError() }}</p>
+        }
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="!canSaveHunt()">
+            Save
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    } @else {
+      <p>{{ current.description }}</p>
+
+      <dl class="details">
+        <dt>XP</dt>
+        <dd>{{ current.xp }}</dd>
+        <dt>Status</dt>
+        <dd>
+          <span class="badge">{{ current.status }}</span>
+        </dd>
+      </dl>
+
+      @if (current.status === 'Draft') {
+        <div class="actions">
+          <button
+            class="button"
+            type="button"
+            [disabled]="openForm() !== null || pending()"
+            (click)="startEditHunt(current)"
+          >
+            Edit
+          </button>
+        </div>
+      }
+    }
+
+    <h2>Challenges</h2>
+
+    @if (current.status === 'Draft') {
+      <div class="toolbar">
+        <button
+          class="button"
+          type="button"
+          [disabled]="current.quiz !== null || openForm() !== null || pending()"
+          (click)="startAddQuiz()"
+        >
+          Add quiz
+        </button>
+        <button
+          class="button"
+          type="button"
+          [disabled]="openForm() !== null || pending()"
+          (click)="startAddChallenge()"
+        >
+          Add location challenge
+        </button>
+      </div>
+    }
+
+    @if (openForm() === 'addQuiz' || openForm() === 'changeQuiz') {
+      <form class="card stack" (submit)="saveQuiz($event)">
+        @if (openForm() === 'addQuiz') {
+          <h3>Add quiz</h3>
+        } @else {
+          <h3>Edit quiz</h3>
+        }
+
+        <div class="field">
+          <label for="quiz-name">Name</label>
+          <input id="quiz-name" type="text" [formField]="quizForm.name" />
+          @if (quizForm.name().touched()) {
+            @for (message of quizForm.name().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <label for="quiz-instructions">Instructions</label>
+          <textarea id="quiz-instructions" rows="3" [formField]="quizForm.instructions"></textarea>
+          @if (quizForm.instructions().touched()) {
+            @for (message of quizForm.instructions().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <span class="label">Location</span>
+          <app-map
+            [picking]="true"
+            [initialLocation]="quizLocation()"
+            (locationPicked)="quizLocation.set($event)"
+          />
+          @if (quizLocation(); as picked) {
+            <p class="meta">Selected: {{ picked.latitude }}, {{ picked.longitude }}</p>
+          } @else {
+            <p class="error">Location is not selected. Click on the map to pick it.</p>
+          }
+        </div>
+
+        <h3>Questions</h3>
+
+        @for (question of quizForm.questions; track $index; let questionIndex = $index) {
+          <div class="card stack">
+            <div class="field">
+              <label [for]="'question-' + questionIndex">Question {{ questionIndex + 1 }}</label>
+              <input [id]="'question-' + questionIndex" type="text" [formField]="question.text" />
+            </div>
+
+            @for (answer of question.answers; track $index; let answerIndex = $index) {
+              <div class="answer">
+                <div class="field">
+                  <label [for]="'answer-' + questionIndex + '-' + answerIndex"
+                    >Answer {{ answerIndex + 1 }}</label
+                  >
+                  <input
+                    [id]="'answer-' + questionIndex + '-' + answerIndex"
+                    type="text"
+                    [formField]="answer.text"
+                  />
+                </div>
+                <label>
+                  <input type="checkbox" [formField]="answer.isCorrect" />
+                  Correct
+                </label>
+                <button
+                  class="button"
+                  type="button"
+                  (click)="removeAnswer(questionIndex, answerIndex)"
+                >
+                  Remove answer
+                </button>
+              </div>
+            }
+
+            <div class="actions">
+              <button class="button" type="button" (click)="addAnswer(questionIndex)">
+                Add answer
+              </button>
+              <button class="button" type="button" (click)="removeQuestion(questionIndex)">
+                Remove question
+              </button>
+            </div>
+          </div>
+        }
+
+        @for (message of quizForm.questions().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+
+        <div>
+          <button class="button" type="button" (click)="addQuestion()">Add question</button>
+        </div>
+
+        @if (formError()) {
+          <p class="error">{{ formError() }}</p>
+        }
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="!canSaveQuiz()">
+            Save
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (openForm() === 'addChallenge' || openForm() === 'changeChallenge') {
+      <form class="card stack" (submit)="saveChallenge($event)">
+        @if (openForm() === 'addChallenge') {
+          <h3>Add location challenge</h3>
+        } @else {
+          <h3>Edit location challenge</h3>
+        }
+
+        <div class="field">
+          <label for="challenge-name">Name</label>
+          <input id="challenge-name" type="text" [formField]="challengeForm.name" />
+          @if (challengeForm.name().touched()) {
+            @for (message of challengeForm.name().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <span class="label">Start location</span>
+          <app-map
+            [picking]="true"
+            [initialLocation]="startLocation()"
+            (locationPicked)="startLocation.set($event)"
+          />
+          @if (startLocation(); as picked) {
+            <p class="meta">Selected: {{ picked.latitude }}, {{ picked.longitude }}</p>
+          } @else {
+            <p class="error">Start location is not selected. Click on the map to pick it.</p>
+          }
+        </div>
+
+        @if (formError()) {
+          <p class="error">{{ formError() }}</p>
+        }
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="!canSaveChallenge()">
+            Save
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (listError()) {
+      <p class="error">{{ listError() }}</p>
+    }
+
+    <ul class="challenges">
+      @if (current.quiz; as quiz) {
+        @if (openForm() !== 'changeQuiz') {
+          <li class="card stack">
+            <h3>Quiz: {{ quiz.name }}</h3>
+            <p>{{ quiz.instructions }}</p>
+            <p class="meta">
+              Questions: {{ quiz.questions.length }} · Location: {{ quiz.location.latitude }},
+              {{ quiz.location.longitude }}
+            </p>
+            @if (current.status === 'Draft') {
+              <div class="actions">
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="openForm() !== null || pending()"
+                  (click)="startChangeQuiz(quiz)"
+                >
+                  Edit
+                </button>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="openForm() !== null || pending()"
+                  (click)="removeQuiz()"
+                >
+                  Delete
+                </button>
+              </div>
+            }
+          </li>
+        }
+      }
+
+      @for (challenge of current.locationChallenges; track challenge.id) {
+        @if (editingChallengeId() !== challenge.id) {
+          <li class="card stack">
+            <h3>{{ challenge.orderNumber }}. {{ challenge.name }}</h3>
+            <p class="meta">
+              Start location: {{ challenge.startLocation.latitude }},
+              {{ challenge.startLocation.longitude }}
+            </p>
+            <div class="actions">
+              <a
+                class="button"
+                [routerLink]="[
+                  '/games/treasure-hunts',
+                  current.id,
+                  'location-challenges',
+                  challenge.id,
+                ]"
+              >
+                Hidden points
+              </a>
+              @if (current.status === 'Draft') {
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="openForm() !== null || pending()"
+                  (click)="startChangeChallenge(challenge)"
+                >
+                  Edit
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="challenge.orderNumber === 1 || openForm() !== null || pending()"
+                  (click)="moveChallenge(challenge.id, challenge.orderNumber - 1)"
+                >
+                  Move up
+                </button>
+                <button
+                  class="button"
+                  type="button"
+                  [disabled]="
+                    challenge.orderNumber === current.locationChallenges.length ||
+                    openForm() !== null ||
+                    pending()
+                  "
+                  (click)="moveChallenge(challenge.id, challenge.orderNumber + 1)"
+                >
+                  Move down
+                </button>
+                <button
+                  class="button button--danger"
+                  type="button"
+                  [disabled]="openForm() !== null || pending()"
+                  (click)="removeChallenge(challenge.id)"
+                >
+                  Delete
+                </button>
+              }
+            </div>
+          </li>
+        }
+      }
+
+      @if (current.quiz === null && current.locationChallenges.length === 0) {
+        <li class="meta">This treasure hunt has no challenges yet.</li>
+      }
+    </ul>
+  }
+</div>

@@ -20,4 +20,9 @@ public sealed class OrderItem : Entity
         Price = price;
         _bundleProductIds.AddRange(bundleProductIds);
     }
+
+    internal void ChangePrice(Price price)
+    {
+        Price = price;
+    }
 }

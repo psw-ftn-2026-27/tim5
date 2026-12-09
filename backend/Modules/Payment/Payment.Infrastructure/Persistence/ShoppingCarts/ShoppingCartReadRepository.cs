@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Payment.Application.Shopping;
 using Payment.Application.ShoppingCarts;
 
 namespace Payment.Infrastructure.Persistence.ShoppingCarts;
@@ -13,15 +12,12 @@ internal sealed class ShoppingCartReadRepository : IShoppingCartReadRepository
         _dbContext = dbContext;
     }
 
-    public Task<ShoppingCartDto?> GetByTouristAsync(Guid touristId)
+    public async Task<IReadOnlyList<CartItemReadItemDto>> GetItemsByTouristAsync(Guid touristId)
     {
-        return _dbContext.ShoppingCarts
+        return await _dbContext.ShoppingCarts
             .Where(cart => cart.TouristId == touristId)
-            .Select(cart => new ShoppingCartDto(
-                cart.Items
-                    .Select(item => new OrderItemDto(item.EntityId, item.Name, item.Price.Value, null, null))
-                    .ToList(),
-                cart.Items.Sum(item => item.Price.Value)))
-            .FirstOrDefaultAsync();
+            .SelectMany(cart => cart.Items)
+            .Select(item => new CartItemReadItemDto(item.EntityId, item.Name))
+            .ToListAsync();
     }
 }

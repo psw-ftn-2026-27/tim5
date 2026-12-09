@@ -44,12 +44,16 @@ export interface TouristDepositsDto {
 export interface ProductDto {
   name: string;
   price: number;
+  discountedPrice: number | null;
+  discountPercentage: number | null;
 }
 
 export interface OrderItemDto {
   entityId: string;
   name: string;
   price: number;
+  discountedPrice: number | null;
+  discountPercentage: number | null;
   basePrice: number | null;
   ownedDeduction: number | null;
 }
@@ -62,6 +66,7 @@ export interface ShoppingCartDto {
 export interface CheckoutBenefitsDto {
   couponCode: string | null;
   giftCardId: string | null;
+  shownTotal: number;
 }
 
 export interface CheckoutPreviewDto {

@@ -23,6 +23,15 @@ public class ShoppingCartTests
         return cart;
     }
 
+    private static Dictionary<Guid, Price> CurrentPrices(int firstTourPrice, int secondTourPrice)
+    {
+        return new Dictionary<Guid, Price>
+        {
+            [FirstTour] = new Price(firstTourPrice),
+            [SecondTour] = new Price(secondTourPrice)
+        };
+    }
+
     [Fact]
     public void A_free_tour_is_added_to_the_cart_and_the_total_stays_the_same()
     {
@@ -151,21 +160,35 @@ public class ShoppingCartTests
     {
         var cart = new ShoppingCart(WellKnownUsers.Explorer);
 
-        var checkout = () => cart.Checkout([FirstTour, SecondTour]);
+        var checkout = () => cart.Checkout([FirstTour, SecondTour], new Dictionary<Guid, Price>(), 0);
 
         checkout.Should().Throw<DomainException>();
     }
 
     [Fact]
-    public void Paying_a_cart_with_two_tours_returns_both_tours_and_leaves_the_cart_empty()
+    public void Paying_a_cart_with_the_total_the_tourist_saw_returns_both_tours_at_their_current_prices_and_leaves_the_cart_empty()
     {
         var cart = CreateCartWithOneTour();
         cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false, []);
 
-        var items = cart.Checkout([FirstTour, SecondTour]);
+        var items = cart.Checkout([FirstTour, SecondTour], CurrentPrices(150, 140), 290);
 
-        items.Select(item => item.EntityId).Should().BeEquivalentTo([FirstTour, SecondTour]);
+        items.Select(item => new { item.EntityId, item.Price })
+            .Should().BeEquivalentTo([new { EntityId = FirstTour, Price = new Price(150) }, new { EntityId = SecondTour, Price = new Price(140) }]);
         cart.Items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Paying_a_cart_whose_current_total_differs_from_the_total_the_tourist_saw_is_rejected_and_the_items_stay_the_same()
+    {
+        var cart = CreateCartWithOneTour();
+        cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false, []);
+
+        var checkout = () => cart.Checkout([FirstTour, SecondTour], CurrentPrices(150, 140), 350);
+
+        checkout.Should().Throw<DomainException>();
+        cart.Items.Select(item => new { item.EntityId, item.Price })
+            .Should().BeEquivalentTo([new { EntityId = FirstTour, Price = new Price(150) }, new { EntityId = SecondTour, Price = new Price(200) }]);
     }
 
     [Fact]
@@ -174,7 +197,7 @@ public class ShoppingCartTests
         var cart = CreateCartWithOneTour();
         cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false, []);
 
-        var checkout = () => cart.Checkout([FirstTour]);
+        var checkout = () => cart.Checkout([FirstTour], CurrentPrices(150, 200), 350);
 
         checkout.Should().Throw<DomainException>();
         cart.Items.Select(item => item.EntityId).Should().BeEquivalentTo([FirstTour, SecondTour]);

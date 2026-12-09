@@ -1,7 +1,7 @@
 using System.Net.Http.Json;
 using Exploration.Application.TourAuthoring;
-using Exploration.Application.Tours;
 using Exploration.Application.UploadedImages;
+using Exploration.Domain.TourExecutions;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Shared.Tests;
@@ -18,11 +18,50 @@ public class TourAuthoringQueryTests : BaseIntegrationTest
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
 
-        var tours = await client.GetFromJsonAsync<List<TourDto>>("/api/exploration/tours/mine", JsonOptions);
+        var tours = await client.GetFromJsonAsync<List<TourWithIndicatorsDto>>("/api/exploration/tours/mine", JsonOptions);
 
         tours.Should().HaveCount(TourSeed.All.Count(tour => tour.AuthorId == WellKnownUsers.Explorer));
         tours.Should().OnlyContain(tour => tour.AuthorId == WellKnownUsers.Explorer);
         tours.Should().NotContain(tour => tour.Id == TourSeed.SecondExplorersTrail.Id);
+    }
+
+    [Fact]
+    public async Task Author_gets_for_a_published_tour_the_count_of_all_its_executions_and_a_completion_percentage_of_only_completed_ones()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var seeded = TourSeed.PublishedFortressWithSecrets;
+        var executions = TourExecutionSeed.All.Where(execution => execution.TourId == seeded.Id).ToList();
+        var completed = executions.Count(execution => execution.Status == TourExecutionStatus.Completed);
+
+        var tours = await client.GetFromJsonAsync<List<TourWithIndicatorsDto>>("/api/exploration/tours/mine", JsonOptions);
+
+        var tour = tours!.Single(listed => listed.Id == seeded.Id);
+        tour.ExecutionCount.Should().Be(executions.Count);
+        tour.CompletionPercentage.Should().BeApproximately(completed * 100.0 / executions.Count, 0.001);
+    }
+
+    [Fact]
+    public async Task Author_gets_no_executions_and_no_completion_percentage_for_a_published_tour_without_executions()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var tours = await client.GetFromJsonAsync<List<TourWithIndicatorsDto>>("/api/exploration/tours/mine", JsonOptions);
+
+        var tour = tours!.Single(listed => listed.Id == TourSeed.PublishedVineyards.Id);
+        tour.ExecutionCount.Should().Be(0);
+        tour.CompletionPercentage.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Author_gets_no_indicators_for_a_draft_tour()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var tours = await client.GetFromJsonAsync<List<TourWithIndicatorsDto>>("/api/exploration/tours/mine", JsonOptions);
+
+        var tour = tours!.Single(listed => listed.Id == TourSeed.FortressWalk.Id);
+        tour.ExecutionCount.Should().BeNull();
+        tour.CompletionPercentage.Should().BeNull();
     }
 
     [Fact]
