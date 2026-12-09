@@ -33,6 +33,23 @@ export interface TourDto {
   transportTimes: TransportTimeDto[];
 }
 
+// executionCount and completionPercentage are null for a draft tour; completionPercentage is also null for a tour without executions.
+export interface TourWithIndicatorsDto {
+  id: string;
+  authorId: string;
+  name: string;
+  description: string;
+  difficulty: TourDifficulty;
+  tags: string[];
+  status: TourStatus;
+  publishedAt: string | null;
+  archivedAt: string | null;
+  recommendedGroupSize: GroupSizeDto | null;
+  transportTimes: TransportTimeDto[];
+  executionCount: number | null;
+  completionPercentage: number | null;
+}
+
 export interface CreateTourDto {
   name: string;
   description: string;

@@ -8,7 +8,14 @@
   white-space: nowrap;
 }
 
+// Each transport time sits on its own line.
 .time {
-  margin-right: var(--space-2);
+  display: block;
   white-space: nowrap;
+}
+
+// Eight columns have to fit the page width, so the cells are a little narrower than the global table's.
+.table th,
+.table td {
+  padding-inline: var(--space-2);
 }
