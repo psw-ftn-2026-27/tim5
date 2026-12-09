@@ -165,3 +165,34 @@ export interface SaveDiscountDto {
 export interface CreatedDiscountDto {
   id: string;
 }
+
+export type BundleStatus = 'Draft';
+
+export interface BundleProductDto {
+  productId: string;
+  name: string;
+}
+
+export interface BundleDto {
+  id: string;
+  name: string;
+  price: number;
+  status: BundleStatus;
+  products: BundleProductDto[];
+}
+
+export interface BundleableProductDto {
+  productId: string;
+  name: string;
+  price: number;
+}
+
+export interface SaveBundleDto {
+  name: string;
+  price: number;
+  productIds: string[];
+}
+
+export interface CreatedBundleDto {
+  id: string;
+}

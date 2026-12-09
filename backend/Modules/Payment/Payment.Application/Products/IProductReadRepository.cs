@@ -1,3 +1,4 @@
+using Payment.Application.Bundling;
 using Payment.Application.Discounting;
 using Payment.Application.Shopping;
 using Payment.Application.Listing;
@@ -10,4 +11,5 @@ public interface IProductReadRepository
     Task<ProductDto?> GetByEntityAsync(Guid entityId);
     Task<IReadOnlyList<MyProductDto>> GetMyProductsAsync(Guid ownerId);
     Task<IReadOnlyList<DiscountableProductDto>> GetDiscountableProductsAsync(Guid ownerId);
+    Task<IReadOnlyList<BundleableProductDto>> GetBundleableProductsAsync(Guid ownerId);
 }

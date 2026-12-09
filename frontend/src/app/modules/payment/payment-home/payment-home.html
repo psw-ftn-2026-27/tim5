@@ -14,5 +14,9 @@
     @if (isAdministrator()) {
       <a routerLink="/payment/tourists">Tourist wallets</a>
     }
+
+    @if (isExplorer() || isAdministrator()) {
+      <a routerLink="/payment/bundles">Bundles</a>
+    }
   </p>
 </div>
