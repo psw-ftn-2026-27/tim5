@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Games.Domain.Quizzes;
+using Games.Domain.SocialChallenges;
 using Games.Domain.TreasureHunts;
 using Shared.Domain.Exceptions;
 using Xunit;
@@ -39,6 +40,35 @@ public class TreasureHuntTests
         var hunt = CreateHunt();
         hunt.AddLocationChallenge("Kapije tvrđave", CreateLocation());
         hunt.AddHiddenPoint(hunt.LocationChallenges[0].Id, Guid.NewGuid(), new Location(45.2522, 19.8615));
+        return hunt;
+    }
+
+    private static TreasureHunt CreatePublishableHunt()
+    {
+        var hunt = CreateHuntWithQuiz();
+        hunt.AddLocationChallenge("Kapije tvrđave", CreateLocation());
+        hunt.AddLocationChallenge("Podzemni hodnici", CreateLocation());
+        hunt.AddHiddenPoint(hunt.LocationChallenges[0].Id, Guid.NewGuid(), new Location(45.2522, 19.8615));
+        hunt.AddHiddenPoint(hunt.LocationChallenges[1].Id, Guid.NewGuid(), new Location(45.2509, 19.8641));
+        return hunt;
+    }
+
+    private static TreasureHunt CreateHuntIn(ChallengeStatus status)
+    {
+        var hunt = CreatePublishableHunt();
+        switch (status)
+        {
+            case ChallengeStatus.Published:
+                hunt.Publish();
+                break;
+            case ChallengeStatus.Retired:
+                hunt.Publish();
+                hunt.Retire();
+                break;
+            case ChallengeStatus.Archived:
+                hunt.Archive();
+                break;
+        }
         return hunt;
     }
 
@@ -288,5 +318,138 @@ public class TreasureHuntTests
 
         removal.Should().Throw<NotFoundException>();
         challenge.HiddenPoints.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void Draft_hunt_with_a_quiz_and_two_location_challenges_with_hidden_points_becomes_published()
+    {
+        var hunt = CreatePublishableHunt();
+
+        hunt.Publish();
+
+        hunt.Status.Should().Be(ChallengeStatus.Published);
+    }
+
+    [Fact]
+    public void Hunt_without_a_quiz_is_not_published()
+    {
+        var hunt = CreatePublishableHunt();
+        hunt.RemoveQuiz();
+
+        var publishing = () => hunt.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(ChallengeStatus.Draft);
+    }
+
+    [Fact]
+    public void Hunt_with_fewer_than_two_location_challenges_is_not_published()
+    {
+        var hunt = CreatePublishableHunt();
+        hunt.RemoveLocationChallenge(hunt.LocationChallenges[1].Id);
+
+        var publishing = () => hunt.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(ChallengeStatus.Draft);
+    }
+
+    [Fact]
+    public void Hunt_with_a_location_challenge_without_a_hidden_point_is_not_published()
+    {
+        var hunt = CreatePublishableHunt();
+        hunt.AddLocationChallenge("Bastion", CreateLocation());
+
+        var publishing = () => hunt.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(ChallengeStatus.Draft);
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Published)]
+    [InlineData(ChallengeStatus.Retired)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Hunt_that_is_not_a_draft_is_not_published(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var publishing = () => hunt.Publish();
+
+        publishing.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Published_hunt_becomes_retired()
+    {
+        var hunt = CreateHuntIn(ChallengeStatus.Published);
+
+        hunt.Retire();
+
+        hunt.Status.Should().Be(ChallengeStatus.Retired);
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Draft)]
+    [InlineData(ChallengeStatus.Retired)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Hunt_that_is_not_published_is_not_retired(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var retiring = () => hunt.Retire();
+
+        retiring.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(status);
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Draft)]
+    [InlineData(ChallengeStatus.Retired)]
+    public void Draft_or_retired_hunt_becomes_archived(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        hunt.Archive();
+
+        hunt.Status.Should().Be(ChallengeStatus.Archived);
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Published)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Published_or_archived_hunt_is_not_archived(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var archiving = () => hunt.Archive();
+
+        archiving.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(status);
+    }
+
+    [Fact]
+    public void Draft_hunt_can_be_deleted()
+    {
+        var hunt = CreateHuntIn(ChallengeStatus.Draft);
+
+        var deletion = () => hunt.Delete();
+
+        deletion.Should().NotThrow();
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Published)]
+    [InlineData(ChallengeStatus.Retired)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Hunt_that_is_not_a_draft_cannot_be_deleted(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var deletion = () => hunt.Delete();
+
+        deletion.Should().Throw<DomainException>();
+        hunt.Status.Should().Be(status);
     }
 }
