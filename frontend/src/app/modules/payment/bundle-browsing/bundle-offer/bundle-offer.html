@@ -1,0 +1,97 @@
+<div class="stack">
+  <p><a routerLink="/payment">Back to Payment</a></p>
+  <h1>Bundle offer</h1>
+
+  <form class="card stack" (submit)="search($event)">
+    @if (searchError()) {
+      <p class="error" role="alert">{{ searchError() }}</p>
+    }
+
+    <div class="toolbar">
+      <div class="field">
+        <label for="name-filter">Part of the name</label>
+        <input id="name-filter" type="search" [formField]="form.name" />
+      </div>
+
+      <div class="field">
+        <label for="latitude">Latitude</label>
+        <input id="latitude" type="number" [formField]="form.latitude" />
+        @for (message of form.latitude().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="longitude">Longitude</label>
+        <input id="longitude" type="number" [formField]="form.longitude" />
+        @for (message of form.longitude().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="radius">Radius (km)</label>
+        <input id="radius" type="number" [formField]="form.radiusKm" />
+        @for (message of form.radiusKm().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="sort">Sort by</label>
+        <select id="sort" [formField]="form.sort">
+          <option value="PriceAscending">Price, lowest first</option>
+          <option value="PriceDescending">Price, highest first</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="button button--primary" type="submit">Search</button>
+  </form>
+
+  @if (bundles.isLoading()) {
+    <p class="meta">Loading bundles...</p>
+  } @else if (bundles.hasValue()) {
+    @if (bundles.value().items.length === 0) {
+      <p class="meta">No bundles match your search.</p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Products</th>
+              <th scope="col">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bundle of bundles.value().items; track bundle.id) {
+              <tr>
+                <td><a [routerLink]="['/payment/products', bundle.id]">{{ bundle.name }}</a></td>
+                <td>{{ productNames(bundle) }}</td>
+                <td>{{ bundle.price }} EC</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="meta">Bundles found: {{ bundles.value().totalCount }}</p>
+
+      <div class="actions">
+        <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+          Previous
+        </button>
+        <span class="meta">Page {{ page() }}</span>
+        <button
+          class="button"
+          type="button"
+          [disabled]="isLastPage(bundles.value().totalCount)"
+          (click)="nextPage()"
+        >
+          Next
+        </button>
+      </div>
+    }
+  }
+</div>

@@ -10,6 +10,7 @@ import { CouponCreation } from './coupon-creating/coupon-creation/coupon-creatio
 import { GiftCards } from './gift-card-purchasing/gift-cards/gift-cards';
 import { Discounts } from './discounting/discounts/discounts';
 import { Bundles } from './bundling/bundles/bundles';
+import { BundleOffer } from './bundle-browsing/bundle-offer/bundle-offer';
 
 export const paymentRoutes: Routes = [
   { path: '', component: PaymentHome },
@@ -22,5 +23,6 @@ export const paymentRoutes: Routes = [
   { path: 'coupons', component: CouponCreation },
   { path: 'discounts', component: Discounts },
   { path: 'bundles', component: Bundles },
+  { path: 'offer', component: BundleOffer },
   { path: 'gift-cards', component: GiftCards },
 ];
