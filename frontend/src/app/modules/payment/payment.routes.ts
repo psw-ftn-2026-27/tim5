@@ -8,6 +8,7 @@ import { ShoppingCart } from './shopping/shopping-cart/shopping-cart';
 import { MyWallet } from './wallet-reading/my-wallet/my-wallet';
 import { CouponCreation } from './coupon-creating/coupon-creation/coupon-creation';
 import { GiftCards } from './gift-card-purchasing/gift-cards/gift-cards';
+import { Discounts } from './discounting/discounts/discounts';
 
 export const paymentRoutes: Routes = [
   { path: '', component: PaymentHome },
@@ -18,5 +19,6 @@ export const paymentRoutes: Routes = [
   { path: 'cart', component: ShoppingCart },
   { path: 'purchases', component: PurchasedTours },
   { path: 'coupons', component: CouponCreation },
+  { path: 'discounts', component: Discounts },
   { path: 'gift-cards', component: GiftCards },
 ];

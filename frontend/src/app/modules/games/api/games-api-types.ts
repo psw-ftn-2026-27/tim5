@@ -254,4 +254,39 @@ export interface HuntLocationChallengeMoveDto {
 export interface HuntHiddenPointInputDto {
   imageId: string;
   location: LocationDto;
+export type GoalType = 'CollectXp' | 'SolveLocationChallenges';
+
+export type GoalStatus = 'Active' | 'Fulfilled' | 'Expired';
+
+export interface GoalInputDto {
+  type: GoalType;
+  targetValue: number;
+  deadline: string;
+}
+
+export interface GoalChangeDto {
+  targetValue: number;
+  deadline: string;
+}
+
+export interface GoalDto {
+  id: string;
+  type: GoalType;
+  targetValue: number;
+  progress: number;
+  deadline: string;
+  setAt: string;
+  status: GoalStatus;
+  fulfilledAt: string | null;
+  expiredAt: string | null;
+}
+
+export interface GoalTypeStatisticsDto {
+  type: GoalType;
+  fulfilledPercentage: number | null;
+}
+
+export interface GoalStatisticsDto {
+  byType: GoalTypeStatisticsDto[];
+  averageFulfillmentHours: number | null;
 }

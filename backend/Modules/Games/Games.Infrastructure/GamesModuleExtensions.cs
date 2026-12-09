@@ -1,5 +1,6 @@
 using Games.Application;
 using Games.Application.ChallengeOverview;
+using Games.Application.GoalSetting;
 using Games.Application.HiddenPointAuthoring;
 using Games.Application.HuntChallengeAuthoring;
 using Games.Application.HuntHiddenPointAuthoring;
@@ -33,6 +34,7 @@ using Games.Infrastructure.Persistence.UploadedImages;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Infrastructure;
+using Shared.Jobs.Contracts;
 
 namespace Games.Infrastructure;
 
@@ -81,6 +83,10 @@ public static class GamesModuleExtensions
         services.AddScoped<HuntChallengeAuthoringService>();
         services.AddScoped<HuntHiddenPointAuthoringService>();
         services.AddScoped<TreasureHuntLifecycleService>();
+        services.AddScoped<GoalSettingService>();
+        services.AddScoped<GoalSettingQueries>();
+
+        services.AddScoped<IJobHandler, GoalExpiryJobHandler>();
 
         return services;
     }

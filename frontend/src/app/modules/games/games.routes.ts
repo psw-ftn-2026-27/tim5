@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { ChallengeOverviewList } from './challenge-overview/challenge-overview-list/challenge-overview-list';
 import { GamesHome } from './games-home/games-home';
+import { EditGoal } from './goal-setting/edit-goal/edit-goal';
+import { GoalList } from './goal-setting/goal-list/goal-list';
 import { ActiveLocationChallenge } from './location-challenge-activation/active-location-challenge/active-location-challenge';
 import { CreateLocationChallenge } from './location-challenge-authoring/create-location-challenge/create-location-challenge';
 import { LocationChallengeDetails } from './location-challenge-authoring/location-challenge-details/location-challenge-details';
@@ -38,4 +40,6 @@ export const gamesRoutes: Routes = [
   { path: 'nearby', component: NearbyLocationChallenges },
   { path: 'active/:id', component: ActiveLocationChallenge },
   { path: 'progress', component: PlayerProgress },
+  { path: 'goals', component: GoalList },
+  { path: 'goals/:id/edit', component: EditGoal },
 ];

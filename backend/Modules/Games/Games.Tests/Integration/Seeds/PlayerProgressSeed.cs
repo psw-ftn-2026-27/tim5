@@ -13,6 +13,15 @@ internal static class PlayerProgressSeed
     // 140 XP in total, so the second gain crossed the Istraživač threshold.
     public static readonly PlayerProgress ExplorerWithThreeLocationChallengeGains;
 
+    // One XP goal whose deadline has passed and whose expiry job has not run yet.
+    public static readonly PlayerProgress PlayerWithAnActiveGoalPastItsDeadline = new(Guid.Parse("00000000-0000-0000-0006-000000000001"));
+
+    // Five active goals with deadlines far in the future, so no goal can be added.
+    public static readonly PlayerProgress PlayerWithFiveActiveGoals = new(Guid.Parse("00000000-0000-0000-0006-000000000002"));
+
+    // One active XP goal, one fulfilled XP goal and one expired location challenge goal.
+    public static readonly PlayerProgress PlayerWithActiveFulfilledAndExpiredGoals = new(Guid.Parse("00000000-0000-0000-0006-000000000003"));
+
     static PlayerProgressSeed()
     {
         ExplorerWithThreeLocationChallengeGains = new PlayerProgress(WellKnownUsers.Explorer);
@@ -31,7 +40,50 @@ internal static class PlayerProgressSeed
             LocationChallengeSeed.PublishedGalleriesPassageHuntWithTwoPoints.Id,
             LocationChallengeSeed.PublishedGalleriesPassageHuntWithTwoPoints.Xp,
             new DateTime(2026, 11, 22, 10, 0, 0, DateTimeKind.Utc));
+
+        PlayerWithAnActiveGoalPastItsDeadline.SetGoal(
+            GoalType.CollectXp,
+            200,
+            new DateTime(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+
+        PlayerWithFiveActiveGoals.SetGoal(GoalType.CollectXp, 100, new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithFiveActiveGoals.SetGoal(GoalType.CollectXp, 200, new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithFiveActiveGoals.SetGoal(GoalType.CollectXp, 300, new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithFiveActiveGoals.SetGoal(GoalType.SolveLocationChallenges, 1, new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithFiveActiveGoals.SetGoal(GoalType.SolveLocationChallenges, 2, new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc), new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+
+        PlayerWithActiveFulfilledAndExpiredGoals.SetGoal(
+            GoalType.CollectXp,
+            50,
+            new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 1, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithActiveFulfilledAndExpiredGoals.EarnXp(
+            LocationChecker.XpSource,
+            LocationChallengeSeed.PublishedGalleriesPassageHuntWithTwoPoints.Id,
+            LocationChallengeSeed.PublishedGalleriesPassageHuntWithTwoPoints.Xp,
+            new DateTime(2026, 11, 2, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithActiveFulfilledAndExpiredGoals.SetGoal(
+            GoalType.SolveLocationChallenges,
+            3,
+            new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithActiveFulfilledAndExpiredGoals.ExpireGoal(
+            PlayerWithActiveFulfilledAndExpiredGoals.Goals[1].Id,
+            new DateTime(2026, 11, 15, 12, 0, 5, DateTimeKind.Utc));
+        PlayerWithActiveFulfilledAndExpiredGoals.SetGoal(
+            GoalType.CollectXp,
+            1000,
+            new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc));
     }
 
-    public static PlayerProgress[] All => [TouristOnFortressWithoutXp, ExplorerWithThreeLocationChallengeGains];
+    public static PlayerProgress[] All =>
+    [
+        TouristOnFortressWithoutXp,
+        ExplorerWithThreeLocationChallengeGains,
+        PlayerWithAnActiveGoalPastItsDeadline,
+        PlayerWithFiveActiveGoals,
+        PlayerWithActiveFulfilledAndExpiredGoals
+    ];
 }

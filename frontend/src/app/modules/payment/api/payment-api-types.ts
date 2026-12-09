@@ -132,3 +132,36 @@ export interface GiftCardDto {
   expiresAt: string;
   status: GiftCardStatus;
 }
+
+export type DiscountState = 'Scheduled' | 'Active' | 'Ended';
+
+export interface DiscountProductDto {
+  productId: string;
+  name: string;
+}
+
+export interface DiscountDto {
+  id: string;
+  products: DiscountProductDto[];
+  percentage: number;
+  startDate: string;
+  endDate: string;
+  state: DiscountState;
+}
+
+export interface DiscountableProductDto {
+  productId: string;
+  name: string;
+  price: number;
+}
+
+export interface SaveDiscountDto {
+  productIds: string[];
+  percentage: number;
+  startDate: string;
+  endDate: string;
+}
+
+export interface CreatedDiscountDto {
+  id: string;
+}
