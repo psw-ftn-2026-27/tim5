@@ -17,4 +17,9 @@ public sealed class OrderItem : Entity
         Name = name;
         Price = price;
     }
+
+    internal void ChangePrice(Price price)
+    {
+        Price = price;
+    }
 }

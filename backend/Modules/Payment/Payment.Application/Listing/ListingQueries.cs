@@ -40,7 +40,13 @@ public sealed class ListingQueries
             return new TourPriceDetailsDto(item.FullPrice, null, null);
         }
 
-        var discountedPrice = new DiscountPercentage(activeDiscount.Percentage).ApplyTo(new Price(item.FullPrice));
+        var discountedPrice = Discount.GetCurrentPrice(
+            new Price(item.FullPrice),
+            new DiscountPercentage(activeDiscount.Percentage),
+            activeDiscount.StartDate,
+            activeDiscount.EndDate,
+            activeDiscount.EndedEarlyAt,
+            today);
         return new TourPriceDetailsDto(item.FullPrice, discountedPrice.Value, activeDiscount.Percentage);
     }
 }

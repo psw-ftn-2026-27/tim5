@@ -15,18 +15,33 @@ public class ShoppingQueryTests : BaseIntegrationTest
     public ShoppingQueryTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task Tourist_sees_only_the_tours_in_their_own_cart_and_their_total_while_another_tourist_has_a_cart()
+    public async Task Tourist_sees_only_the_tours_in_their_own_cart_while_another_tourist_has_a_cart()
     {
         var seeded = ShoppingCartSeed.CartWithTwoTours;
         var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
-        var expected = seeded.Items
-            .Select(item => new OrderItemDto(item.EntityId, item.Name, item.Price.Value))
-            .ToList();
 
         var cart = await client.GetFromJsonAsync<ShoppingCartDto>("/api/payment/cart", JsonOptions);
 
-        cart!.Items.Should().BeEquivalentTo(expected);
-        cart.Total.Should().Be(seeded.Items.Sum(item => item.Price.Value));
+        cart!.Items.Select(item => new { item.EntityId, item.Name })
+            .Should().BeEquivalentTo(seeded.Items.Select(item => new { item.EntityId, item.Name }));
+    }
+
+    [Fact]
+    public async Task Cart_whose_stored_price_is_full_while_the_discount_is_active_shows_the_discounted_price_and_a_total_of_current_prices()
+    {
+        var seeded = ShoppingCartSeed.CartWithTwoTours;
+        var paidTour = ProductSeed.PaidTour;
+        var discountedTour = ProductSeed.SecondPaidTour;
+        var discount = DiscountSeed.ActiveDiscountOfExplorer;
+        var discountedPrice = discount.Percentage.ApplyTo(discountedTour.Price).Value;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var cart = await client.GetFromJsonAsync<ShoppingCartDto>("/api/payment/cart", JsonOptions);
+
+        cart!.Items.Should().BeEquivalentTo([
+            new OrderItemDto(paidTour.EntityId, paidTour.Name, paidTour.Price.Value, null, null),
+            new OrderItemDto(discountedTour.EntityId, discountedTour.Name, discountedTour.Price.Value, discountedPrice, discount.Percentage.Value)]);
+        cart.Total.Should().Be(paidTour.Price.Value + discountedPrice);
     }
 
     [Fact]

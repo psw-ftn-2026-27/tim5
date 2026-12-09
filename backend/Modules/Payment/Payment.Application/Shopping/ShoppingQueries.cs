@@ -14,8 +14,6 @@ public sealed class ShoppingQueries
 {
     private readonly IProductReadRepository _productReadRepository;
     private readonly IShoppingCartReadRepository _shoppingCartReadRepository;
-    private readonly IShoppingCartRepository _shoppingCartRepository;
-    private readonly IProductRepository _productRepository;
     private readonly ICouponRepository _couponRepository;
     private readonly IGiftCardRepository _giftCardRepository;
     private readonly IPurchaseReadRepository _purchaseReadRepository;
@@ -24,8 +22,6 @@ public sealed class ShoppingQueries
     public ShoppingQueries(
         IProductReadRepository productReadRepository,
         IShoppingCartReadRepository shoppingCartReadRepository,
-        IShoppingCartRepository shoppingCartRepository,
-        IProductRepository productRepository,
         ICouponRepository couponRepository,
         IGiftCardRepository giftCardRepository,
         IPurchaseReadRepository purchaseReadRepository,
@@ -33,8 +29,6 @@ public sealed class ShoppingQueries
     {
         _productReadRepository = productReadRepository;
         _shoppingCartReadRepository = shoppingCartReadRepository;
-        _shoppingCartRepository = shoppingCartRepository;
-        _productRepository = productRepository;
         _couponRepository = couponRepository;
         _giftCardRepository = giftCardRepository;
         _purchaseReadRepository = purchaseReadRepository;
@@ -48,27 +42,41 @@ public sealed class ShoppingQueries
             ?? throw new NotFoundException($"Tour {entityId} has no product.");
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        var activeDiscount = item.Discounts.FirstOrDefault(discount =>
-            Discount.GetState(discount.StartDate, discount.EndDate, discount.EndedEarlyAt, today) == DiscountState.Active);
+        var activeDiscount = FindActiveDiscount(item, today);
         if (activeDiscount is null)
         {
             return new ProductDto(item.Name, item.FullPrice, null, null);
         }
 
-        var discountedPrice = new DiscountPercentage(activeDiscount.Percentage).ApplyTo(new Price(item.FullPrice));
-        return new ProductDto(item.Name, item.FullPrice, discountedPrice.Value, activeDiscount.Percentage);
+        return new ProductDto(item.Name, item.FullPrice, GetCurrentPrice(item, activeDiscount, today), activeDiscount.Percentage);
     }
 
     public async Task<ShoppingCartDto> GetMyCartAsync(Guid touristId)
     {
-        var cart = await _shoppingCartReadRepository.GetByTouristAsync(touristId);
-        return cart ?? new ShoppingCartDto([], 0);
+        var cartItems = await _shoppingCartReadRepository.GetItemsByTouristAsync(touristId);
+        var products = await GetPriceDetailsAsync(cartItems);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var items = cartItems.Select(cartItem =>
+        {
+            var product = GetProduct(products, cartItem.EntityId);
+            var activeDiscount = FindActiveDiscount(product, today);
+            return activeDiscount is null
+                ? new OrderItemDto(cartItem.EntityId, cartItem.Name, product.FullPrice, null, null)
+                : new OrderItemDto(
+                    cartItem.EntityId,
+                    cartItem.Name,
+                    product.FullPrice,
+                    GetCurrentPrice(product, activeDiscount, today),
+                    activeDiscount.Percentage);
+        }).ToList();
+
+        return new ShoppingCartDto(items, items.Sum(item => item.DiscountedPrice ?? item.Price));
     }
 
     public async Task<CheckoutPreviewDto> GetCheckoutPreviewAsync(Guid touristId, string? couponCode, Guid? giftCardId)
     {
-        var cart = await _shoppingCartRepository.GetByTouristAsync(touristId);
-        var items = cart is null ? [] : await GetCheckoutItemsAsync(cart);
+        var items = await GetCheckoutItemsAsync(touristId);
         var normalizedCode = ShoppingService.NormalizeCouponCode(couponCode);
         var coupon = normalizedCode is null ? null : await _couponRepository.GetByCodeAsync(normalizedCode);
         var giftCard = giftCardId is Guid id ? await _giftCardRepository.GetByIdAsync(id) : null;
@@ -92,16 +100,52 @@ public sealed class ShoppingQueries
             ?? throw new NotFoundException($"Purchase {id} does not exist.");
     }
 
-    private async Task<List<CheckoutItem>> GetCheckoutItemsAsync(Payment.Domain.ShoppingCarts.ShoppingCart cart)
+    private async Task<List<CheckoutItem>> GetCheckoutItemsAsync(Guid touristId)
     {
-        var items = new List<CheckoutItem>();
-        foreach (var item in cart.Items)
+        var cartItems = await _shoppingCartReadRepository.GetItemsByTouristAsync(touristId);
+        var products = await GetPriceDetailsAsync(cartItems);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        return cartItems.Select(cartItem =>
         {
-            var product = await _productRepository.GetByEntityAsync(item.EntityId)
-                ?? throw new NotFoundException($"Tour {item.EntityId} has no product.");
-            items.Add(new CheckoutItem(item.EntityId, item.Name, item.Price.Value, product.OwnerId));
+            var product = GetProduct(products, cartItem.EntityId);
+            var price = GetCurrentPrice(product, FindActiveDiscount(product, today), today);
+            return new CheckoutItem(cartItem.EntityId, cartItem.Name, price, product.OwnerId);
+        }).ToList();
+    }
+
+    private async Task<Dictionary<Guid, ProductPriceReadItemDto>> GetPriceDetailsAsync(IReadOnlyList<CartItemReadItemDto> cartItems)
+    {
+        var entityIds = cartItems.Select(item => item.EntityId).ToList();
+        var products = await _productReadRepository.GetPriceDetailsAsync(entityIds);
+        return products.ToDictionary(product => product.EntityId);
+    }
+
+    private static ProductPriceReadItemDto GetProduct(Dictionary<Guid, ProductPriceReadItemDto> products, Guid entityId)
+    {
+        return products.GetValueOrDefault(entityId)
+            ?? throw new NotFoundException($"Tour {entityId} has no product.");
+    }
+
+    private static DiscountTermsReadItemDto? FindActiveDiscount(ProductPriceReadItemDto product, DateOnly today)
+    {
+        return product.Discounts.FirstOrDefault(discount =>
+            Discount.GetState(discount.StartDate, discount.EndDate, discount.EndedEarlyAt, today) == DiscountState.Active);
+    }
+
+    private static int GetCurrentPrice(ProductPriceReadItemDto product, DiscountTermsReadItemDto? activeDiscount, DateOnly today)
+    {
+        if (activeDiscount is null)
+        {
+            return product.FullPrice;
         }
 
-        return items;
+        return Discount.GetCurrentPrice(
+            new Price(product.FullPrice),
+            new DiscountPercentage(activeDiscount.Percentage),
+            activeDiscount.StartDate,
+            activeDiscount.EndDate,
+            activeDiscount.EndedEarlyAt,
+            today).Value;
     }
 }

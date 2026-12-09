@@ -13,6 +13,10 @@ namespace Payment.Tests.Integration.Shopping;
 
 public class CheckoutBenefitsTests : BaseIntegrationTest
 {
+    private static int CurrentTotalOfBuyersCart =>
+        ProductSeed.PaidTour.Price.Value
+        + DiscountSeed.ActiveDiscountOfExplorer.Percentage.ApplyTo(ProductSeed.SecondPaidTour.Price).Value;
+
     public CheckoutBenefitsTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
@@ -29,10 +33,10 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
             $"/api/payment/cart/checkout-preview?couponCode={CouponSeed.CartWideTwentyPercentCoupon.Code}&giftCardId={card.Id}",
             JsonOptions);
 
-        preview!.CartTotal.Should().Be(350);
-        preview.CouponDiscount.Should().Be(40);
+        preview!.CartTotal.Should().Be(290);
+        preview.CouponDiscount.Should().Be(30);
         preview.GiftCardDiscount.Should().Be(100);
-        preview.Total.Should().Be(210);
+        preview.Total.Should().Be(160);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.Wallets.Single(item => item.Id == wallet.Id).Balance.Should().Be(wallet.Balance);
         assertContext.Wallets.Single(item => item.Id == wallet.Id).Transactions.Should().HaveCount(transactionCount);
@@ -51,22 +55,22 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout",
-            new CheckoutBenefitsDto(coupon.Code, card.Id));
+            new CheckoutBenefitsDto(coupon.Code, card.Id, CurrentTotalOfBuyersCart));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var purchaseId = (await response.Content.ReadFromJsonAsync<Guid>(JsonOptions));
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         var storedWallet = assertContext.Wallets.Single(item => item.Id == wallet.Id);
-        storedWallet.Balance.Should().Be(wallet.Balance - 210);
+        storedWallet.Balance.Should().Be(wallet.Balance - 160);
         storedWallet.Transactions.Where(item => item.Type == TransactionType.Purchase)
-            .Sum(item => item.Amount.Value).Should().Be(210);
+            .Sum(item => item.Amount.Value).Should().Be(160);
         assertContext.GiftCards.Single(item => item.Id == card.Id).RedeemedAt.Should().NotBeNull();
         assertContext.ShoppingCarts.Single(item => item.Id == cart.Id).Items.Should().BeEmpty();
         assertContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(cart.Items.Count);
         var purchase = assertContext.Purchases.Single(item => item.Id == purchaseId);
-        purchase.Total.Should().Be(210);
+        purchase.Total.Should().Be(160);
         purchase.CouponId.Should().Be(coupon.Id);
-        purchase.CouponDiscount.Should().Be(40);
+        purchase.CouponDiscount.Should().Be(30);
         purchase.GiftCardId.Should().Be(card.Id);
         purchase.GiftCardDiscount.Should().Be(100);
     }
@@ -84,7 +88,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout",
-            new CheckoutBenefitsDto(CouponSeed.CartWideFullDiscountCoupon.Code, card.Id));
+            new CheckoutBenefitsDto(CouponSeed.CartWideFullDiscountCoupon.Code, card.Id, CurrentTotalOfBuyersCart));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var purchaseId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
@@ -109,7 +113,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout",
-            new CheckoutBenefitsDto("NOCOUPON", null));
+            new CheckoutBenefitsDto("NOCOUPON", null, CurrentTotalOfBuyersCart));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -134,7 +138,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout",
-            new CheckoutBenefitsDto(null, card.Id));
+            new CheckoutBenefitsDto(null, card.Id, CurrentTotalOfBuyersCart));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -161,7 +165,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout",
-            new CheckoutBenefitsDto(null, card.Id));
+            new CheckoutBenefitsDto(null, card.Id, CurrentTotalOfBuyersCart));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
@@ -189,7 +193,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout",
-            new CheckoutBenefitsDto(coupon.Code, card.Id));
+            new CheckoutBenefitsDto(coupon.Code, card.Id, ProductSeed.ArchivedPaidTour.Price.Value));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain("These tours are no longer available");
@@ -233,7 +237,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
 
         preview!.CouponMessage.Should().NotBeNullOrWhiteSpace();
         preview.CouponDiscount.Should().Be(0);
-        preview.Total.Should().Be(cart.Total);
+        preview.Total.Should().Be(CurrentTotalOfBuyersCart);
     }
 
     [Fact]

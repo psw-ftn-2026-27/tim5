@@ -52,6 +52,8 @@ export interface OrderItemDto {
   entityId: string;
   name: string;
   price: number;
+  discountedPrice: number | null;
+  discountPercentage: number | null;
 }
 
 export interface ShoppingCartDto {
@@ -62,6 +64,7 @@ export interface ShoppingCartDto {
 export interface CheckoutBenefitsDto {
   couponCode: string | null;
   giftCardId: string | null;
+  shownTotal: number;
 }
 
 export interface CheckoutPreviewDto {

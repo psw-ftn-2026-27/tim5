@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
 using Payment.Application.Discounting;
+using Payment.Application.Shopping;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
+using Shared.Domain.Jobs;
 using Shared.Tests;
 using Xunit;
 
@@ -35,6 +37,22 @@ public class DiscountingCommandTests : BaseIntegrationTest
         stored.Percentage.Value.Should().Be(25);
         stored.Period.StartDate.Should().Be(Today.AddDays(1));
         stored.Period.EndDate.Should().Be(Today.AddDays(3));
+    }
+
+    [Fact]
+    public async Task Creating_a_discount_schedules_a_job_for_its_start_and_a_job_for_the_day_after_its_end()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var dto = new SaveDiscountDto([ProductSeed.PaidTour.EntityId], 25, Today.AddDays(1), Today.AddDays(3));
+
+        var response = await client.PostAsJsonAsync("/api/payment/discounts", dto);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await response.Content.ReadFromJsonAsync<CreatedDiscountDto>(JsonOptions);
+        Factory.GetScheduledJob(DiscountStartJobHandler.JobKind, created!.Id).Should().Be(
+            new ScheduledJobView(ScheduledJobStatus.Scheduled, Today.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)));
+        Factory.GetScheduledJob(DiscountEndJobHandler.JobKind, created.Id).Should().Be(
+            new ScheduledJobView(ScheduledJobStatus.Scheduled, Today.AddDays(4).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)));
     }
 
     [Fact]
@@ -180,6 +198,22 @@ public class DiscountingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Deleting_a_scheduled_discount_cancels_its_start_and_end_jobs()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var startJob = PaymentJobSeed.ScheduledStartOfScheduledDiscountOfExplorer;
+        var endJob = PaymentJobSeed.ScheduledEndOfScheduledDiscountOfExplorer;
+
+        var response = await client.DeleteAsync($"/api/payment/discounts/{DiscountSeed.ScheduledDiscountOfExplorer.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        Factory.GetScheduledJob(startJob.Kind, startJob.SubjectId).Should().Be(
+            new ScheduledJobView(ScheduledJobStatus.Cancelled, startJob.RunAt));
+        Factory.GetScheduledJob(endJob.Kind, endJob.SubjectId).Should().Be(
+            new ScheduledJobView(ScheduledJobStatus.Cancelled, endJob.RunAt));
+    }
+
+    [Fact]
     public async Task An_author_cannot_delete_an_active_discount()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
@@ -236,6 +270,21 @@ public class DiscountingCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.Discounts.Single(discount => discount.Id == discountId).EndedEarlyAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Ending_a_discount_early_moves_its_end_job_to_the_moment_it_was_ended()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var endJob = PaymentJobSeed.ScheduledEndOfActiveDiscountOfExplorer;
+
+        var response = await client.PostAsync($"/api/payment/discounts/{endJob.SubjectId}/end", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        var endedEarlyAt = assertContext.Discounts.Single(discount => discount.Id == endJob.SubjectId).EndedEarlyAt;
+        Factory.GetScheduledJob(endJob.Kind, endJob.SubjectId).Should().Be(
+            new ScheduledJobView(ScheduledJobStatus.Scheduled, endedEarlyAt!.Value));
     }
 
     [Fact]

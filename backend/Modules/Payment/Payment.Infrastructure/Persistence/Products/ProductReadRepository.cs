@@ -26,7 +26,7 @@ internal sealed class ProductReadRepository : IProductReadRepository
     {
         var products = await _dbContext.Products
             .Where(product => entityIds.Contains(product.EntityId))
-            .Select(product => new { product.EntityId, product.Name, FullPrice = product.Price.Value })
+            .Select(product => new { product.EntityId, product.Name, product.OwnerId, FullPrice = product.Price.Value })
             .ToListAsync();
 
         var productIds = products.Select(product => product.EntityId).ToList();
@@ -45,6 +45,7 @@ internal sealed class ProductReadRepository : IProductReadRepository
         return products.Select(product => new ProductPriceReadItemDto(
             product.EntityId,
             product.Name,
+            product.OwnerId,
             product.FullPrice,
             discounts
                 .Where(discount => discount.ProductIds.Contains(product.EntityId))
