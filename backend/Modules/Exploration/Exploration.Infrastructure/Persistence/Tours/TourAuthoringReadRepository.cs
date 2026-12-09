@@ -17,7 +17,8 @@ internal sealed class TourAuthoringReadRepository : ITourAuthoringReadRepository
     }
 
     // Every execution of the tour counts in the total, only completed ones in the completion percentage.
-    // A draft tour has neither indicator, and a tour without executions has no percentage.
+    // The average rating covers all of the tour's reviews.
+    // A draft tour has no indicator, a tour without executions has no percentage, and a tour without reviews no average.
     public Task<List<TourWithIndicatorsDto>> GetByAuthorAsync(Guid authorId)
     {
         return _dbContext.Tours
@@ -44,7 +45,12 @@ internal sealed class TourAuthoringReadRepository : ITourAuthoringReadRepository
                 tour.Status == TourStatus.Draft || !_dbContext.TourExecutions.Any(execution => execution.TourId == tour.Id)
                     ? null
                     : _dbContext.TourExecutions.Count(execution => execution.TourId == tour.Id && execution.Status == TourExecutionStatus.Completed) * 100.0
-                        / _dbContext.TourExecutions.Count(execution => execution.TourId == tour.Id)))
+                        / _dbContext.TourExecutions.Count(execution => execution.TourId == tour.Id),
+                tour.Status == TourStatus.Draft
+                    ? null
+                    : _dbContext.TourReviews
+                        .Where(review => review.TourId == tour.Id)
+                        .Average(review => (double?)review.Rating.Value)))
             .ToListAsync();
     }
 

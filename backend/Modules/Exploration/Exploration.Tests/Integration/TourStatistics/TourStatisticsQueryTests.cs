@@ -42,6 +42,66 @@ public class TourStatisticsQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_gets_only_the_months_with_ratings_oldest_first_each_with_the_average_of_ratings_given_in_it_and_a_changed_rating_stays_in_its_month()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var tourId = TourSeed.PublishedFortressWithSecrets.Id;
+        var expected = TourReviewSeed.All
+            .Where(review => review.TourId == tourId)
+            .GroupBy(review => new { review.CreatedAt.Year, review.CreatedAt.Month })
+            .OrderBy(group => group.Key.Year)
+            .ThenBy(group => group.Key.Month)
+            .Select(group => new MonthlyRatingDto(group.Key.Year, group.Key.Month, group.Average(review => review.Rating.Value)))
+            .ToList();
+
+        var months = await client.GetFromJsonAsync<List<MonthlyRatingDto>>(
+            $"/api/exploration/tours/mine/{tourId}/statistics/ratings", JsonOptions);
+
+        months.Should().Equal(expected);
+    }
+
+    [Fact]
+    public async Task Author_gets_no_months_for_their_tour_without_ratings()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var months = await client.GetFromJsonAsync<List<MonthlyRatingDto>>(
+            $"/api/exploration/tours/mine/{TourSeed.PublishedVineyards.Id}/statistics/ratings", JsonOptions);
+
+        months.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Tour_of_another_author_does_not_exist_for_its_ratings_by_month()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/exploration/tours/mine/{TourSeed.PublishedFortressWithSecrets.Id}/statistics/ratings");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_see_the_ratings_by_month()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/exploration/tours/mine/{TourSeed.PublishedFortressWithSecrets.Id}/statistics/ratings");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_see_the_ratings_by_month()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync($"/api/exploration/tours/mine/{TourSeed.PublishedFortressWithSecrets.Id}/statistics/ratings");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_see_tour_statistics()
     {
         var client = Factory.CreateClient();
