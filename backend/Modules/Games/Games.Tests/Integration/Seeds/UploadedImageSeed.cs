@@ -31,6 +31,9 @@ internal static class UploadedImageSeed
     public static readonly UploadedImage AdministratorsLinkedRiverGatePhoto;
     public static readonly UploadedImage AdministratorsLinkedCityHallPhoto;
     public static readonly UploadedImage AdministratorsLinkedCathedralDoorPhoto;
+    public static readonly UploadedImage AdministratorsLinkedGalleriesEntrancePhoto;
+    public static readonly UploadedImage AdministratorsLinkedGalleriesWellPhoto;
+    public static readonly UploadedImage AdministratorsLinkedGalleriesExitPhoto;
 
     static UploadedImageSeed()
     {
@@ -78,6 +81,15 @@ internal static class UploadedImageSeed
 
         AdministratorsLinkedCathedralDoorPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
         AdministratorsLinkedCathedralDoorPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedGalleriesEntrancePhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedGalleriesEntrancePhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedGalleriesWellPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedGalleriesWellPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedGalleriesExitPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedGalleriesExitPhoto.LinkTo(WellKnownUsers.Administrator);
     }
 
     public static UploadedImage[] All =>
@@ -97,6 +109,9 @@ internal static class UploadedImageSeed
         AdministratorsLinkedClockTowerStairsPhoto,
         AdministratorsLinkedRiverGatePhoto,
         AdministratorsLinkedCityHallPhoto,
-        AdministratorsLinkedCathedralDoorPhoto
+        AdministratorsLinkedCathedralDoorPhoto,
+        AdministratorsLinkedGalleriesEntrancePhoto,
+        AdministratorsLinkedGalleriesWellPhoto,
+        AdministratorsLinkedGalleriesExitPhoto
     ];
 }

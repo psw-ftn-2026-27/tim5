@@ -1,6 +1,7 @@
 using Exploration.Tests.Integration.Seeds;
 using Games.Domain.LocationChallengeActivations;
 using Games.Domain.PlayerProgresses;
+using Games.Domain.TreasureHuntAttempts;
 using Shared.Tests;
 
 namespace Games.Tests.Integration.Seeds;
@@ -21,6 +22,10 @@ internal static class PlayerProgressSeed
 
     // One active XP goal, one fulfilled XP goal and one expired location challenge goal.
     public static readonly PlayerProgress PlayerWithActiveFulfilledAndExpiredGoals = new(Guid.Parse("00000000-0000-0000-0006-000000000003"));
+
+    // 110 XP from two location challenges, which crossed the Istraživač threshold, and then the galleries hunt's XP
+    // at the moment their attempt was completed, which crossed the Tragač threshold.
+    public static readonly PlayerProgress PlayerWhoCompletedTheGalleriesHunt = new(TreasureHuntAttemptSeed.PlayerWithACompletedGalleriesAttempt.UserId);
 
     static PlayerProgressSeed()
     {
@@ -76,6 +81,21 @@ internal static class PlayerProgressSeed
             1000,
             new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc),
             new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheGalleriesHunt.EarnXp(
+            LocationChecker.XpSource,
+            LocationChallengeSeed.PublishedFortressGalleriesHuntWithTwoPoints.Id,
+            LocationChallengeSeed.PublishedFortressGalleriesHuntWithTwoPoints.Xp,
+            new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheGalleriesHunt.EarnXp(
+            LocationChecker.XpSource,
+            LocationChallengeSeed.PublishedGalleriesPassageHuntWithTwoPoints.Id,
+            LocationChallengeSeed.PublishedGalleriesPassageHuntWithTwoPoints.Xp,
+            new DateTime(2026, 11, 21, 10, 0, 0, DateTimeKind.Utc));
+        PlayerWhoCompletedTheGalleriesHunt.EarnXp(
+            HuntLocationChecker.XpSource,
+            TreasureHuntSeed.PublishedGalleriesHunt.Id,
+            TreasureHuntSeed.PublishedGalleriesHunt.Xp,
+            TreasureHuntAttemptSeed.PlayerWithACompletedGalleriesAttempt.CompletedAt!.Value);
     }
 
     public static PlayerProgress[] All =>
@@ -84,6 +104,7 @@ internal static class PlayerProgressSeed
         ExplorerWithThreeLocationChallengeGains,
         PlayerWithAnActiveGoalPastItsDeadline,
         PlayerWithFiveActiveGoals,
-        PlayerWithActiveFulfilledAndExpiredGoals
+        PlayerWithActiveFulfilledAndExpiredGoals,
+        PlayerWhoCompletedTheGalleriesHunt
     ];
 }

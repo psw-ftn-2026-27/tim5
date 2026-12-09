@@ -93,4 +93,32 @@ public class TreasureHuntAttemptTests
         attempt.AreaRadius.Should().Be(120);
         attempt.ExpiresAt.Should().Be(StartedAt.AddHours(25));
     }
+
+    [Fact]
+    public void Point_is_not_discovered_in_an_interrupted_attempt()
+    {
+        var attempt = CreateStartedAttempt();
+        attempt.SolveQuiz(120, StartedAt.AddHours(1));
+        attempt.Abandon();
+
+        var discovering = () => attempt.DiscoverPoint(Guid.NewGuid(), 1, 80, StartedAt.AddHours(2));
+
+        discovering.Should().Throw<DomainException>();
+        attempt.DiscoveredPointIds.Should().BeEmpty();
+        attempt.SolvedChallengeCount.Should().Be(1);
+    }
+
+    [Fact]
+    public void Point_is_not_discovered_once_the_deadline_of_the_active_challenge_has_passed()
+    {
+        var attempt = CreateStartedAttempt();
+        attempt.SolveQuiz(120, StartedAt.AddHours(1));
+
+        var discovering = () => attempt.DiscoverPoint(Guid.NewGuid(), 1, 80, StartedAt.AddHours(25).AddMinutes(1));
+
+        discovering.Should().Throw<DomainException>();
+        attempt.DiscoveredPointIds.Should().BeEmpty();
+        attempt.SolvedChallengeCount.Should().Be(1);
+        attempt.Status.Should().Be(AttemptStatus.Started);
+    }
 }

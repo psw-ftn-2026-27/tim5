@@ -332,11 +332,18 @@ export interface ActiveHuntQuizDto {
   questions: HuntQuizQuestionDto[];
 }
 
+export interface HuntHiddenPointPhotoDto {
+  photoUrl: string;
+  isDiscovered: boolean;
+}
+
 export interface ActiveHuntLocationChallengeDto {
   name: string;
+  orderNumber: number;
+  challengeCount: number;
   center: LocationDto;
   radiusInMeters: number;
-  photoUrls: string[];
+  photos: HuntHiddenPointPhotoDto[];
 }
 
 export interface HuntAttemptDto {
@@ -355,4 +362,15 @@ export interface QuizResultDto {
   correctCount: number;
   questionCount: number;
   isSolved: boolean;
+}
+
+export interface HuntLocationCheckResultDto {
+  isHuntCompleted: boolean;
+}
+
+export interface TreasureDto {
+  huntName: string;
+  durationInMinutes: number;
+  xp: number;
+  titles: string[];
 }

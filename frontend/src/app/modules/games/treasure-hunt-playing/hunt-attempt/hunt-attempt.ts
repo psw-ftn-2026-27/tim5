@@ -68,6 +68,8 @@ export class HuntAttempt {
   protected readonly error = signal<string | null>(null);
   protected readonly quizError = signal<string | null>(null);
   protected readonly quizResult = signal<QuizResultDto | null>(null);
+  protected readonly checkError = signal<string | null>(null);
+  protected readonly checkSuccess = signal<string | null>(null);
 
   protected localTime(time: string): string {
     return new Date(time).toLocaleString();
@@ -103,6 +105,29 @@ export class HuntAttempt {
       }
     } catch (failure) {
       this.quizError.set(serverMessage(failure, 'Could not submit the answers.'));
+      // The attempt may have been interrupted meanwhile.
+      this.attempt.reload();
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  protected async checkLocation(): Promise<void> {
+    this.pending.set(true);
+    this.checkError.set(null);
+    this.checkSuccess.set(null);
+    try {
+      const result = await this.treasureHuntPlaying.checkLocation(this.id());
+      if (result.isHuntCompleted) {
+        // A completed attempt is no longer served here; the treasure page reads its outcome.
+        await this.router.navigate(['/games/hunts', this.id(), 'treasure']);
+        return;
+      }
+      this.checkSuccess.set('You found a point!');
+      // The point is now discovered, or the next challenge is now the active challenge.
+      this.attempt.reload();
+    } catch (failure) {
+      this.checkError.set(serverMessage(failure, 'Could not check your location.'));
       // The attempt may have been interrupted meanwhile.
       this.attempt.reload();
     } finally {

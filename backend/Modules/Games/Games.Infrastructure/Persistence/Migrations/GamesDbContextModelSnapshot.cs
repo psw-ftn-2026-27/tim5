@@ -223,6 +223,13 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<double?>("AreaRadius")
                         .HasColumnType("double precision");
 
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<Guid[]>("DiscoveredPointIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
