@@ -69,6 +69,14 @@ public sealed class Bundle : AggregateRoot
         Status = BundleStatus.Archived;
     }
 
+    public void ArchiveBecauseProductArchived(Guid productId)
+    {
+        if (Status == BundleStatus.Published && _productIds.Contains(productId))
+        {
+            Status = BundleStatus.Archived;
+        }
+    }
+
     private void EnsureOwnedBy(Guid requesterId)
     {
         if (OwnerId != requesterId)

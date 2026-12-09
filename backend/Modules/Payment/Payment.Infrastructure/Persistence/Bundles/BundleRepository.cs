@@ -23,6 +23,11 @@ internal sealed class BundleRepository : IBundleRepository
         return _dbContext.Bundles.Where(bundle => ids.Contains(bundle.Id)).ToListAsync();
     }
 
+    public Task<List<Bundle>> GetContainingProductAsync(Guid productId)
+    {
+        return _dbContext.Bundles.Where(bundle => bundle.ProductIds.Contains(productId)).ToListAsync();
+    }
+
     public void Add(Bundle bundle)
     {
         _dbContext.Bundles.Add(bundle);

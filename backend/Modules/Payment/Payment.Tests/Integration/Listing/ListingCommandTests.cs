@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Contracts;
+using Payment.Domain.Bundles;
 using Payment.Infrastructure.Persistence;
 using Payment.Tests.Integration.Seeds;
 using Shared.Domain.Exceptions;
@@ -62,6 +63,21 @@ public class ListingCommandTests : BaseIntegrationTest
 
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.Products.Single(product => product.EntityId == seeded.EntityId).IsArchived.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Archiving_a_product_archives_the_published_bundle_that_contains_it()
+    {
+        var seeded = ProductSeed.PaidTour;
+        var publishedBundle = BundleSeed.PublishedBundleOfExplorer;
+        using var scope = Factory.Services.CreateScope();
+        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
+
+        await paymentApi.ArchiveProductAsync(seeded.EntityId);
+
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.Products.Single(product => product.EntityId == seeded.EntityId).IsArchived.Should().BeTrue();
+        assertContext.Bundles.Single(bundle => bundle.Id == publishedBundle.Id).Status.Should().Be(BundleStatus.Archived);
     }
 
     [Fact]

@@ -179,6 +179,48 @@ public class BundleTests
         archive.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void A_published_bundle_is_archived_when_one_of_its_products_is_archived()
+    {
+        var bundle = CreatePublishedBundle();
+
+        bundle.ArchiveBecauseProductArchived(bundle.ProductIds[0]);
+
+        bundle.Status.Should().Be(BundleStatus.Archived);
+    }
+
+    [Fact]
+    public void A_draft_bundle_stays_a_draft_when_one_of_its_products_is_archived()
+    {
+        var bundle = CreateBundle();
+
+        bundle.ArchiveBecauseProductArchived(bundle.ProductIds[0]);
+
+        bundle.Status.Should().Be(BundleStatus.Draft);
+    }
+
+    [Fact]
+    public void An_archived_bundle_stays_archived_when_one_of_its_products_is_archived_again()
+    {
+        var bundle = CreatePublishedBundle();
+        bundle.Archive(OwnerId);
+
+        var archive = () => bundle.ArchiveBecauseProductArchived(bundle.ProductIds[0]);
+
+        archive.Should().NotThrow();
+        bundle.Status.Should().Be(BundleStatus.Archived);
+    }
+
+    [Fact]
+    public void A_published_bundle_stays_published_when_a_product_outside_it_is_archived()
+    {
+        var bundle = CreatePublishedBundle();
+
+        bundle.ArchiveBecauseProductArchived(Guid.NewGuid());
+
+        bundle.Status.Should().Be(BundleStatus.Published);
+    }
+
     private static BundleProduct OwnedProduct(int price)
     {
         return new BundleProduct(Guid.NewGuid(), OwnerId, new Price(price), false, false);

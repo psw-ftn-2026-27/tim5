@@ -1,3 +1,4 @@
+using Payment.Application.Bundles;
 using Payment.Application.Products;
 using Payment.Domain.Products;
 
@@ -6,11 +7,13 @@ namespace Payment.Application.Listing;
 public sealed class ListingService
 {
     private readonly IProductRepository _productRepository;
+    private readonly IBundleRepository _bundleRepository;
     private readonly IUnitOfWork _unitOfWork;
 
-    public ListingService(IProductRepository productRepository, IUnitOfWork unitOfWork)
+    public ListingService(IProductRepository productRepository, IBundleRepository bundleRepository, IUnitOfWork unitOfWork)
     {
         _productRepository = productRepository;
+        _bundleRepository = bundleRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -41,6 +44,12 @@ public sealed class ListingService
         }
 
         product.Archive();
+        var bundles = await _bundleRepository.GetContainingProductAsync(product.EntityId);
+        foreach (var bundle in bundles)
+        {
+            bundle.ArchiveBecauseProductArchived(product.EntityId);
+        }
+
         await _unitOfWork.SaveChangesAsync();
     }
 }
