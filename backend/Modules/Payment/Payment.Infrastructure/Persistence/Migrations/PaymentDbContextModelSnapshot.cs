@@ -156,6 +156,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("EntityId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly?>("ListedAt")
                         .HasColumnType("date");
 
@@ -181,6 +184,29 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("Products", "payment");
+                });
+
+            modelBuilder.Entity("Payment.Domain.PurchaseTokens.PurchaseToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PurchasedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("TouristId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TouristId", "EntityId")
+                        .IsUnique();
+
+                    b.ToTable("TourPurchaseTokens", "payment");
                 });
 
             modelBuilder.Entity("Payment.Domain.Purchases.Purchase", b =>
@@ -269,29 +295,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ShoppingCarts", "payment");
-                });
-
-            modelBuilder.Entity("Payment.Domain.TourPurchaseTokens.TourPurchaseToken", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("EntityId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("PurchasedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("TouristId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TouristId", "EntityId")
-                        .IsUnique();
-
-                    b.ToTable("TourPurchaseTokens", "payment");
                 });
 
             modelBuilder.Entity("Payment.Domain.Wallets.Transaction", b =>
