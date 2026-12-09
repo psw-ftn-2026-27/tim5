@@ -26,6 +26,7 @@ using Games.Application.TreasureHuntLifecycle;
 using Games.Application.TreasureHuntPlaying;
 using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
+using Games.Contracts;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.LocationChallengeActivations;
 using Games.Infrastructure.Persistence.LocationChallenges;
@@ -94,6 +95,8 @@ public static class GamesModuleExtensions
         services.AddScoped<TreasureHuntPlayingQueries>();
         services.AddScoped<GoalSettingService>();
         services.AddScoped<GoalSettingQueries>();
+
+        services.AddScoped<IGamesApi, GamesApi>();
 
         services.AddScoped<IJobHandler, GoalExpiryJobHandler>();
         services.AddScoped<IJobHandler, TreasureHuntAttemptExpiryJobHandler>();

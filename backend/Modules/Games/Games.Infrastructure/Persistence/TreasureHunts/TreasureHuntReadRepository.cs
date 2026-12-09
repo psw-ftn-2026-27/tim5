@@ -3,6 +3,7 @@ using Games.Application.TreasureHuntAuthoring;
 using Games.Application.TreasureHuntBrowsing;
 using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
+using Games.Contracts;
 using Games.Domain.SocialChallenges;
 using Games.Domain.TreasureHuntAttempts;
 using Microsoft.EntityFrameworkCore;
@@ -122,5 +123,21 @@ internal sealed class TreasureHuntReadRepository : ITreasureHuntReadRepository
                     .Select(attempt => (AttemptStatus?)attempt.Status)
                     .FirstOrDefault()))
             .FirstOrDefaultAsync();
+    }
+
+    public Task<List<Guid>> GetUnpublishedIdsAsync(IReadOnlyCollection<Guid> huntIds)
+    {
+        return _dbContext.TreasureHunts
+            .Where(hunt => huntIds.Contains(hunt.Id) && hunt.Status != ChallengeStatus.Published)
+            .Select(hunt => hunt.Id)
+            .ToListAsync();
+    }
+
+    public Task<List<HuntStartLocation>> GetStartLocationsAsync(IReadOnlyCollection<Guid> huntIds)
+    {
+        return _dbContext.TreasureHunts
+            .Where(hunt => huntIds.Contains(hunt.Id) && hunt.Quiz != null)
+            .Select(hunt => new HuntStartLocation(hunt.Id, hunt.Quiz!.Location.Latitude, hunt.Quiz.Location.Longitude))
+            .ToListAsync();
     }
 }
