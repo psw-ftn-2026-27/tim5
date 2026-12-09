@@ -55,4 +55,19 @@ public sealed class HuntQuiz : Entity
         _questions.Clear();
         _questions.AddRange(questions);
     }
+
+    // Questions and answers have no IDs, so the user sends one selected answer per question, in order,
+    // as its position among the question's answers. A position that is not offered counts as a wrong answer.
+    internal QuizResult Grade(IReadOnlyList<int> selectedAnswers)
+    {
+        if (selectedAnswers is null || selectedAnswers.Count != _questions.Count)
+        {
+            throw new DomainException("Select one answer for every question of the quiz.");
+        }
+
+        var correctCount = _questions
+            .Where((question, i) => question.Answers.ElementAtOrDefault(selectedAnswers[i])?.IsCorrect == true)
+            .Count();
+        return new QuizResult(correctCount, _questions.Count);
+    }
 }

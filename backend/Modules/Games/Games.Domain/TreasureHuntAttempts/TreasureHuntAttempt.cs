@@ -11,9 +11,14 @@ public sealed class TreasureHuntAttempt : AggregateRoot
     public Guid UserId { get; private set; }
     public Guid HuntId { get; private set; }
     public DateTime StartedAt { get; private set; }
-    // The deadline for solving the next challenge; solving a challenge will move it.
+    // The deadline for solving the next challenge; solving a challenge moves it.
     public DateTime ExpiresAt { get; private set; }
     public AttemptStatus Status { get; private set; }
+    // 0 means the quiz is active; n means the location challenge with order number n is active.
+    public int SolvedChallengeCount { get; private set; }
+    // The radius of the active location challenge's area, stored so the user sees the same circle until they solve it.
+    // Empty while the quiz is active.
+    public double? AreaRadius { get; private set; }
 
     private TreasureHuntAttempt() { }
 
@@ -37,6 +42,24 @@ public sealed class TreasureHuntAttempt : AggregateRoot
         }
 
         Status = AttemptStatus.Interrupted;
+    }
+
+    // Called by HuntQuizSolver only for a solved quiz. The first location challenge becomes active,
+    // and the time for solving it starts again.
+    public void SolveQuiz(double areaRadius, DateTime now)
+    {
+        if (Status != AttemptStatus.Started)
+        {
+            throw new DomainException("The quiz can be solved only in a started attempt.");
+        }
+        if (SolvedChallengeCount > 0)
+        {
+            throw new DomainException("You have already solved the quiz of this treasure hunt.");
+        }
+
+        SolvedChallengeCount++;
+        AreaRadius = areaRadius;
+        ExpiresAt = now + TimeForNextChallenge;
     }
 
     // Changes only a started attempt whose deadline has passed, so the expiry job may run late or more than once.

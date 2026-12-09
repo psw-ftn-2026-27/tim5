@@ -320,15 +320,39 @@ export interface TreasureHuntDetailsDto {
   lastAttemptStatus: AttemptStatus | null;
 }
 
+export interface HuntQuizQuestionDto {
+  text: string;
+  answers: string[];
+}
+
 export interface ActiveHuntQuizDto {
   name: string;
   instructions: string;
   location: LocationDto;
+  questions: HuntQuizQuestionDto[];
+}
+
+export interface ActiveHuntLocationChallengeDto {
+  name: string;
+  center: LocationDto;
+  radiusInMeters: number;
+  photoUrls: string[];
 }
 
 export interface HuntAttemptDto {
   huntId: string;
   huntName: string;
   startedAt: string;
-  quiz: ActiveHuntQuizDto;
+  quiz: ActiveHuntQuizDto | null;
+  locationChallenge: ActiveHuntLocationChallengeDto | null;
+}
+
+export interface QuizSubmissionDto {
+  selectedAnswers: number[];
+}
+
+export interface QuizResultDto {
+  correctCount: number;
+  questionCount: number;
+  isSolved: boolean;
 }
