@@ -34,6 +34,10 @@ internal static class UploadedImageSeed
     public static readonly UploadedImage AdministratorsLinkedGalleriesEntrancePhoto;
     public static readonly UploadedImage AdministratorsLinkedGalleriesWellPhoto;
     public static readonly UploadedImage AdministratorsLinkedGalleriesExitPhoto;
+    public static readonly UploadedImage AdministratorsLinkedMuseumHallPhoto;
+    public static readonly UploadedImage AdministratorsLinkedMuseumGardenPhoto;
+    public static readonly UploadedImage AdministratorsLinkedBridgePillarPhoto;
+    public static readonly UploadedImage AdministratorsLinkedBridgeTowerPhoto;
 
     static UploadedImageSeed()
     {
@@ -90,6 +94,18 @@ internal static class UploadedImageSeed
 
         AdministratorsLinkedGalleriesExitPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
         AdministratorsLinkedGalleriesExitPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedMuseumHallPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedMuseumHallPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedMuseumGardenPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedMuseumGardenPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedBridgePillarPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedBridgePillarPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedBridgeTowerPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedBridgeTowerPhoto.LinkTo(WellKnownUsers.Administrator);
     }
 
     public static UploadedImage[] All =>
@@ -112,6 +128,10 @@ internal static class UploadedImageSeed
         AdministratorsLinkedCathedralDoorPhoto,
         AdministratorsLinkedGalleriesEntrancePhoto,
         AdministratorsLinkedGalleriesWellPhoto,
-        AdministratorsLinkedGalleriesExitPhoto
+        AdministratorsLinkedGalleriesExitPhoto,
+        AdministratorsLinkedMuseumHallPhoto,
+        AdministratorsLinkedMuseumGardenPhoto,
+        AdministratorsLinkedBridgePillarPhoto,
+        AdministratorsLinkedBridgeTowerPhoto
     ];
 }

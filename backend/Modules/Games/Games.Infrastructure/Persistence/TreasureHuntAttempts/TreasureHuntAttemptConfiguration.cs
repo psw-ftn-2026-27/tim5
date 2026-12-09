@@ -17,6 +17,8 @@ internal static class TreasureHuntAttemptConfiguration
 
         builder.PrimitiveCollection(attempt => attempt.DiscoveredPointIds);
 
+        builder.OwnsOne(attempt => attempt.Badge);
+
         builder.Ignore(attempt => attempt.Duration);
     }
 }

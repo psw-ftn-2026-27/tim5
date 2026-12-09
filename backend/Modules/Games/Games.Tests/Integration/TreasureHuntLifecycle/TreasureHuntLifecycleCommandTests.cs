@@ -178,6 +178,26 @@ public class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Administrator_archives_a_retired_hunt_and_its_completed_attempts_get_the_badges_for_their_places()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.RetiredMuseumHunt.Id;
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{huntId}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Archived);
+        var placesByAttemptId = assertContext.TreasureHuntAttempts
+            .Where(attempt => attempt.HuntId == huntId)
+            .ToDictionary(attempt => attempt.Id, attempt => attempt.Badge == null ? (int?)null : attempt.Badge.Place);
+        placesByAttemptId[TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInOneHour.Id].Should().Be(1);
+        placesByAttemptId[TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInTwoHours.Id].Should().Be(2);
+        placesByAttemptId[TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInThreeHours.Id].Should().Be(3);
+        placesByAttemptId[TreasureHuntAttemptSeed.PlayerWithAnInterruptedMuseumAttempt.Id].Should().BeNull();
+    }
+
+    [Fact]
     public async Task Published_hunt_is_not_archived_and_stays_published()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");

@@ -41,4 +41,20 @@ public class ProgressViewingQueryTests : BaseIntegrationTest
         page.Items.Should().Equal(
             expected.Select(gain => new XpGainDto(gain.Source, gain.SourceId, gain.Xp, gain.EarnedAt)));
     }
+
+    [Fact]
+    public async Task Badges_show_the_players_own_badges_with_the_hunts_name_and_not_the_badges_of_other_players()
+    {
+        var player = TreasureHuntAttemptSeed.PlayerWithAGoldBadgeOnTheBridgeHunt.UserId;
+        var expected = TreasureHuntAttemptSeed.All
+            .Where(attempt => attempt.UserId == player && attempt.Badge != null)
+            .ToList();
+        var huntNamesById = TreasureHuntSeed.All.ToDictionary(hunt => hunt.Id, hunt => hunt.Name);
+        var client = Factory.CreateClientFor(player, "explorer");
+
+        var badges = await client.GetFromJsonAsync<List<BadgeDto>>("/api/games/progress/badges", JsonOptions);
+
+        badges!.Select(badge => (badge.HuntId, badge.HuntName, badge.Place, badge.AwardedAt)).Should().Equal(
+            expected.Select(attempt => (attempt.HuntId, huntNamesById[attempt.HuntId], attempt.Badge!.Place, attempt.Badge.AwardedAt)));
+    }
 }

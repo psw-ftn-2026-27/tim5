@@ -25,6 +25,8 @@ public sealed class TreasureHuntAttempt : AggregateRoot
     public IReadOnlyList<Guid> DiscoveredPointIds => _discoveredPointIds;
     // Empty until the last location challenge is solved.
     public DateTime? CompletedAt { get; private set; }
+    // Empty until the hunt is archived with this attempt in one of the first three places of its leaderboard.
+    public Badge? Badge { get; private set; }
 
     public TimeSpan? Duration => CompletedAt - StartedAt;
 
@@ -101,6 +103,21 @@ public sealed class TreasureHuntAttempt : AggregateRoot
         AreaRadius = nextAreaRadius;
         _discoveredPointIds.Clear();
         ExpiresAt = now + TimeForNextChallenge;
+    }
+
+    // Called by TreasureHuntArchiver, which decides the place from the hunt's leaderboard.
+    public void AwardBadge(int place, DateTime now)
+    {
+        if (Status != AttemptStatus.Completed)
+        {
+            throw new DomainException("A badge can be awarded only for a completed attempt.");
+        }
+        if (Badge is not null)
+        {
+            throw new DomainException("This attempt already has a badge.");
+        }
+
+        Badge = new Badge(place, now);
     }
 
     // Changes only a started attempt whose deadline has passed, so the expiry job may run late or more than once.
