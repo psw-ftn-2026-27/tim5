@@ -26,6 +26,20 @@ public class TreasureHuntTests
         return hunt;
     }
 
+    // The correct answers are at positions 0, 1, 0, 1.
+    private static TreasureHunt CreateHuntWithFourQuestionQuiz()
+    {
+        var hunt = CreateHunt();
+        hunt.AddQuiz("Tajne tvrđave", "Odgovorite na pitanja.", CreateLocation(),
+            [
+                new Question("Koliko hodnika ima tvrđava?", [new Answer("Oko 16 km", true), new Answer("Oko 2 km", false)]),
+                new Question("Na kojoj reci je tvrđava?", [new Answer("Sava", false), new Answer("Dunav", true)]),
+                new Question("Kako se zove sat na tvrđavi?", [new Answer("Pijani sat", true), new Answer("Kameni sat", false)]),
+                new Question("Ko je gradio tvrđavu?", [new Answer("Turci", false), new Answer("Austrijanci", true)])
+            ]);
+        return hunt;
+    }
+
     private static TreasureHunt CreateHuntWithThreeChallenges()
     {
         var hunt = CreateHunt();
@@ -493,6 +507,31 @@ public class TreasureHuntTests
         var starting = () => hunt.Start(Guid.NewGuid(), CreateLocation(), Now);
 
         starting.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(new[] { 0, 1, 1, 0 }, 2, true)]
+    [InlineData(new[] { 0, 0, 1, 0 }, 1, false)]
+    public void Quiz_is_solved_with_exactly_half_of_the_answers_correct_and_not_with_one_correct_answer_less(
+        int[] selectedAnswers, int correctCount, bool isSolved)
+    {
+        var hunt = CreateHuntWithFourQuestionQuiz();
+
+        var result = hunt.GradeQuiz(selectedAnswers);
+
+        result.CorrectCount.Should().Be(correctCount);
+        result.QuestionCount.Should().Be(4);
+        result.IsSolved.Should().Be(isSolved);
+    }
+
+    [Fact]
+    public void Submission_missing_an_answer_to_a_question_is_rejected()
+    {
+        var hunt = CreateHuntWithFourQuestionQuiz();
+
+        var grading = () => hunt.GradeQuiz([0, 1, 0]);
+
+        grading.Should().Throw<DomainException>();
     }
 
     // One degree of latitude is about 111 195 m, a little more than the haversine formula gives,

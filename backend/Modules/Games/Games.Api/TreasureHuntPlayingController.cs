@@ -35,6 +35,12 @@ public sealed class TreasureHuntPlayingController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/attempt/quiz-answers")]
+    public async Task<ActionResult<QuizResultDto>> SubmitQuizAnswers(Guid id, QuizSubmissionDto submission)
+    {
+        return await _playingService.SubmitQuizAnswersAsync(User.GetUserId(), id, submission);
+    }
+
     [HttpGet("{id:guid}/attempt")]
     public async Task<ActionResult<HuntAttemptDto>> GetAttempt(Guid id)
     {

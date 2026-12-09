@@ -66,4 +66,31 @@ public class TreasureHuntAttemptTests
         abandoning.Should().Throw<DomainException>();
         attempt.Status.Should().Be(AttemptStatus.Interrupted);
     }
+
+    [Fact]
+    public void Quiz_is_not_solved_in_an_interrupted_attempt()
+    {
+        var attempt = CreateStartedAttempt();
+        attempt.Abandon();
+
+        var solving = () => attempt.SolveQuiz(120, StartedAt.AddHours(1));
+
+        solving.Should().Throw<DomainException>();
+        attempt.SolvedChallengeCount.Should().Be(0);
+        attempt.ExpiresAt.Should().Be(StartedAt.AddHours(24));
+    }
+
+    [Fact]
+    public void Quiz_is_not_solved_again_once_it_is_solved()
+    {
+        var attempt = CreateStartedAttempt();
+        attempt.SolveQuiz(120, StartedAt.AddHours(1));
+
+        var solving = () => attempt.SolveQuiz(80, StartedAt.AddHours(2));
+
+        solving.Should().Throw<DomainException>();
+        attempt.SolvedChallengeCount.Should().Be(1);
+        attempt.AreaRadius.Should().Be(120);
+        attempt.ExpiresAt.Should().Be(StartedAt.AddHours(25));
+    }
 }

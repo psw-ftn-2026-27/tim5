@@ -15,11 +15,77 @@
 
     <p class="meta">Started at {{ localTime(current.startedAt) }}</p>
 
-    <h2>Active challenge: {{ current.quiz.name }}</h2>
+    @if (quizResult(); as result) {
+      @if (result.isSolved) {
+        <p class="success">
+          You answered {{ result.correctCount }} of {{ result.questionCount }} questions correctly.
+          The quiz is solved!
+        </p>
+      }
+    }
 
-    <p>{{ current.quiz.instructions }}</p>
+    @if (current.quiz; as quiz) {
+      <h2>Active challenge: {{ quiz.name }}</h2>
 
-    <app-map [pins]="pins()" />
+      <p>{{ quiz.instructions }}</p>
+
+      <form class="stack" (submit)="submitAnswers($event)">
+        @for (question of quiz.questions; track $index; let questionIndex = $index) {
+          <div class="card stack">
+            <p><strong>{{ questionIndex + 1 }}. {{ question.text }}</strong></p>
+
+            @for (answer of question.answers; track $index; let answerIndex = $index) {
+              <div class="field">
+                <label>
+                  <input
+                    type="radio"
+                    [name]="'question-' + questionIndex"
+                    [checked]="isSelected(questionIndex, answerIndex)"
+                    (change)="select(questionIndex, answerIndex)"
+                  />
+                  {{ answer }}
+                </label>
+              </div>
+            }
+          </div>
+        }
+
+        @if (quizResult(); as result) {
+          @if (!result.isSolved) {
+            <p>
+              You answered {{ result.correctCount }} of {{ result.questionCount }} questions correctly.
+              The quiz is not solved yet, so try again.
+            </p>
+          }
+        }
+
+        @if (quizError()) {
+          <p class="error">{{ quizError() }}</p>
+        }
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="!allAnswered() || pending()">
+            Submit answers
+          </button>
+        </div>
+      </form>
+    } @else if (current.locationChallenge; as challenge) {
+      <h2>Active challenge: {{ challenge.name }}</h2>
+
+      <p class="meta">The hidden points are somewhere inside the circle.</p>
+
+      <ul class="grid photos">
+        @for (photoUrl of challenge.photoUrls; track $index) {
+          <li class="card">
+            <img [src]="photoUrl" alt="Hidden point {{ $index + 1 }}" />
+          </li>
+        } @empty {
+          <li class="meta">This challenge has no hidden points.</li>
+        }
+      </ul>
+    }
+
+    <app-map [pins]="pins()" [circle]="circle()" />
 
     <div class="actions">
       <button

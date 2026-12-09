@@ -238,6 +238,26 @@ public sealed class TreasureHunt : AggregateRoot
         return new TreasureHuntAttempt(userId, Id, now);
     }
 
+    // Only the quiz sees which answers are correct.
+    public QuizResult GradeQuiz(IReadOnlyList<int> selectedAnswers)
+    {
+        return GetQuiz().Grade(selectedAnswers);
+    }
+
+    // The circle a user searches in: from the challenge's start location to its farthest hidden point, plus
+    // extraMeters, so the circle does not give the points away. A published hunt's every challenge has a hidden point.
+    public double AreaRadiusOf(int orderNumber, double extraMeters)
+    {
+        var challenge = _locationChallenges.FirstOrDefault(challenge => challenge.OrderNumber == orderNumber);
+        if (challenge is null)
+        {
+            throw new NotFoundException($"The treasure hunt has no location challenge with order number {orderNumber}.");
+        }
+
+        var farthestPointDistance = challenge.HiddenPoints.Max(point => challenge.StartLocation.DistanceTo(point.Location));
+        return farthestPointDistance + extraMeters;
+    }
+
     // Its challenges are deleted together with it. A hunt that was ever published is
     // never deleted, because Payment and the leaderboard still refer to it.
     public void Delete()

@@ -11,6 +11,8 @@ namespace Games.Application.TreasureHuntPlaying;
 
 public sealed class TreasureHuntPlayingService
 {
+    private const int MaxExtraMeters = 100;
+
     private readonly ITreasureHuntAttemptRepository _attemptRepository;
     private readonly ITreasureHuntRepository _huntRepository;
     private readonly IExplorationApi _explorationApi;
@@ -71,6 +73,29 @@ public sealed class TreasureHuntPlayingService
         attempt.Abandon();
         await _jobScheduler.CancelJobAsync(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id);
         await _unitOfWork.SaveChangesAsync();
+    }
+
+    // The expiry job is moved to the attempt's deadline after every submission; a failed one leaves the deadline as it was.
+    public async Task<QuizResultDto> SubmitQuizAnswersAsync(Guid userId, Guid huntId, QuizSubmissionDto submission)
+    {
+        var hunt = await _huntRepository.GetByIdAsync(huntId);
+        if (hunt is null)
+        {
+            throw new NotFoundException("The treasure hunt no longer exists.");
+        }
+
+        var attempt = await _attemptRepository.GetStartedAsync(huntId, userId);
+        if (attempt is null)
+        {
+            throw new NotFoundException("You have no started attempt of this treasure hunt.");
+        }
+
+        var extraMeters = Random.Shared.NextDouble() * MaxExtraMeters;
+
+        var result = HuntQuizSolver.Submit(hunt, attempt, submission.SelectedAnswers, extraMeters, DateTime.UtcNow);
+        await _jobScheduler.ScheduleJobAsync(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id, attempt.ExpiresAt);
+        await _unitOfWork.SaveChangesAsync();
+        return new QuizResultDto(result.CorrectCount, result.QuestionCount, result.IsSolved);
     }
 
     // A free hunt is never listed in Payment, so it has no price there and needs no purchase.
