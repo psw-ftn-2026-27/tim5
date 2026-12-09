@@ -81,7 +81,7 @@ public class TourExecutionTests
     public void Completed_execution_never_counts_as_abandoned()
     {
         var execution = CreateActiveExecution();
-        execution.CompleteKeyPoint(Guid.NewGuid(), StartedAt.AddMinutes(10), true);
+        execution.CompleteKeyPoint(Guid.NewGuid(), StartedAt.AddMinutes(10), true, 1);
 
         var result = execution.IsAbandonedAt(StartedAt.AddDays(30));
 
@@ -93,8 +93,8 @@ public class TourExecutionTests
     {
         var execution = CreateActiveExecution();
         var lastKeyPointId = Guid.NewGuid();
-        execution.CompleteKeyPoint(Guid.NewGuid(), StartedAt.AddMinutes(10), false);
-        execution.CompleteKeyPoint(lastKeyPointId, StartedAt.AddMinutes(20), false);
+        execution.CompleteKeyPoint(Guid.NewGuid(), StartedAt.AddMinutes(10), false, 3);
+        execution.CompleteKeyPoint(lastKeyPointId, StartedAt.AddMinutes(20), false, 3);
         execution.Abandon(AbandonedAt);
 
         var keyPointId = execution.AbandonedAfterKeyPointId();

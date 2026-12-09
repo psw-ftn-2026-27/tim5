@@ -1,5 +1,4 @@
 using Payment.Application.Discounting;
-using Payment.Application.Shopping;
 using Payment.Application.Listing;
 
 namespace Payment.Application.Products;
@@ -7,7 +6,7 @@ namespace Payment.Application.Products;
 public interface IProductReadRepository
 {
     Task<Dictionary<Guid, int>> GetPricesAsync(IReadOnlyCollection<Guid> entityIds);
-    Task<ProductDto?> GetByEntityAsync(Guid entityId);
+    Task<IReadOnlyList<ProductPriceReadItemDto>> GetPriceDetailsAsync(IReadOnlyCollection<Guid> entityIds);
     Task<IReadOnlyList<MyProductDto>> GetMyProductsAsync(Guid ownerId);
     Task<IReadOnlyList<DiscountableProductDto>> GetDiscountableProductsAsync(Guid ownerId);
 }

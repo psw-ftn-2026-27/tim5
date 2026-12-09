@@ -28,13 +28,16 @@ internal static class ProductSeed
         TourSeed.PublishedOldTown.Id, "Stari grad Novog Sada", WellKnownUsers.SecondExplorer, new Price(0), ListedLongAgo);
 
     public static readonly Product PaidProductUnknownToExploration = new(
-        Guid.Parse("00000000-0000-0000-0004-000000000008"), "Skriveno blago Petrovaradina", WellKnownUsers.Administrator, new Price(90), ListedLongAgo);
+        Guid.Parse("00000000-0000-0000-0004-000000000009"), "Skriveno blago Petrovaradina", WellKnownUsers.Administrator, new Price(90), ListedLongAgo);
 
     public static readonly Product TourListedLongBeforeEndedDiscountWithSales = new(
         Guid.Parse("00000000-0000-0000-0004-000000000006"), "Kamenicki park", WellKnownUsers.Explorer, new Price(140), ListedLongAgo);
 
     public static readonly Product TourListedShortlyBeforeEndedDiscountWithSales = new(
         Guid.Parse("00000000-0000-0000-0004-000000000007"), "Ribarsko ostrvo", WellKnownUsers.Explorer, new Price(160), Today.AddDays(-35));
+
+    public static readonly Product TourWithDiscountEndedEarly = new(
+        Guid.Parse("00000000-0000-0000-0004-000000000008"), "Futoski park", WellKnownUsers.Explorer, new Price(110), ListedLongAgo);
 
     static ProductSeed()
     {
@@ -43,5 +46,5 @@ internal static class ProductSeed
 
     public static Product[] All =>
         [PaidTour, FreeTour, SecondPaidTour, ArchivedPaidTour, OtherOwnersTour, PublishedFreeTour, PaidProductUnknownToExploration,
-            TourListedLongBeforeEndedDiscountWithSales, TourListedShortlyBeforeEndedDiscountWithSales];
+            TourListedLongBeforeEndedDiscountWithSales, TourListedShortlyBeforeEndedDiscountWithSales, TourWithDiscountEndedEarly];
 }

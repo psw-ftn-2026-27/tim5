@@ -13,6 +13,11 @@ internal sealed class DiscountRepository : IDiscountRepository
         _dbContext = dbContext;
     }
 
+    public Task<Discount?> GetByIdAsync(Guid id)
+    {
+        return _dbContext.Discounts.FirstOrDefaultAsync(discount => discount.Id == id);
+    }
+
     public Task<Discount?> GetByIdForOwnerAsync(Guid id, Guid ownerId)
     {
         return _dbContext.Discounts.FirstOrDefaultAsync(discount => discount.Id == id && discount.OwnerId == ownerId);

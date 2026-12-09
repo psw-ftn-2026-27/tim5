@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Payment.Application.Discounting;
 using Payment.Application.Products;
 using Payment.Application.Listing;
-using Payment.Application.Shopping;
 
 namespace Payment.Infrastructure.Persistence.Products;
 
@@ -23,12 +22,40 @@ internal sealed class ProductReadRepository : IProductReadRepository
             .ToDictionaryAsync(product => product.EntityId, product => product.Price);
     }
 
-    public Task<ProductDto?> GetByEntityAsync(Guid entityId)
+    public async Task<IReadOnlyList<ProductPriceReadItemDto>> GetPriceDetailsAsync(IReadOnlyCollection<Guid> entityIds)
     {
-        return _dbContext.Products
-            .Where(product => product.EntityId == entityId && !product.IsArchived)
-            .Select(product => new ProductDto(product.Name, product.Price.Value))
-            .FirstOrDefaultAsync();
+        var products = await _dbContext.Products
+            .Where(product => entityIds.Contains(product.EntityId))
+            .Select(product => new { product.EntityId, product.Name, product.OwnerId, FullPrice = product.Price.Value, product.IsArchived })
+            .ToListAsync();
+
+        var productIds = products.Select(product => product.EntityId).ToList();
+        var discounts = await _dbContext.Discounts
+            .Where(discount => discount.ProductIds.Any(productId => productIds.Contains(productId)))
+            .Select(discount => new
+            {
+                discount.ProductIds,
+                Percentage = discount.Percentage.Value,
+                discount.Period.StartDate,
+                discount.Period.EndDate,
+                discount.EndedEarlyAt
+            })
+            .ToListAsync();
+
+        return products.Select(product => new ProductPriceReadItemDto(
+            product.EntityId,
+            product.Name,
+            product.OwnerId,
+            product.FullPrice,
+            product.IsArchived,
+            discounts
+                .Where(discount => discount.ProductIds.Contains(product.EntityId))
+                .Select(discount => new DiscountTermsReadItemDto(
+                    discount.Percentage,
+                    discount.StartDate,
+                    discount.EndDate,
+                    discount.EndedEarlyAt))
+                .ToList())).ToList();
     }
 
     public async Task<IReadOnlyList<MyProductDto>> GetMyProductsAsync(Guid ownerId)

@@ -182,6 +182,27 @@ public class DiscountTests
         period.Should().Be(new DateRange(StartDate, Today.AddDays(3)));
     }
 
+    [Fact]
+    public void The_current_price_during_an_active_discount_is_the_discounted_price()
+    {
+        var percentage = new DiscountPercentage(25);
+
+        var price = Discount.GetCurrentPrice(new Price(300), percentage, StartDate, EndDate, null, StartDate);
+
+        price.Should().Be(percentage.ApplyTo(new Price(300)));
+    }
+
+    [Fact]
+    public void The_current_price_after_a_discount_was_ended_early_before_its_end_date_is_the_full_price()
+    {
+        var endedEarlyAt = StartDate.AddDays(1).ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+
+        var price = Discount.GetCurrentPrice(
+            new Price(300), new DiscountPercentage(25), StartDate, EndDate, endedEarlyAt, StartDate.AddDays(2));
+
+        price.Should().Be(new Price(300));
+    }
+
     private static DiscountProduct OwnedProduct()
     {
         return new DiscountProduct(Guid.NewGuid(), OwnerId, new Price(100));

@@ -1,0 +1,226 @@
+using Games.Domain.Quizzes;
+using Games.Domain.SocialChallenges;
+using Shared.Domain;
+using Shared.Domain.Exceptions;
+
+namespace Games.Domain.TreasureHunts;
+
+public sealed class TreasureHunt : AggregateRoot
+{
+    private readonly List<HuntLocationChallenge> _locationChallenges = [];
+
+    public string Name { get; private set; }
+    public string Description { get; private set; }
+    public int Xp { get; private set; }
+    public ChallengeStatus Status { get; private set; }
+    // The quiz has no order number: it is always solved first.
+    public HuntQuiz? Quiz { get; private set; }
+    public IReadOnlyList<HuntLocationChallenge> LocationChallenges => _locationChallenges;
+
+    private TreasureHunt()
+    {
+        Name = null!;
+        Description = null!;
+    }
+
+    public TreasureHunt(string name, string description, int xp)
+        : base(Guid.NewGuid())
+    {
+        Validate(name, description, xp);
+
+        Name = name;
+        Description = description;
+        Xp = xp;
+        Status = ChallengeStatus.Draft;
+    }
+
+    public void Update(string name, string description, int xp)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("Only a draft treasure hunt can be changed.");
+        }
+        Validate(name, description, xp);
+
+        Name = name;
+        Description = description;
+        Xp = xp;
+    }
+
+    public void AddQuiz(string name, string instructions, Location location, List<Question> questions)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("The challenges of a treasure hunt can be changed only while it is a draft.");
+        }
+        if (Quiz is not null)
+        {
+            throw new DomainException("A treasure hunt can have only one quiz.");
+        }
+
+        Quiz = new HuntQuiz(name, instructions, location, questions);
+    }
+
+    public void ChangeQuiz(string name, string instructions, Location location, List<Question> questions)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("The challenges of a treasure hunt can be changed only while it is a draft.");
+        }
+
+        GetQuiz().Change(name, instructions, location, questions);
+    }
+
+    public void RemoveQuiz()
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("The challenges of a treasure hunt can be changed only while it is a draft.");
+        }
+
+        if (Quiz is null)
+        {
+            throw new NotFoundException("The treasure hunt has no quiz.");
+        }
+
+        Quiz = null;
+    }
+
+    // The new challenge gets the next order number, so the numbers stay 1 to n.
+    public void AddLocationChallenge(string name, Location startLocation)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("The challenges of a treasure hunt can be changed only while it is a draft.");
+        }
+
+        _locationChallenges.Add(new HuntLocationChallenge(name, _locationChallenges.Count + 1, startLocation));
+    }
+
+    public void ChangeLocationChallenge(Guid challengeId, string name, Location startLocation)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("The challenges of a treasure hunt can be changed only while it is a draft.");
+        }
+
+        GetLocationChallenge(challengeId).Change(name, startLocation);
+    }
+
+    // Places the challenge at the given order number; the challenges in between shift by one.
+    public void MoveLocationChallenge(Guid challengeId, int orderNumber)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("The challenges of a treasure hunt can be changed only while it is a draft.");
+        }
+        var challenge = GetLocationChallenge(challengeId);
+        if (orderNumber < 1 || orderNumber > _locationChallenges.Count)
+        {
+            throw new DomainException($"A location challenge can be moved only to an order number from 1 to {_locationChallenges.Count}.");
+        }
+
+        var ordered = _locationChallenges.OrderBy(other => other.OrderNumber).ToList();
+        ordered.Remove(challenge);
+        ordered.Insert(orderNumber - 1, challenge);
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            ordered[i].ChangeOrderNumber(i + 1);
+        }
+    }
+
+    // The challenges after the removed one move one place forward, so the numbers stay 1 to n.
+    public void RemoveLocationChallenge(Guid challengeId)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("The challenges of a treasure hunt can be changed only while it is a draft.");
+        }
+        var challenge = GetLocationChallenge(challengeId);
+
+        _locationChallenges.Remove(challenge);
+        foreach (var other in _locationChallenges.Where(other => other.OrderNumber > challenge.OrderNumber))
+        {
+            other.ChangeOrderNumber(other.OrderNumber - 1);
+        }
+    }
+
+    public void AddHiddenPoint(Guid challengeId, Guid imageId, Location location)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("Hidden points can be changed only while the treasure hunt is a draft.");
+        }
+
+        GetLocationChallenge(challengeId).AddHiddenPoint(imageId, location);
+    }
+
+    public void ChangeHiddenPoint(Guid challengeId, Guid pointId, Guid imageId, Location location)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("Hidden points can be changed only while the treasure hunt is a draft.");
+        }
+
+        GetLocationChallenge(challengeId).ChangeHiddenPoint(pointId, imageId, location);
+    }
+
+    public void RemoveHiddenPoint(Guid challengeId, Guid pointId)
+    {
+        if (!CanModify())
+        {
+            throw new DomainException("Hidden points can be changed only while the treasure hunt is a draft.");
+        }
+
+        GetLocationChallenge(challengeId).RemoveHiddenPoint(pointId);
+    }
+
+    // Its challenges are deleted together with it.
+    public void Delete()
+    {
+        if (Status != ChallengeStatus.Draft && Status != ChallengeStatus.Archived)
+        {
+            throw new DomainException("Only a draft or archived treasure hunt can be deleted.");
+        }
+    }
+
+    private bool CanModify()
+    {
+        return Status == ChallengeStatus.Draft;
+    }
+
+    private HuntQuiz GetQuiz()
+    {
+        if (Quiz is null)
+        {
+            throw new NotFoundException("The treasure hunt has no quiz.");
+        }
+        return Quiz;
+    }
+
+    private HuntLocationChallenge GetLocationChallenge(Guid challengeId)
+    {
+        var challenge = _locationChallenges.FirstOrDefault(challenge => challenge.Id == challengeId);
+        if (challenge is null)
+        {
+            throw new NotFoundException($"Location challenge {challengeId} does not exist in the treasure hunt.");
+        }
+        return challenge;
+    }
+
+    private static void Validate(string name, string description, int xp)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new DomainException("A treasure hunt requires a name.");
+        }
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            throw new DomainException("A treasure hunt requires a description.");
+        }
+        if (xp <= 0)
+        {
+            throw new DomainException("A treasure hunt requires an XP reward greater than zero.");
+        }
+    }
+}

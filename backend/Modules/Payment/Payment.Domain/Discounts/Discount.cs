@@ -1,3 +1,4 @@
+using Payment.Domain.Products;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -38,6 +39,20 @@ public sealed class Discount : AggregateRoot
         }
 
         return today < startDate ? DiscountState.Scheduled : DiscountState.Active;
+    }
+
+    // The price that applies today: discounted while the discount is active, otherwise the full price.
+    public static Price GetCurrentPrice(
+        Price fullPrice,
+        DiscountPercentage percentage,
+        DateOnly startDate,
+        DateOnly endDate,
+        DateTime? endedEarlyAt,
+        DateOnly today)
+    {
+        return GetState(startDate, endDate, endedEarlyAt, today) == DiscountState.Active
+            ? percentage.ApplyTo(fullPrice)
+            : fullPrice;
     }
 
     // A discount ended early lasts from its start through the day it was ended, that day included.

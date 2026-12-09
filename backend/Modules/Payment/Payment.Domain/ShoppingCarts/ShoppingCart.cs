@@ -43,7 +43,10 @@ public sealed class ShoppingCart : AggregateRoot
         _items.Add(new OrderItem(entityId, name, price));
     }
 
-    public IReadOnlyList<OrderItem> Checkout(IReadOnlyCollection<Guid> availableEntityIds)
+    public IReadOnlyList<OrderItem> Checkout(
+        IReadOnlyCollection<Guid> availableEntityIds,
+        IReadOnlyDictionary<Guid, Price> currentPrices,
+        int shownTotal)
     {
         if (_items.Count == 0)
         {
@@ -60,9 +63,29 @@ public sealed class ShoppingCart : AggregateRoot
                 $"These products are no longer available: {string.Join(", ", unavailableNames)}. Remove them from the cart.");
         }
 
+        // The tourist pays only the total they saw; any price change since then rejects the payment.
+        var currentTotal = _items.Sum(item => currentPrices[item.EntityId].Value);
+        if (currentTotal != shownTotal)
+        {
+            throw new DomainException("Prices in your cart have changed. Check the new total and try again.");
+        }
+
+        foreach (var item in _items)
+        {
+            item.ChangePrice(currentPrices[item.EntityId]);
+        }
+
         var items = _items.ToList();
         _items.Clear();
         return items;
+    }
+
+    public void ChangeItemPrice(Guid entityId, Price price)
+    {
+        var item = _items.FirstOrDefault(item => item.EntityId == entityId)
+            ?? throw new NotFoundException($"Tour {entityId} is not in the cart.");
+
+        item.ChangePrice(price);
     }
 
     public void RemoveItem(Guid entityId)

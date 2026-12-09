@@ -32,6 +32,14 @@ public sealed class PaymentApi : IPaymentApi
         return _listingQueries.GetTourPricesAsync(tourIds);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, TourPriceDto>> GetTourPriceDetailsAsync(IReadOnlyCollection<Guid> tourIds)
+    {
+        var details = await _listingQueries.GetTourPriceDetailsAsync(tourIds);
+        return details.ToDictionary(
+            pair => pair.Key,
+            pair => new TourPriceDto(pair.Value.FullPrice, pair.Value.DiscountedPrice, pair.Value.DiscountPercentage));
+    }
+
     public Task<bool> HasPurchasedAsync(Guid touristId, Guid tourId)
     {
         return _purchasingQueries.HasPurchasedAsync(touristId, tourId);

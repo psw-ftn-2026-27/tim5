@@ -33,6 +33,23 @@ export interface TourDto {
   transportTimes: TransportTimeDto[];
 }
 
+// executionCount and completionPercentage are null for a draft tour; completionPercentage is also null for a tour without executions.
+export interface TourWithIndicatorsDto {
+  id: string;
+  authorId: string;
+  name: string;
+  description: string;
+  difficulty: TourDifficulty;
+  tags: string[];
+  status: TourStatus;
+  publishedAt: string | null;
+  archivedAt: string | null;
+  recommendedGroupSize: GroupSizeDto | null;
+  transportTimes: TransportTimeDto[];
+  executionCount: number | null;
+  completionPercentage: number | null;
+}
+
 export interface CreateTourDto {
   name: string;
   description: string;
@@ -192,6 +209,35 @@ export interface PlaceStatisticsDto {
   averageMinutesFromPrevious: number | null;
   abandonments: number;
   isHighlighted: boolean;
+}
+
+export interface TourReviewDto {
+  id: string;
+  rating: number;
+  comment: string;
+  images: UploadedImageDto[];
+  createdAt: string;
+  completionPercentage: number;
+  lastModifiedAt: string | null;
+}
+
+// Review is null when the explorer has not reviewed the tour yet; refusalReason is null
+// when the explorer may write or edit a review.
+export interface MyTourReviewDto {
+  review: TourReviewDto | null;
+  refusalReason: string | null;
+}
+
+export interface WriteReviewDto {
+  rating: number;
+  comment: string;
+  imageIds: string[] | null;
+}
+
+export interface EditReviewDto {
+  rating: number;
+  comment: string;
+  imageIds: string[] | null;
 }
 
 export interface TourExecutionStatisticsDto {

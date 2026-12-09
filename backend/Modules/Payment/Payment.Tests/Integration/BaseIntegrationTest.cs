@@ -30,6 +30,7 @@ public abstract class BaseIntegrationTest
     {
         Factory = factory;
         Factory.Reseed<PaymentDbContext>(PaymentSeed.All);
+        Factory.ReseedJobs(PaymentJobSeed.All);
         Factory.Reseed<IdentityModuleDbContext>(IdentitySeed.All);
         Factory.Reseed<ExplorationDbContext>(ExplorationSeed.All);
     }

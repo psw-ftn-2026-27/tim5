@@ -1,10 +1,13 @@
 using Payment.Application.Coupons;
+using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
 using Payment.Application.Purchases;
 using Payment.Application.ShoppingCarts;
 using Payment.Application.PurchaseTokens;
 using Payment.Application.Wallets;
+using Payment.Domain.Discounts;
+using Payment.Domain.Products;
 using Payment.Domain.Purchases;
 using Payment.Domain.ShoppingCarts;
 using Payment.Domain.PurchaseTokens;
@@ -17,6 +20,7 @@ public sealed class ShoppingService
 {
     private readonly IShoppingCartRepository _shoppingCartRepository;
     private readonly IProductRepository _productRepository;
+    private readonly IDiscountRepository _discountRepository;
     private readonly IWalletRepository _walletRepository;
     private readonly IPurchaseTokenRepository _purchaseTokenRepository;
     private readonly ICouponRepository _couponRepository;
@@ -28,6 +32,7 @@ public sealed class ShoppingService
     public ShoppingService(
         IShoppingCartRepository shoppingCartRepository,
         IProductRepository productRepository,
+        IDiscountRepository discountRepository,
         IWalletRepository walletRepository,
         IPurchaseTokenRepository purchaseTokenRepository,
         ICouponRepository couponRepository,
@@ -38,6 +43,7 @@ public sealed class ShoppingService
     {
         _shoppingCartRepository = shoppingCartRepository;
         _productRepository = productRepository;
+        _discountRepository = discountRepository;
         _walletRepository = walletRepository;
         _purchaseTokenRepository = purchaseTokenRepository;
         _couponRepository = couponRepository;
@@ -52,6 +58,9 @@ public sealed class ShoppingService
         var product = await _productRepository.GetByEntityAsync(dto.EntityId)
             ?? throw new NotFoundException($"Product {dto.EntityId} does not exist.");
 
+        var discounts = await _discountRepository.GetByProductsAsync([product.EntityId]);
+        var currentPrice = GetCurrentPrice(product, discounts, DateOnly.FromDateTime(DateTime.UtcNow));
+
         var token = await _purchaseTokenRepository.GetByTouristAndEntityAsync(touristId, product.EntityId);
 
         var cart = await _shoppingCartRepository.GetByTouristAsync(touristId);
@@ -61,7 +70,7 @@ public sealed class ShoppingService
             _shoppingCartRepository.Add(cart);
         }
 
-        cart.AddItem(product.EntityId, product.Name, product.Price, product.OwnerId, token is not null, product.IsArchived);
+        cart.AddItem(product.EntityId, product.Name, currentPrice, product.OwnerId, token is not null, product.IsArchived);
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -74,30 +83,39 @@ public sealed class ShoppingService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    public async Task<Guid> CheckoutAsync(Guid touristId, CheckoutBenefitsDto? benefits)
+    public async Task<Guid> CheckoutAsync(Guid touristId, CheckoutBenefitsDto checkout)
     {
         var cart = await _shoppingCartRepository.GetByTouristAsync(touristId)
             ?? throw new Shared.Domain.Exceptions.DomainException("An empty cart cannot be paid.");
         var now = DateTime.UtcNow;
-        var items = await GetCheckoutItemsAsync(cart);
-        var couponCode = NormalizeCouponCode(benefits?.CouponCode);
+        var entityIds = cart.Items.Select(item => item.EntityId).ToList();
+        var products = await GetProductsAsync(entityIds);
+        var discounts = await _discountRepository.GetByProductsAsync(entityIds);
+        var currentPrices = products.Values.ToDictionary(
+            product => product.EntityId,
+            product => GetCurrentPrice(product, discounts, DateOnly.FromDateTime(now)));
+        var couponCode = NormalizeCouponCode(checkout.CouponCode);
         var coupon = couponCode is null ? null : await _couponRepository.GetByCodeAsync(couponCode);
-        var giftCard = benefits?.GiftCardId is Guid giftCardId
+        var giftCard = checkout.GiftCardId is Guid giftCardId
             ? await _giftCardRepository.GetByIdAsync(giftCardId)
             : null;
 
-        var entityIds = cart.Items.Select(item => item.EntityId).ToList();
-        var products = await _productRepository.GetByEntitiesAsync(entityIds);
-        var availableEntityIds = products
+        var availableEntityIds = products.Values
             .Where(product => !product.IsArchived)
             .Select(product => product.EntityId)
             .ToList();
 
-        if (benefits?.GiftCardId is not null && giftCard is null)
+        if (checkout.GiftCardId is not null && giftCard is null)
         {
             throw new Shared.Domain.Exceptions.DomainException("The selected gift card does not exist.");
         }
 
+        // Validate the empty-cart, availability and price rules before changing any tracked purchase state.
+        var checkedOutItems = cart.Checkout(availableEntityIds, currentPrices, checkout.ShownTotal);
+
+        var items = checkedOutItems
+            .Select(item => new CheckoutItem(item.EntityId, item.Name, item.Price.Value, products[item.EntityId].OwnerId))
+            .ToList();
         var calculation = _benefitCalculator.Calculate(items, coupon, couponCode, giftCard, touristId, now);
         if (calculation.CouponMessage is not null)
         {
@@ -108,9 +126,6 @@ public sealed class ShoppingService
         {
             throw new Shared.Domain.Exceptions.DomainException(calculation.GiftCardMessage);
         }
-
-        // Validate availability and empty-cart rules before changing any tracked purchase state.
-        var checkedOutItems = cart.Checkout(availableEntityIds);
 
         if (calculation.WalletItems.Count > 0)
         {
@@ -147,17 +162,37 @@ public sealed class ShoppingService
         return purchase.Id;
     }
 
-    private async Task<List<CheckoutItem>> GetCheckoutItemsAsync(ShoppingCart cart)
+    private async Task<Dictionary<Guid, Product>> GetProductsAsync(IReadOnlyList<Guid> entityIds)
     {
-        var items = new List<CheckoutItem>();
-        foreach (var item in cart.Items)
+        var products = (await _productRepository.GetByEntitiesAsync(entityIds))
+            .ToDictionary(product => product.EntityId);
+        foreach (var entityId in entityIds)
         {
-            var product = await _productRepository.GetByEntityAsync(item.EntityId)
-                ?? throw new NotFoundException($"Product {item.EntityId} does not exist.");
-            items.Add(new CheckoutItem(item.EntityId, item.Name, item.Price.Value, product.OwnerId));
+            if (!products.ContainsKey(entityId))
+            {
+                throw new NotFoundException($"Product {entityId} does not exist.");
+            }
         }
 
-        return items;
+        return products;
+    }
+
+    private static Price GetCurrentPrice(Product product, IEnumerable<Discount> discounts, DateOnly today)
+    {
+        var activeDiscount = discounts.FirstOrDefault(discount =>
+            discount.ProductIds.Contains(product.EntityId) && discount.GetState(today) == DiscountState.Active);
+        if (activeDiscount is null)
+        {
+            return product.Price;
+        }
+
+        return Discount.GetCurrentPrice(
+            product.Price,
+            activeDiscount.Percentage,
+            activeDiscount.Period.StartDate,
+            activeDiscount.Period.EndDate,
+            activeDiscount.EndedEarlyAt,
+            today);
     }
 
     internal static string? NormalizeCouponCode(string? couponCode)

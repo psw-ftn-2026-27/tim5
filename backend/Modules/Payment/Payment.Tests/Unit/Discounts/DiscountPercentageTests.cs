@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Payment.Domain.Discounts;
+using Payment.Domain.Products;
 using Shared.Domain.Exceptions;
 using Xunit;
 
@@ -25,5 +26,19 @@ public class DiscountPercentageTests
         var percentage = new DiscountPercentage(value);
 
         percentage.Value.Should().Be(value);
+    }
+
+    [Theory]
+    [InlineData(200, 25, 150)]
+    [InlineData(150, 15, 128)]
+    [InlineData(199, 30, 140)]
+    public void A_discounted_price_is_the_full_price_less_the_discount_amount_rounded_down_to_a_whole_EC(
+        int fullPrice, int percentage, int expectedPrice)
+    {
+        var discountPercentage = new DiscountPercentage(percentage);
+
+        var discountedPrice = discountPercentage.ApplyTo(new Price(fullPrice));
+
+        discountedPrice.Value.Should().Be(expectedPrice);
     }
 }
