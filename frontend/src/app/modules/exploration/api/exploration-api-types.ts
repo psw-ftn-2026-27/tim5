@@ -180,3 +180,27 @@ export interface ActiveTourExecutionDto {
   nextKeyPoint: NextKeyPointDto;
   completedKeyPoints: CompletedKeyPointDto[];
 }
+
+// The place before the first key point has no key point, so its key point fields are null.
+export interface PlaceStatisticsDto {
+  keyPointId: string | null;
+  name: string | null;
+  order: number | null;
+  location: LocationDto | null;
+  reached: number;
+  reachedPercentage: number;
+  averageMinutesFromPrevious: number | null;
+  abandonments: number;
+  isHighlighted: boolean;
+}
+
+export interface TourExecutionStatisticsDto {
+  tourId: string;
+  tourName: string;
+  started: number;
+  completed: number;
+  abandoned: number;
+  inProgress: number;
+  averageDurationInMinutes: number | null;
+  places: PlaceStatisticsDto[];
+}
