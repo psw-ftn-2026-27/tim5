@@ -17,27 +17,31 @@ internal static class ShoppingCartSeed
 
     public static readonly ShoppingCart CartWithOnlyFreeTourOfTouristWithoutWallet = new(Guid.Parse("00000000-0000-0000-0005-000000000002"));
 
+    public static readonly ShoppingCart BuyersCartWithProductUnknownToExploration = new(WalletSeed.BuyersWalletWithProductUnknownToExplorationInCart.TouristId);
+
     static ShoppingCartSeed()
     {
         SecondExplorersCartWithPaidTour.AddItem(
-            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false);
+            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false, false);
         CartWithTwoTours.AddItem(
-            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false);
+            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false, false);
         CartWithTwoTours.AddItem(
-            ProductSeed.SecondPaidTour.EntityId, ProductSeed.SecondPaidTour.Name, ProductSeed.SecondPaidTour.Price, ProductSeed.SecondPaidTour.OwnerId, false);
+            ProductSeed.SecondPaidTour.EntityId, ProductSeed.SecondPaidTour.Name, ProductSeed.SecondPaidTour.Price, ProductSeed.SecondPaidTour.OwnerId, false, false);
         BuyersCartWithEnoughEC.AddItem(
-            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false);
+            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false, false);
         BuyersCartWithEnoughEC.AddItem(
-            ProductSeed.SecondPaidTour.EntityId, ProductSeed.SecondPaidTour.Name, ProductSeed.SecondPaidTour.Price, ProductSeed.SecondPaidTour.OwnerId, false);
+            ProductSeed.SecondPaidTour.EntityId, ProductSeed.SecondPaidTour.Name, ProductSeed.SecondPaidTour.Price, ProductSeed.SecondPaidTour.OwnerId, false, false);
         BuyersCartShortOfEC.AddItem(
-            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false);
+            ProductSeed.PaidTour.EntityId, ProductSeed.PaidTour.Name, ProductSeed.PaidTour.Price, ProductSeed.PaidTour.OwnerId, false, false);
         BuyersCartShortOfEC.AddItem(
-            ProductSeed.SecondPaidTour.EntityId, ProductSeed.SecondPaidTour.Name, ProductSeed.SecondPaidTour.Price, ProductSeed.SecondPaidTour.OwnerId, false);
+            ProductSeed.SecondPaidTour.EntityId, ProductSeed.SecondPaidTour.Name, ProductSeed.SecondPaidTour.Price, ProductSeed.SecondPaidTour.OwnerId, false, false);
         BuyersCartWithArchivedTour.AddItem(
-            ProductSeed.ArchivedPaidTour.EntityId, ProductSeed.ArchivedPaidTour.Name, ProductSeed.ArchivedPaidTour.Price, ProductSeed.ArchivedPaidTour.OwnerId, false);
+            ProductSeed.ArchivedPaidTour.EntityId, ProductSeed.ArchivedPaidTour.Name, ProductSeed.ArchivedPaidTour.Price, ProductSeed.ArchivedPaidTour.OwnerId, false, false);
         CartWithOnlyFreeTourOfTouristWithoutWallet.AddItem(
-            ProductSeed.PublishedFreeTour.EntityId, ProductSeed.PublishedFreeTour.Name, ProductSeed.PublishedFreeTour.Price, ProductSeed.PublishedFreeTour.OwnerId, false);
+            ProductSeed.PublishedFreeTour.EntityId, ProductSeed.PublishedFreeTour.Name, ProductSeed.PublishedFreeTour.Price, ProductSeed.PublishedFreeTour.OwnerId, false, false);
+        BuyersCartWithProductUnknownToExploration.AddItem(
+            ProductSeed.PaidProductUnknownToExploration.EntityId, ProductSeed.PaidProductUnknownToExploration.Name, ProductSeed.PaidProductUnknownToExploration.Price, ProductSeed.PaidProductUnknownToExploration.OwnerId, false, false);
     }
 
-    public static ShoppingCart[] All => [SecondExplorersCartWithPaidTour, CartWithTwoTours, BuyersCartWithEnoughEC, BuyersCartShortOfEC, BuyersCartWithArchivedTour, CartWithOnlyFreeTourOfTouristWithoutWallet];
+    public static ShoppingCart[] All => [SecondExplorersCartWithPaidTour, CartWithTwoTours, BuyersCartWithEnoughEC, BuyersCartShortOfEC, BuyersCartWithArchivedTour, CartWithOnlyFreeTourOfTouristWithoutWallet, BuyersCartWithProductUnknownToExploration];
 }

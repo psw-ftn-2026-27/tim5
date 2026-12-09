@@ -42,7 +42,7 @@ public sealed class ShoppingQueries
     public async Task<ProductDto> GetProductAsync(Guid entityId)
     {
         return await _productReadRepository.GetByEntityAsync(entityId)
-            ?? throw new NotFoundException($"Tour {entityId} has no product.");
+            ?? throw new NotFoundException($"Product {entityId} does not exist.");
     }
 
     public async Task<ShoppingCartDto> GetMyCartAsync(Guid touristId)
@@ -84,7 +84,7 @@ public sealed class ShoppingQueries
         foreach (var item in cart.Items)
         {
             var product = await _productRepository.GetByEntityAsync(item.EntityId)
-                ?? throw new NotFoundException($"Tour {item.EntityId} has no product.");
+                ?? throw new NotFoundException($"Product {item.EntityId} does not exist.");
             items.Add(new CheckoutItem(item.EntityId, item.Name, item.Price.Value, product.OwnerId));
         }
 

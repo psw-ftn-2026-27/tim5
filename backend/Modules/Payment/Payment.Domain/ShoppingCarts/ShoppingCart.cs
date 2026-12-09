@@ -18,41 +18,46 @@ public sealed class ShoppingCart : AggregateRoot
         TouristId = touristId;
     }
 
-    public void AddItem(Guid entityId, string name, Price price, Guid ownerId, bool isPurchased)
+    public void AddItem(Guid entityId, string name, Price price, Guid ownerId, bool isPurchased, bool isArchived)
     {
         if (_items.Any(item => item.EntityId == entityId))
         {
-            throw new DomainException("The tour is already in the cart.");
+            throw new DomainException("The product is already in the cart.");
+        }
+
+        if (isArchived)
+        {
+            throw new DomainException("The product is no longer for sale.");
         }
 
         if (isPurchased)
         {
-            throw new DomainException("The tour has already been purchased.");
+            throw new DomainException("The product has already been purchased.");
         }
 
         if (ownerId == TouristId)
         {
-            throw new DomainException("A tourist cannot add their own tour to the cart.");
+            throw new DomainException("A tourist cannot add their own product to the cart.");
         }
 
         _items.Add(new OrderItem(entityId, name, price));
     }
 
-    public IReadOnlyList<OrderItem> Checkout(IReadOnlyCollection<Guid> publishedTourIds)
+    public IReadOnlyList<OrderItem> Checkout(IReadOnlyCollection<Guid> availableEntityIds)
     {
         if (_items.Count == 0)
         {
             throw new DomainException("An empty cart cannot be paid.");
         }
 
-        var unpublishedNames = _items
-            .Where(item => !publishedTourIds.Contains(item.EntityId))
+        var unavailableNames = _items
+            .Where(item => !availableEntityIds.Contains(item.EntityId))
             .Select(item => item.Name)
             .ToList();
-        if (unpublishedNames.Count > 0)
+        if (unavailableNames.Count > 0)
         {
             throw new DomainException(
-                $"These tours are no longer available: {string.Join(", ", unpublishedNames)}. Remove them from the cart.");
+                $"These products are no longer available: {string.Join(", ", unavailableNames)}. Remove them from the cart.");
         }
 
         var items = _items.ToList();
@@ -63,7 +68,7 @@ public sealed class ShoppingCart : AggregateRoot
     public void RemoveItem(Guid entityId)
     {
         var item = _items.FirstOrDefault(item => item.EntityId == entityId)
-            ?? throw new NotFoundException($"Tour {entityId} is not in the cart.");
+            ?? throw new NotFoundException($"Product {entityId} is not in the cart.");
 
         _items.Remove(item);
     }

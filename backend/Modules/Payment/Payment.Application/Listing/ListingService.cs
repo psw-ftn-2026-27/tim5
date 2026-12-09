@@ -31,4 +31,16 @@ public sealed class ListingService
 
         await _unitOfWork.SaveChangesAsync();
     }
+
+    public async Task ArchiveAsync(Guid entityId)
+    {
+        var product = await _productRepository.GetByEntityAsync(entityId);
+        if (product is null)
+        {
+            return;
+        }
+
+        product.Archive();
+        await _unitOfWork.SaveChangesAsync();
+    }
 }

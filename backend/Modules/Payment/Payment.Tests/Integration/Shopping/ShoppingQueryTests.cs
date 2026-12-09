@@ -49,4 +49,14 @@ public class ShoppingQueryTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task Product_that_is_archived_is_rejected_as_not_existing()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/payment/products/{ProductSeed.ArchivedPaidTour.EntityId}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

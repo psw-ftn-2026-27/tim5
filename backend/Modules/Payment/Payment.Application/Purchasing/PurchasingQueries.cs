@@ -1,23 +1,23 @@
-using Payment.Application.TourPurchaseTokens;
+using Payment.Application.PurchaseTokens;
 
 namespace Payment.Application.Purchasing;
 
 public sealed class PurchasingQueries
 {
-    private readonly ITourPurchaseTokenReadRepository _tourPurchaseTokenReadRepository;
+    private readonly IPurchaseTokenReadRepository _purchaseTokenReadRepository;
 
-    public PurchasingQueries(ITourPurchaseTokenReadRepository tourPurchaseTokenReadRepository)
+    public PurchasingQueries(IPurchaseTokenReadRepository purchaseTokenReadRepository)
     {
-        _tourPurchaseTokenReadRepository = tourPurchaseTokenReadRepository;
+        _purchaseTokenReadRepository = purchaseTokenReadRepository;
     }
 
     public Task<bool> HasPurchasedAsync(Guid touristId, Guid tourId)
     {
-        return _tourPurchaseTokenReadRepository.ExistsAsync(touristId, tourId);
+        return _purchaseTokenReadRepository.ExistsAsync(touristId, tourId);
     }
 
     public Task<List<PurchasedTourDto>> GetMyPurchasesAsync(Guid touristId)
     {
-        return _tourPurchaseTokenReadRepository.GetPurchasedToursAsync(touristId);
+        return _purchaseTokenReadRepository.GetPurchasedToursAsync(touristId);
     }
 }

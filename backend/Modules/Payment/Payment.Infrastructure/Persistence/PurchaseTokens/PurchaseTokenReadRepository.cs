@@ -1,22 +1,22 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.Purchasing;
-using Payment.Application.TourPurchaseTokens;
+using Payment.Application.PurchaseTokens;
 using Payment.Domain.Wallets;
 
-namespace Payment.Infrastructure.Persistence.TourPurchaseTokens;
+namespace Payment.Infrastructure.Persistence.PurchaseTokens;
 
-internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRepository
+internal sealed class PurchaseTokenReadRepository : IPurchaseTokenReadRepository
 {
     private readonly PaymentDbContext _dbContext;
 
-    public TourPurchaseTokenReadRepository(PaymentDbContext dbContext)
+    public PurchaseTokenReadRepository(PaymentDbContext dbContext)
     {
         _dbContext = dbContext;
     }
 
     public Task<bool> ExistsAsync(Guid touristId, Guid entityId)
     {
-        return _dbContext.TourPurchaseTokens
+        return _dbContext.PurchaseTokens
             .AnyAsync(token => token.TouristId == touristId && token.EntityId == entityId);
     }
 
@@ -27,7 +27,7 @@ internal sealed class TourPurchaseTokenReadRepository : ITourPurchaseTokenReadRe
             .SelectMany(wallet => wallet.Transactions)
             .Where(transaction => transaction.Type == TransactionType.Purchase);
 
-        return _dbContext.TourPurchaseTokens
+        return _dbContext.PurchaseTokens
             .Where(token => token.TouristId == touristId)
             .Join(
                 _dbContext.Products,

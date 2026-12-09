@@ -26,7 +26,7 @@ internal sealed class ProductReadRepository : IProductReadRepository
     public Task<ProductDto?> GetByEntityAsync(Guid entityId)
     {
         return _dbContext.Products
-            .Where(product => product.EntityId == entityId)
+            .Where(product => product.EntityId == entityId && !product.IsArchived)
             .Select(product => new ProductDto(product.Name, product.Price.Value))
             .FirstOrDefaultAsync();
     }

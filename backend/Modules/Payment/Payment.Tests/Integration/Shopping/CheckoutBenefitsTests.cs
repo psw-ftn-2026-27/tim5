@@ -62,7 +62,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
             .Sum(item => item.Amount.Value).Should().Be(210);
         assertContext.GiftCards.Single(item => item.Id == card.Id).RedeemedAt.Should().NotBeNull();
         assertContext.ShoppingCarts.Single(item => item.Id == cart.Id).Items.Should().BeEmpty();
-        assertContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(cart.Items.Count);
+        assertContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(cart.Items.Count);
         var purchase = assertContext.Purchases.Single(item => item.Id == purchaseId);
         purchase.Total.Should().Be(210);
         purchase.CouponId.Should().Be(coupon.Id);
@@ -80,7 +80,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(cart.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
         var transactionsBefore = arrangeContext.Wallets.Single(item => item.Id == wallet.Id).Transactions.Count;
-        var tokensBefore = arrangeContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId);
+        var tokensBefore = arrangeContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId);
 
         var response = await client.PostAsJsonAsync(
             "/api/payment/cart/checkout",
@@ -94,7 +94,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
         storedWallet.Transactions.Should().HaveCount(transactionsBefore);
         assertContext.GiftCards.Single(item => item.Id == card.Id).RedeemedAt.Should().NotBeNull();
         assertContext.ShoppingCarts.Single(item => item.Id == cart.Id).Items.Should().BeEmpty();
-        assertContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(tokensBefore + cart.Items.Count);
+        assertContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(tokensBefore + cart.Items.Count);
         assertContext.Purchases.Single(item => item.Id == purchaseId).Total.Should().Be(0);
     }
 
@@ -129,7 +129,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(cart.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
         var transactionsBefore = arrangeContext.Wallets.Single(item => item.Id == wallet.Id).Transactions.Count;
-        var tokensBefore = arrangeContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId);
+        var tokensBefore = arrangeContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId);
         var purchasesBefore = arrangeContext.Purchases.Count();
 
         var response = await client.PostAsJsonAsync(
@@ -144,7 +144,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
         storedWallet.Transactions.Should().HaveCount(transactionsBefore);
         assertContext.GiftCards.Single(item => item.Id == card.Id).RedeemedAt.Should().BeNull();
         assertContext.Purchases.Should().HaveCount(purchasesBefore);
-        assertContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(tokensBefore);
+        assertContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(tokensBefore);
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(cart.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
         var transactionsBefore = arrangeContext.Wallets.Single(item => item.Id == wallet.Id).Transactions.Count;
-        var tokensBefore = arrangeContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId);
+        var tokensBefore = arrangeContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId);
         var purchasesBefore = arrangeContext.Purchases.Count();
 
         var response = await client.PostAsJsonAsync(
@@ -171,7 +171,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
         storedWallet.Transactions.Should().HaveCount(transactionsBefore);
         assertContext.GiftCards.Single(item => item.Id == card.Id).RedeemedAt.Should().BeNull();
         assertContext.Purchases.Should().HaveCount(purchasesBefore);
-        assertContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(tokensBefore);
+        assertContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(tokensBefore);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
         var client = Factory.CreateClientFor(cart.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
         var transactionsBefore = arrangeContext.Wallets.Single(item => item.Id == wallet.Id).Transactions.Count;
-        var tokensBefore = arrangeContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId);
+        var tokensBefore = arrangeContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId);
         var purchasesBefore = arrangeContext.Purchases.Count();
 
         var response = await client.PostAsJsonAsync(
@@ -192,7 +192,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
             new CheckoutBenefitsDto(coupon.Code, card.Id));
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("These tours are no longer available");
+        (await response.Content.ReadAsStringAsync()).Should().Contain("These products are no longer available");
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.ShoppingCarts.Single(item => item.Id == cart.Id).Items
             .Select(item => item.EntityId)
@@ -202,7 +202,7 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
         storedWallet.Transactions.Should().HaveCount(transactionsBefore);
         assertContext.GiftCards.Single(item => item.Id == card.Id).RedeemedAt.Should().BeNull();
         assertContext.Purchases.Should().HaveCount(purchasesBefore);
-        assertContext.TourPurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(tokensBefore);
+        assertContext.PurchaseTokens.Count(item => item.TouristId == cart.TouristId).Should().Be(tokensBefore);
     }
 
     [Fact]

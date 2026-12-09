@@ -22,6 +22,11 @@ public sealed class PaymentApi : IPaymentApi
         return _listingService.ListAsync(entityId, name, ownerId, price);
     }
 
+    public Task ArchiveProductAsync(Guid entityId)
+    {
+        return _listingService.ArchiveAsync(entityId);
+    }
+
     public Task<IReadOnlyDictionary<Guid, int>> GetTourPricesAsync(IReadOnlyCollection<Guid> tourIds)
     {
         return _listingQueries.GetTourPricesAsync(tourIds);

@@ -1,8 +1,8 @@
 using Payment.Application.Purchasing;
 
-namespace Payment.Application.TourPurchaseTokens;
+namespace Payment.Application.PurchaseTokens;
 
-public interface ITourPurchaseTokenReadRepository
+public interface IPurchaseTokenReadRepository
 {
     Task<bool> ExistsAsync(Guid touristId, Guid entityId);
     Task<List<PurchasedTourDto>> GetPurchasedToursAsync(Guid touristId);
