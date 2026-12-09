@@ -9,7 +9,7 @@ public sealed class DiscountOverlap
     {
         foreach (var other in otherDiscounts)
         {
-            if (other.Id == discount.Id || !GetActualPeriod(other).Overlaps(discount.Period))
+            if (other.Id == discount.Id || !discount.Period.Overlaps(other.GetActualPeriod()))
             {
                 continue;
             }
@@ -21,13 +21,5 @@ public sealed class DiscountOverlap
                 throw new DomainException($"The product {name} is already in a discount with an overlapping period.");
             }
         }
-    }
-
-    // A discount ended early lasts from its start through the day it was ended, that day included.
-    private static DiscountPeriod GetActualPeriod(Discount discount)
-    {
-        return discount.EndedEarlyAt is DateTime endedEarlyAt
-            ? new DiscountPeriod(discount.Period.StartDate, DateOnly.FromDateTime(endedEarlyAt))
-            : discount.Period;
     }
 }
