@@ -1,7 +1,10 @@
 using Games.Application.Quizzes;
 using Games.Application.TreasureHuntAuthoring;
+using Games.Application.TreasureHuntBrowsing;
 using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
+using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
 using Microsoft.EntityFrameworkCore;
 
 namespace Games.Infrastructure.Persistence.TreasureHunts;
@@ -81,6 +84,43 @@ internal sealed class TreasureHuntReadRepository : ITreasureHuntReadRepository
                             new LocationDto(point.Location.Latitude, point.Location.Longitude)))
                         .ToList(),
                     hunt.Status)))
+            .FirstOrDefaultAsync();
+    }
+
+    public Task<List<PublishedTreasureHuntDto>> GetPublishedAsync(Guid userId)
+    {
+        return _dbContext.TreasureHunts
+            .Where(hunt => hunt.Status == ChallengeStatus.Published)
+            .Select(hunt => new PublishedTreasureHuntDto(
+                hunt.Id,
+                hunt.Name,
+                hunt.Description,
+                hunt.Xp,
+                _dbContext.TreasureHuntAttempts
+                    .Where(attempt => attempt.HuntId == hunt.Id && attempt.UserId == userId)
+                    .OrderByDescending(attempt => attempt.StartedAt)
+                    .Select(attempt => (AttemptStatus?)attempt.Status)
+                    .FirstOrDefault()))
+            .ToListAsync();
+    }
+
+    public Task<TreasureHuntOverviewDto?> GetOverviewAsync(Guid huntId, Guid userId)
+    {
+        return _dbContext.TreasureHunts
+            .Where(hunt => hunt.Id == huntId)
+            .Select(hunt => new TreasureHuntOverviewDto(
+                hunt.Id,
+                hunt.Name,
+                hunt.Description,
+                hunt.Xp,
+                hunt.Quiz == null
+                    ? null
+                    : new LocationDto(hunt.Quiz.Location.Latitude, hunt.Quiz.Location.Longitude),
+                _dbContext.TreasureHuntAttempts
+                    .Where(attempt => attempt.HuntId == hunt.Id && attempt.UserId == userId)
+                    .OrderByDescending(attempt => attempt.StartedAt)
+                    .Select(attempt => (AttemptStatus?)attempt.Status)
+                    .FirstOrDefault()))
             .FirstOrDefaultAsync();
     }
 }

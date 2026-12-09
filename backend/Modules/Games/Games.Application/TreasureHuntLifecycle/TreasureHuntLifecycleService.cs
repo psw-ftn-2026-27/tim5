@@ -1,3 +1,4 @@
+using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHunts;
 using Games.Domain.TreasureHunts;
 using Payment.Contracts;
@@ -8,12 +9,18 @@ namespace Games.Application.TreasureHuntLifecycle;
 public sealed class TreasureHuntLifecycleService
 {
     private readonly ITreasureHuntRepository _huntRepository;
+    private readonly ITreasureHuntAttemptRepository _attemptRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPaymentApi _paymentApi;
 
-    public TreasureHuntLifecycleService(ITreasureHuntRepository huntRepository, IUnitOfWork unitOfWork, IPaymentApi paymentApi)
+    public TreasureHuntLifecycleService(
+        ITreasureHuntRepository huntRepository,
+        ITreasureHuntAttemptRepository attemptRepository,
+        IUnitOfWork unitOfWork,
+        IPaymentApi paymentApi)
     {
         _huntRepository = huntRepository;
+        _attemptRepository = attemptRepository;
         _unitOfWork = unitOfWork;
         _paymentApi = paymentApi;
     }
@@ -43,8 +50,9 @@ public sealed class TreasureHuntLifecycleService
     public async Task ArchiveAsync(Guid huntId)
     {
         var hunt = await GetHuntAsync(huntId);
+        var startedAttempts = await _attemptRepository.GetStartedByHuntAsync(huntId);
 
-        hunt.Archive();
+        TreasureHuntArchiver.Archive(hunt, startedAttempts);
         await _unitOfWork.SaveChangesAsync();
     }
 

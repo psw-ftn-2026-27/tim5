@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Games.Domain.Quizzes;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
 using Shared.Domain.Exceptions;
 using Xunit;
@@ -9,6 +10,8 @@ namespace Games.Tests.Unit.TreasureHunts;
 
 public class TreasureHuntTests
 {
+    private static readonly DateTime Now = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
+
     private static Location CreateLocation() => new(45.2517, 19.8628);
 
     private static List<Question> CreateQuestions() =>
@@ -451,5 +454,52 @@ public class TreasureHuntTests
 
         deletion.Should().Throw<DomainException>();
         hunt.Status.Should().Be(status);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(50)]
+    public void Published_hunt_is_started_from_up_to_50_meters_of_its_quiz_and_the_attempt_records_the_start(double meters)
+    {
+        var hunt = CreateHuntIn(ChallengeStatus.Published);
+        var userId = Guid.NewGuid();
+
+        var attempt = hunt.Start(userId, NorthOfQuiz(meters), Now);
+
+        attempt.UserId.Should().Be(userId);
+        attempt.HuntId.Should().Be(hunt.Id);
+        attempt.StartedAt.Should().Be(Now);
+        attempt.Status.Should().Be(AttemptStatus.Started);
+    }
+
+    [Fact]
+    public void Hunt_is_not_started_from_51_meters_of_its_quiz()
+    {
+        var hunt = CreateHuntIn(ChallengeStatus.Published);
+
+        var starting = () => hunt.Start(Guid.NewGuid(), NorthOfQuiz(51), Now);
+
+        starting.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(ChallengeStatus.Draft)]
+    [InlineData(ChallengeStatus.Retired)]
+    [InlineData(ChallengeStatus.Archived)]
+    public void Hunt_that_is_not_published_is_not_started(ChallengeStatus status)
+    {
+        var hunt = CreateHuntIn(status);
+
+        var starting = () => hunt.Start(Guid.NewGuid(), CreateLocation(), Now);
+
+        starting.Should().Throw<DomainException>();
+    }
+
+    // One degree of latitude is about 111 195 m, a little more than the haversine formula gives,
+    // so the location lands a fraction of a millimetre short of the requested distance.
+    private static Location NorthOfQuiz(double meters)
+    {
+        var quizLocation = CreateLocation();
+        return new Location(quizLocation.Latitude + meters / 111_195, quizLocation.Longitude);
     }
 }

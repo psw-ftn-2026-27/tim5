@@ -18,6 +18,9 @@ import { CreateTreasureHunt } from './treasure-hunt-authoring/create-treasure-hu
 import { HuntLocationChallengeDetails } from './treasure-hunt-authoring/hunt-location-challenge-details/hunt-location-challenge-details';
 import { TreasureHuntDetails } from './treasure-hunt-authoring/treasure-hunt-details/treasure-hunt-details';
 import { TreasureHuntList } from './treasure-hunt-authoring/treasure-hunt-list/treasure-hunt-list';
+import { HuntDetails } from './treasure-hunt-browsing/hunt-details/hunt-details';
+import { HuntList } from './treasure-hunt-browsing/hunt-list/hunt-list';
+import { HuntAttempt } from './treasure-hunt-playing/hunt-attempt/hunt-attempt';
 
 export const gamesRoutes: Routes = [
   { path: '', component: GamesHome },
@@ -37,6 +40,9 @@ export const gamesRoutes: Routes = [
     path: 'treasure-hunts/:id/location-challenges/:challengeId',
     component: HuntLocationChallengeDetails,
   },
+  { path: 'hunts', component: HuntList },
+  { path: 'hunts/:id', component: HuntDetails },
+  { path: 'hunts/:id/attempt', component: HuntAttempt },
   { path: 'nearby', component: NearbyLocationChallenges },
   { path: 'active/:id', component: ActiveLocationChallenge },
   { path: 'progress', component: PlayerProgress },

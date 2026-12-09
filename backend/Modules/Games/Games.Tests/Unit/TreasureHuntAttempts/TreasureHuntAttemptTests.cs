@@ -1,0 +1,69 @@
+using FluentAssertions;
+using Games.Domain.Quizzes;
+using Games.Domain.TreasureHuntAttempts;
+using Games.Domain.TreasureHunts;
+using Shared.Domain.Exceptions;
+using Xunit;
+
+namespace Games.Tests.Unit.TreasureHuntAttempts;
+
+public class TreasureHuntAttemptTests
+{
+    private static readonly Location QuizLocation = new(45.2517, 19.8628);
+    private static readonly DateTime StartedAt = new(2026, 12, 9, 12, 0, 0, DateTimeKind.Utc);
+
+    private static TreasureHuntAttempt CreateStartedAttempt()
+    {
+        var hunt = new TreasureHunt("Blago tvrđave", "Pronađite skriveno blago tvrđave.", 150);
+        hunt.AddQuiz("Tajne tvrđave", "Odgovorite na pitanja.", QuizLocation,
+            [new Question("Koliko hodnika ima tvrđava?", [new Answer("Oko 16 km", true), new Answer("Oko 2 km", false)])]);
+        hunt.AddLocationChallenge("Kapije tvrđave", QuizLocation);
+        hunt.AddLocationChallenge("Podzemni hodnici", QuizLocation);
+        hunt.AddHiddenPoint(hunt.LocationChallenges[0].Id, Guid.NewGuid(), new Location(45.2522, 19.8615));
+        hunt.AddHiddenPoint(hunt.LocationChallenges[1].Id, Guid.NewGuid(), new Location(45.2509, 19.8641));
+        hunt.Publish();
+        return hunt.Start(Guid.NewGuid(), QuizLocation, StartedAt);
+    }
+
+    [Fact]
+    public void Started_attempt_whose_deadline_has_passed_is_interrupted_when_it_expires()
+    {
+        var attempt = CreateStartedAttempt();
+
+        attempt.Expire(StartedAt.AddHours(24).AddMinutes(1));
+
+        attempt.Status.Should().Be(AttemptStatus.Interrupted);
+    }
+
+    [Fact]
+    public void Started_attempt_whose_deadline_has_not_passed_stays_started_when_its_expiry_runs()
+    {
+        var attempt = CreateStartedAttempt();
+
+        attempt.Expire(StartedAt.AddHours(23).AddMinutes(59));
+
+        attempt.Status.Should().Be(AttemptStatus.Started);
+    }
+
+    [Fact]
+    public void Started_attempt_becomes_interrupted_when_it_is_abandoned()
+    {
+        var attempt = CreateStartedAttempt();
+
+        attempt.Abandon();
+
+        attempt.Status.Should().Be(AttemptStatus.Interrupted);
+    }
+
+    [Fact]
+    public void Interrupted_attempt_cannot_be_abandoned()
+    {
+        var attempt = CreateStartedAttempt();
+        attempt.Abandon();
+
+        var abandoning = () => attempt.Abandon();
+
+        abandoning.Should().Throw<DomainException>();
+        attempt.Status.Should().Be(AttemptStatus.Interrupted);
+    }
+}

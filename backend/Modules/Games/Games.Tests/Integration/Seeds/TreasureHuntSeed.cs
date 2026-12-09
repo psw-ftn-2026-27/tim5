@@ -12,6 +12,7 @@ internal static class TreasureHuntSeed
     public static readonly TreasureHunt DraftFortressHuntWithQuizAndTwoChallenges;
     // Ready to be published: a quiz and two location challenges, each with a hidden point.
     public static readonly TreasureHunt DraftRiversideHuntReadyForPublishing;
+    // Paid: Payment lists it as a product (HuntProductSeed).
     public static readonly TreasureHunt PublishedCityCenterHunt;
 
     static TreasureHuntSeed()

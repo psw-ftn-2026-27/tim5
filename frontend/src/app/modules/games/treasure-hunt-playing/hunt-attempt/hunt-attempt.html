@@ -1,0 +1,35 @@
+<div class="stack">
+  <p><a [routerLink]="['/games/hunts', id()]">Back to the treasure hunt</a></p>
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (attempt.isLoading() && !attempt.hasValue()) {
+    <p class="meta">Loading the attempt...</p>
+  } @else if (attempt.error()) {
+    <p class="error">You have no started attempt of this treasure hunt.</p>
+    <p><a [routerLink]="['/games/hunts', id()]">Open the treasure hunt</a></p>
+  } @else if (attempt.value(); as current) {
+    <h1>{{ current.huntName }}</h1>
+
+    <p class="meta">Started at {{ localTime(current.startedAt) }}</p>
+
+    <h2>Active challenge: {{ current.quiz.name }}</h2>
+
+    <p>{{ current.quiz.instructions }}</p>
+
+    <app-map [pins]="pins()" />
+
+    <div class="actions">
+      <button
+        class="button button--danger"
+        type="button"
+        [disabled]="pending()"
+        (click)="abandon()"
+      >
+        Abandon hunt
+      </button>
+    </div>
+  }
+</div>

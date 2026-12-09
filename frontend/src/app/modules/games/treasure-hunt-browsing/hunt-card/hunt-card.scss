@@ -1,0 +1,8 @@
+// The description excerpt: the start of the description, cut off after three lines.
+.excerpt {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
