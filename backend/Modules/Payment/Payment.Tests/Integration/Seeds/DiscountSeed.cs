@@ -42,6 +42,23 @@ internal static class DiscountSeed
         new DiscountPeriod(Today.AddDays(-2), Today.AddDays(5)),
         Today.AddDays(-3));
 
+    public static readonly Discount EndedDiscountWithSalesOfExplorer = new(
+        WellKnownUsers.Explorer,
+        [
+            new DiscountProduct(
+                ProductSeed.TourListedLongBeforeEndedDiscountWithSales.EntityId,
+                ProductSeed.TourListedLongBeforeEndedDiscountWithSales.OwnerId,
+                ProductSeed.TourListedLongBeforeEndedDiscountWithSales.Price),
+            new DiscountProduct(
+                ProductSeed.TourListedShortlyBeforeEndedDiscountWithSales.EntityId,
+                ProductSeed.TourListedShortlyBeforeEndedDiscountWithSales.OwnerId,
+                ProductSeed.TourListedShortlyBeforeEndedDiscountWithSales.Price)
+        ],
+        new DiscountPercentage(35),
+        new DiscountPeriod(Today.AddDays(-30), Today.AddDays(-21)),
+        Today.AddDays(-34));
+
     public static Discount[] All =>
-        [ScheduledDiscountOfExplorer, ActiveDiscountOfExplorer, EndedDiscountOfExplorer, ScheduledDiscountOfSecondExplorer, ActiveDiscountOfSecondExplorer];
+        [ScheduledDiscountOfExplorer, ActiveDiscountOfExplorer, EndedDiscountOfExplorer, ScheduledDiscountOfSecondExplorer, ActiveDiscountOfSecondExplorer,
+            EndedDiscountWithSalesOfExplorer];
 }

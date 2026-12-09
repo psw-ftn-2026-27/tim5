@@ -161,6 +161,27 @@ public class DiscountTests
         delete.Should().Throw<DomainException>();
     }
 
+    [Fact]
+    public void A_discount_that_is_not_ended_early_actually_lasts_through_its_end_date()
+    {
+        var discount = CreateDiscount();
+
+        var period = discount.GetActualPeriod();
+
+        period.Should().Be(new DateRange(StartDate, EndDate));
+    }
+
+    [Fact]
+    public void A_discount_ended_early_actually_lasts_through_the_day_it_was_ended()
+    {
+        var discount = CreateDiscount();
+        discount.EndEarly(Today.AddDays(3).ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc));
+
+        var period = discount.GetActualPeriod();
+
+        period.Should().Be(new DateRange(StartDate, Today.AddDays(3)));
+    }
+
     private static DiscountProduct OwnedProduct()
     {
         return new DiscountProduct(Guid.NewGuid(), OwnerId, new Price(100));
