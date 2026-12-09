@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Games.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(GamesDbContext))]
-    [Migration("20261208211612_AddTreasureHunts")]
+    [Migration("20261209140421_AddTreasureHunts")]
     partial class AddTreasureHunts
     {
         /// <inheritdoc />
@@ -95,6 +95,49 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("LocationChallenges", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.PlayerProgresses.Goal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("Deadline")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("FulfilledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PlayerProgressId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Progress")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("SetAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("TargetValue")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerProgressId");
+
+                    b.ToTable("Goals", "games");
                 });
 
             modelBuilder.Entity("Games.Domain.PlayerProgresses.PlayerProgress", b =>
@@ -367,6 +410,15 @@ namespace Games.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("StartLocation")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.PlayerProgresses.Goal", b =>
+                {
+                    b.HasOne("Games.Domain.PlayerProgresses.PlayerProgress", null)
+                        .WithMany("Goals")
+                        .HasForeignKey("PlayerProgressId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -721,6 +773,11 @@ namespace Games.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Games.Domain.LocationChallenges.LocationChallenge", b =>
                 {
                     b.Navigation("HiddenPoints");
+                });
+
+            modelBuilder.Entity("Games.Domain.PlayerProgresses.PlayerProgress", b =>
+                {
+                    b.Navigation("Goals");
                 });
 
             modelBuilder.Entity("Games.Domain.TreasureHunts.HuntLocationChallenge", b =>

@@ -772,6 +772,11 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Navigation("HiddenPoints");
                 });
 
+            modelBuilder.Entity("Games.Domain.PlayerProgresses.PlayerProgress", b =>
+                {
+                    b.Navigation("Goals");
+                });
+
             modelBuilder.Entity("Games.Domain.TreasureHunts.HuntLocationChallenge", b =>
                 {
                     b.Navigation("HiddenPoints");
@@ -782,9 +787,6 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Navigation("LocationChallenges");
 
                     b.Navigation("Quiz");
-            modelBuilder.Entity("Games.Domain.PlayerProgresses.PlayerProgress", b =>
-                {
-                    b.Navigation("Goals");
                 });
 #pragma warning restore 612, 618
         }
