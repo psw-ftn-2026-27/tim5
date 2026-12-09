@@ -14,6 +14,7 @@ internal static class TourExecutionSeed
 
     public static readonly Domain.TourExecutions.TourExecution ActiveFortressWithClockTowerCompletedOfTouristOnFortress;
     public static readonly Domain.TourExecutions.TourExecution AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned;
+    public static readonly Domain.TourExecutions.TourExecution CompletedFortressOfTouristWhoFinished;
 
     // Reviewing depends on how recent the last activity is, so these two executions are seeded relative to now.
     public static readonly Domain.TourExecutions.TourExecution RecentHalfOfOldTownOfReviewerWithoutReview;
@@ -44,6 +45,27 @@ internal static class TourExecutionSeed
             TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
         AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned.Abandon(new DateTime(2026, 11, 16, 13, 30, 0, DateTimeKind.Utc));
 
+        CompletedFortressOfTouristWhoFinished = new(
+            Guid.Parse("00000000-0000-0000-0008-000000000008"),
+            TourSeed.PublishedFortressWithSecrets.Id,
+            new Location(45.2517, 19.8620),
+            new DateTime(2026, 11, 15, 10, 0, 0, DateTimeKind.Utc));
+        CompletedFortressOfTouristWhoFinished.CompleteKeyPoint(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Id,
+            new DateTime(2026, 11, 15, 10, 5, 0, DateTimeKind.Utc),
+            false,
+            TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
+        CompletedFortressOfTouristWhoFinished.CompleteKeyPoint(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[1].Id,
+            new DateTime(2026, 11, 15, 10, 30, 0, DateTimeKind.Utc),
+            false,
+            TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
+        CompletedFortressOfTouristWhoFinished.CompleteKeyPoint(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[2].Id,
+            new DateTime(2026, 11, 15, 11, 0, 0, DateTimeKind.Utc),
+            true,
+            TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
+
         RecentHalfOfOldTownOfReviewerWithoutReview = new(
             TourPurchaseSeed.OldTownBoughtByReviewerWithoutReview.TouristId,
             TourSeed.PublishedOldTown.Id,
@@ -71,6 +93,7 @@ internal static class TourExecutionSeed
 
     public static Domain.TourExecutions.TourExecution[] All =>
         [ActiveOldTownOfTouristOnOldTown, ActiveFortressWithClockTowerCompletedOfTouristOnFortress,
-            AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned, RecentHalfOfOldTownOfReviewerWithoutReview,
+            AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned, CompletedFortressOfTouristWhoFinished,
+            RecentHalfOfOldTownOfReviewerWithoutReview,
             RecentHalfOfOldTownOfReviewerWithReview];
 }

@@ -1,6 +1,8 @@
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.Tours;
 using Exploration.Application.UploadedImages;
+using Exploration.Domain.TourExecutions;
+using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
 
 namespace Exploration.Infrastructure.Persistence.Tours;
@@ -14,9 +16,36 @@ internal sealed class TourAuthoringReadRepository : ITourAuthoringReadRepository
         _dbContext = dbContext;
     }
 
-    public Task<List<TourDto>> GetByAuthorAsync(Guid authorId)
+    // Every execution of the tour counts in the total, only completed ones in the completion percentage.
+    // A draft tour has neither indicator, and a tour without executions has no percentage.
+    public Task<List<TourWithIndicatorsDto>> GetByAuthorAsync(Guid authorId)
     {
-        return TourDtoProjection.ProjectToDtos(_dbContext.Tours.Where(tour => tour.AuthorId == authorId)).ToListAsync();
+        return _dbContext.Tours
+            .Where(tour => tour.AuthorId == authorId)
+            .Select(tour => new TourWithIndicatorsDto(
+                tour.Id,
+                tour.AuthorId,
+                tour.Name,
+                tour.Description,
+                tour.Difficulty,
+                tour.Tags,
+                tour.Status,
+                tour.PublishedAt,
+                tour.ArchivedAt,
+                tour.RecommendedGroupSize == null
+                    ? null
+                    : new GroupSizeDto(tour.RecommendedGroupSize.Min, tour.RecommendedGroupSize.Max),
+                tour.TransportTimes
+                    .Select(time => new TransportTimeDto(time.Transport, time.Minutes))
+                    .ToList(),
+                tour.Status == TourStatus.Draft
+                    ? null
+                    : _dbContext.TourExecutions.Count(execution => execution.TourId == tour.Id),
+                tour.Status == TourStatus.Draft || !_dbContext.TourExecutions.Any(execution => execution.TourId == tour.Id)
+                    ? null
+                    : _dbContext.TourExecutions.Count(execution => execution.TourId == tour.Id && execution.Status == TourExecutionStatus.Completed) * 100.0
+                        / _dbContext.TourExecutions.Count(execution => execution.TourId == tour.Id)))
+            .ToListAsync();
     }
 
     public Task<TourWithKeyPointsDto?> GetOwnedWithKeyPointsAsync(Guid tourId, Guid authorId)

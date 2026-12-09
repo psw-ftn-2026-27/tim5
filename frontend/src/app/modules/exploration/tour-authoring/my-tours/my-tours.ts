@@ -4,7 +4,7 @@ import { FormField, form, min, required } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { Analytics } from '../../../../shared/analytics/analytics';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { TourDto, TransportMode } from '../../api/exploration-api-types';
+import { TourWithIndicatorsDto, TransportMode } from '../../api/exploration-api-types';
 import { TourAuthoring } from '../tour-authoring';
 
 @Component({
@@ -17,7 +17,7 @@ export class MyTours {
   private readonly tourAuthoring = inject(TourAuthoring);
   private readonly analytics = inject(Analytics);
 
-  protected readonly tours = httpResource<TourDto[]>(() => '/api/exploration/tours/mine');
+  protected readonly tours = httpResource<TourWithIndicatorsDto[]>(() => '/api/exploration/tours/mine');
 
   // At most one form is open at a time: which tour it belongs to and which form it is.
   protected readonly activeTourId = signal<string | null>(null);
@@ -60,6 +60,11 @@ export class MyTours {
     min(path.amount, 1, { message: 'Amount must be greater than 0.' });
   });
 
+  // A tour without executions has no completion percentage, shown as a dash.
+  protected completion(percentage: number | null): string {
+    return percentage === null ? '–' : `${Math.round(percentage)}%`;
+  }
+
   protected closeForm(): void {
     this.activeTourId.set(null);
     this.activeForm.set(null);
@@ -71,7 +76,7 @@ export class MyTours {
     this.form().reset({ transport: 'Walking', minutes: 30 });
   }
 
-  protected selectGroupSize(tour: TourDto): void {
+  protected selectGroupSize(tour: TourWithIndicatorsDto): void {
     this.openForm(tour.id, 'group-size');
     this.groupSizeForm().reset({
       min: tour.recommendedGroupSize?.min ?? null,

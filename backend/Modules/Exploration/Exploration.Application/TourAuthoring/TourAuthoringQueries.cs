@@ -1,4 +1,3 @@
-using Exploration.Application.Tours;
 using Shared.Domain.Exceptions;
 
 namespace Exploration.Application.TourAuthoring;
@@ -12,7 +11,7 @@ public sealed class TourAuthoringQueries
         _tourAuthoringReadRepository = tourAuthoringReadRepository;
     }
 
-    public Task<List<TourDto>> GetByAuthorAsync(Guid authorId)
+    public Task<List<TourWithIndicatorsDto>> GetByAuthorAsync(Guid authorId)
     {
         return _tourAuthoringReadRepository.GetByAuthorAsync(authorId);
     }
