@@ -1,4 +1,5 @@
 using Exploration.Application.TourExecutions;
+using Exploration.Application.TourReviews;
 using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
 using Shared.Domain.Exceptions;
@@ -9,11 +10,16 @@ public sealed class TourStatisticsQueries
 {
     private readonly ITourRepository _tourRepository;
     private readonly ITourExecutionRepository _executionRepository;
+    private readonly ITourReviewReadRepository _reviewReadRepository;
 
-    public TourStatisticsQueries(ITourRepository tourRepository, ITourExecutionRepository executionRepository)
+    public TourStatisticsQueries(
+        ITourRepository tourRepository,
+        ITourExecutionRepository executionRepository,
+        ITourReviewReadRepository reviewReadRepository)
     {
         _tourRepository = tourRepository;
         _executionRepository = executionRepository;
+        _reviewReadRepository = reviewReadRepository;
     }
 
     public async Task<TourExecutionStatisticsDto> GetExecutionStatisticsAsync(Guid tourId, Guid authorId)
@@ -36,6 +42,17 @@ public sealed class TourStatisticsQueries
             summary.InProgress,
             summary.AverageDuration?.TotalMinutes,
             summary.Places.Select(ToDto).ToList());
+    }
+
+    public async Task<List<MonthlyRatingDto>> GetRatingsByMonthAsync(Guid tourId, Guid authorId)
+    {
+        var tour = await _tourRepository.GetByIdAsync(tourId);
+        if (tour is null || tour.AuthorId != authorId)
+        {
+            throw new NotFoundException($"Tour {tourId} does not exist.");
+        }
+
+        return await _reviewReadRepository.GetMonthlyAveragesAsync(tourId);
     }
 
     private static PlaceStatisticsDto ToDto(PlaceStatistics place)

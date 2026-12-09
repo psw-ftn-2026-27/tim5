@@ -24,7 +24,7 @@ public sealed class ShoppingCart : AggregateRoot
         Price price,
         Guid ownerId,
         bool isPurchased,
-        bool isArchived,
+        bool isUnavailable,
         IReadOnlyList<Guid> bundleProductIds)
     {
         if (_items.Any(item => item.EntityId == entityId))
@@ -32,7 +32,7 @@ public sealed class ShoppingCart : AggregateRoot
             throw new DomainException("The product is already in the cart.");
         }
 
-        if (isArchived)
+        if (isUnavailable)
         {
             throw new DomainException("The product is no longer for sale.");
         }
@@ -66,7 +66,7 @@ public sealed class ShoppingCart : AggregateRoot
     }
 
     public IReadOnlyList<OrderItem> Checkout(
-        IReadOnlyCollection<Guid> availableEntityIds,
+        IReadOnlyCollection<Guid> unavailableEntityIds,
         IReadOnlyDictionary<Guid, Price> currentPrices,
         int shownTotal)
     {
@@ -76,7 +76,7 @@ public sealed class ShoppingCart : AggregateRoot
         }
 
         var unavailableNames = _items
-            .Where(item => !availableEntityIds.Contains(item.EntityId))
+            .Where(item => unavailableEntityIds.Contains(item.EntityId))
             .Select(item => item.Name)
             .ToList();
         if (unavailableNames.Count > 0)

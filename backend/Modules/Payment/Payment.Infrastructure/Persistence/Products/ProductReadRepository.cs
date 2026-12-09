@@ -27,7 +27,7 @@ internal sealed class ProductReadRepository : IProductReadRepository
     {
         var products = await _dbContext.Products
             .Where(product => entityIds.Contains(product.EntityId))
-            .Select(product => new { product.EntityId, product.Name, product.OwnerId, FullPrice = product.Price.Value, product.IsArchived })
+            .Select(product => new { product.EntityId, product.Name, product.OwnerId, FullPrice = product.Price.Value })
             .ToListAsync();
 
         var productIds = products.Select(product => product.EntityId).ToList();
@@ -48,7 +48,6 @@ internal sealed class ProductReadRepository : IProductReadRepository
             product.Name,
             product.OwnerId,
             product.FullPrice,
-            product.IsArchived,
             discounts
                 .Where(discount => discount.ProductIds.Contains(product.EntityId))
                 .Select(discount => new DiscountTermsReadItemDto(
@@ -80,7 +79,7 @@ internal sealed class ProductReadRepository : IProductReadRepository
     public async Task<IReadOnlyList<BundleableProductDto>> GetBundleableProductsAsync(Guid ownerId)
     {
         return await _dbContext.Products
-            .Where(product => product.OwnerId == ownerId && !product.IsArchived)
+            .Where(product => product.OwnerId == ownerId)
             .Where(product => !_dbContext.Bundles.Any(bundle => bundle.Id == product.EntityId))
             .OrderBy(product => product.Name)
             .Select(product => new BundleableProductDto(product.EntityId, product.Name, product.Price.Value))

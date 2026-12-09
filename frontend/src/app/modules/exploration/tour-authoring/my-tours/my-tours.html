@@ -17,6 +17,7 @@
             <th scope="col">Status</th>
             <th scope="col">Executions</th>
             <th scope="col">Completion</th>
+            <th scope="col">Rating</th>
             <th scope="col">Transport times</th>
             <th scope="col">Recommended group size</th>
             <th scope="col">Actions</th>
@@ -33,7 +34,7 @@
                   <span class="meta">{{ tour.archivedAt.slice(0, 10) }}</span>
                 }
               </td>
-              <!-- A draft tour has no indicators, so both cells stay empty. -->
+              <!-- A draft tour has no indicators, so these cells stay empty. -->
               <td>
                 @if (tour.status !== 'Draft') {
                   {{ tour.executionCount }}
@@ -42,6 +43,15 @@
               <td>
                 @if (tour.status !== 'Draft') {
                   {{ completion(tour.completionPercentage) }}
+                }
+              </td>
+              <td>
+                @if (tour.status !== 'Draft') {
+                  @if (tour.averageRating === null) {
+                    <span class="meta">no ratings</span>
+                  } @else {
+                    {{ tour.averageRating.toFixed(1) }} / 5
+                  }
                 }
               </td>
               <td>
@@ -118,7 +128,7 @@
   
             @if (activeTourId() === tour.id || errorTourId() === tour.id) {
               <tr>
-                <td colspan="8">
+                <td colspan="9">
                   <div class="stack">
                     @if (activeTourId() === tour.id && activeForm() === 'transport-time') {
                       <form class="card card--narrow stack" (submit)="addTransportTime($event)">
@@ -275,7 +285,7 @@
             }
           } @empty {
             <tr>
-              <td colspan="8" class="meta">You have no tours yet.</td>
+              <td colspan="9" class="meta">You have no tours yet.</td>
             </tr>
           }
         </tbody>

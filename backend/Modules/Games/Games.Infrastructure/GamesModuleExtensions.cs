@@ -5,6 +5,7 @@ using Games.Application.HiddenPointAuthoring;
 using Games.Application.HuntChallengeAuthoring;
 using Games.Application.HuntHiddenPointAuthoring;
 using Games.Application.ImageViewing;
+using Games.Application.LeaderboardViewing;
 using Games.Application.LocationChallengeActivation;
 using Games.Application.LocationChallengeActivations;
 using Games.Application.LocationChallengeAuthoring;
@@ -19,16 +20,21 @@ using Games.Application.Quizzes;
 using Games.Application.SocialChallengeAuthoring;
 using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallenges;
+using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntAuthoring;
+using Games.Application.TreasureHuntBrowsing;
 using Games.Application.TreasureHuntLifecycle;
+using Games.Application.TreasureHuntPlaying;
 using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
+using Games.Contracts;
 using Games.Infrastructure.Persistence;
 using Games.Infrastructure.Persistence.LocationChallengeActivations;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.PlayerProgresses;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Games.Infrastructure.Persistence.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence.TreasureHunts;
 using Games.Infrastructure.Persistence.UploadedImages;
 using Microsoft.Extensions.Configuration;
@@ -61,6 +67,8 @@ public static class GamesModuleExtensions
         services.AddScoped<IUploadedImageReadRepository, UploadedImageReadRepository>();
         services.AddScoped<ITreasureHuntRepository, TreasureHuntRepository>();
         services.AddScoped<ITreasureHuntReadRepository, TreasureHuntReadRepository>();
+        services.AddScoped<ITreasureHuntAttemptRepository, TreasureHuntAttemptRepository>();
+        services.AddScoped<ITreasureHuntAttemptReadRepository, TreasureHuntAttemptReadRepository>();
 
         services.AddScoped<SocialChallengeAuthoringService>();
         services.AddScoped<SocialChallengeAuthoringQueries>();
@@ -83,10 +91,17 @@ public static class GamesModuleExtensions
         services.AddScoped<HuntChallengeAuthoringService>();
         services.AddScoped<HuntHiddenPointAuthoringService>();
         services.AddScoped<TreasureHuntLifecycleService>();
+        services.AddScoped<TreasureHuntBrowsingQueries>();
+        services.AddScoped<TreasureHuntPlayingService>();
+        services.AddScoped<TreasureHuntPlayingQueries>();
+        services.AddScoped<LeaderboardViewingQueries>();
         services.AddScoped<GoalSettingService>();
         services.AddScoped<GoalSettingQueries>();
 
+        services.AddScoped<IGamesApi, GamesApi>();
+
         services.AddScoped<IJobHandler, GoalExpiryJobHandler>();
+        services.AddScoped<IJobHandler, TreasureHuntAttemptExpiryJobHandler>();
 
         return services;
     }

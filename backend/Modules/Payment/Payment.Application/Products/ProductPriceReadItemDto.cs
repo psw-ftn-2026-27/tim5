@@ -5,5 +5,4 @@ public sealed record ProductPriceReadItemDto(
     string Name,
     Guid OwnerId,
     int FullPrice,
-    bool IsArchived,
     IReadOnlyList<DiscountTermsReadItemDto> Discounts);

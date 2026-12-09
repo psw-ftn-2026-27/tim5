@@ -1,4 +1,6 @@
 using Payment.Application.Bundles;
+using Exploration.Contracts;
+using Games.Contracts;
 using Payment.Application.Coupons;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
@@ -23,6 +25,8 @@ public sealed class ShoppingQueries
     private readonly IBundleRepository _bundleRepository;
     private readonly IProductRepository _productRepository;
     private readonly IPurchaseTokenRepository _purchaseTokenRepository;
+    private readonly IExplorationApi _explorationApi;
+    private readonly IGamesApi _gamesApi;
     private readonly BenefitCalculator _benefitCalculator;
 
     public ShoppingQueries(
@@ -34,6 +38,8 @@ public sealed class ShoppingQueries
         IBundleRepository bundleRepository,
         IProductRepository productRepository,
         IPurchaseTokenRepository purchaseTokenRepository,
+        IExplorationApi explorationApi,
+        IGamesApi gamesApi,
         BenefitCalculator benefitCalculator)
     {
         _productReadRepository = productReadRepository;
@@ -44,13 +50,28 @@ public sealed class ShoppingQueries
         _bundleRepository = bundleRepository;
         _productRepository = productRepository;
         _purchaseTokenRepository = purchaseTokenRepository;
+        _explorationApi = explorationApi;
+        _gamesApi = gamesApi;
         _benefitCalculator = benefitCalculator;
     }
 
     public async Task<ProductDto> GetProductAsync(Guid entityId)
     {
+        var unavailableTourIds = await _explorationApi.GetUnavailableToursAsync([entityId]);
+        var unavailableHuntIds = await _gamesApi.GetUnavailableHuntsAsync([entityId]);
+        if (unavailableTourIds.Contains(entityId) || unavailableHuntIds.Contains(entityId))
+        {
+            throw new NotFoundException($"Product {entityId} does not exist.");
+        }
+
+        var bundle = await _bundleRepository.GetByIdAsync(entityId);
+        if (bundle is { IsForSale: false })
+        {
+            throw new NotFoundException($"Product {entityId} does not exist.");
+        }
+
         var items = await _productReadRepository.GetPriceDetailsAsync([entityId]);
-        var item = items.SingleOrDefault(item => !item.IsArchived)
+        var item = items.SingleOrDefault()
             ?? throw new NotFoundException($"Product {entityId} does not exist.");
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
@@ -192,7 +213,7 @@ public sealed class ShoppingQueries
     {
         var products = await _productRepository.GetByEntitiesAsync(bundle.ProductIds);
         return products
-            .Select(product => new BundleProduct(product.EntityId, product.OwnerId, product.Price, product.IsArchived, false))
+            .Select(product => new BundleProduct(product.EntityId, product.OwnerId, product.Price, false, false))
             .ToList();
     }
 

@@ -48,8 +48,8 @@ export class HuntLocationChallengeDetails {
     return start ? [start, ...this.hiddenPointPins()] : this.hiddenPointPins();
   });
 
-  // One command runs at a time; its server message is shown above the hidden points,
-  // and a short message confirms each command the server accepted.
+  // One command runs at a time; its server message is shown under the map of the hidden
+  // point form, and a short message confirms each command the server accepted.
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly success = signal<string | null>(null);
@@ -76,13 +76,9 @@ export class HuntLocationChallengeDetails {
     return image ? [image] : [];
   });
   protected readonly imageError = signal<string | null>(null);
-  protected readonly canSavePoint = computed(
-    () =>
-      this.image() !== null &&
-      !this.image()?.uploading &&
-      this.pointLocation() !== null &&
-      !this.pending(),
-  );
+  // A missing image or location is reported only after the user has tried to save the point.
+  protected readonly saveAttempted = signal(false);
+  protected readonly saveBlocked = computed(() => this.pending() || this.image()?.uploading === true);
 
   protected async upload(file: File): Promise<void> {
     this.imageError.set(null);
@@ -109,6 +105,7 @@ export class HuntLocationChallengeDetails {
     this.error.set(null);
     this.success.set(null);
     this.editingPointId.set(point.id);
+    this.saveAttempted.set(false);
     this.pointLocation.set({ latitude: point.location.latitude, longitude: point.location.longitude });
     this.imageError.set(null);
     this.image.set({ key: point.imageId, previewUrl: point.imageUrl, uploading: false });
@@ -116,6 +113,7 @@ export class HuntLocationChallengeDetails {
 
   protected clearPointForm(): void {
     this.editingPointId.set(null);
+    this.saveAttempted.set(false);
     this.pointLocation.set(null);
     this.image.set(null);
     this.imageError.set(null);
@@ -123,6 +121,7 @@ export class HuntLocationChallengeDetails {
 
   protected async savePoint(event: Event): Promise<void> {
     event.preventDefault();
+    this.saveAttempted.set(true);
     const image = this.image();
     const location = this.pointLocation();
     if (image === null || location === null) {

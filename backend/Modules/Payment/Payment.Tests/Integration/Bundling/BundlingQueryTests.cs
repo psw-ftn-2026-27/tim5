@@ -13,12 +13,12 @@ public class BundlingQueryTests : BaseIntegrationTest
     public BundlingQueryTests(PaymentApiFactory factory) : base(factory) { }
 
     [Fact]
-    public async Task An_owner_sees_only_their_products_that_are_not_archived_and_not_bundles_as_bundleable()
+    public async Task An_owner_sees_only_their_available_products_that_are_not_bundles_as_bundleable()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var bundleIds = BundleSeed.All.Select(bundle => bundle.Id).ToList();
         var expectedIds = ProductSeed.All
-            .Where(product => product.OwnerId == WellKnownUsers.Explorer && !product.IsArchived)
+            .Where(product => product.OwnerId == WellKnownUsers.Explorer && product.EntityId != ProductSeed.ArchivedPaidTour.EntityId)
             .Where(product => !bundleIds.Contains(product.EntityId))
             .Select(product => product.EntityId);
 

@@ -1,5 +1,6 @@
 using Games.Domain.Quizzes;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -7,6 +8,8 @@ namespace Games.Domain.TreasureHunts;
 
 public sealed class TreasureHunt : AggregateRoot
 {
+    private const int StartDistanceInMeters = 50;
+
     private readonly List<HuntLocationChallenge> _locationChallenges = [];
 
     public string Name { get; private set; }
@@ -175,12 +178,93 @@ public sealed class TreasureHunt : AggregateRoot
         GetLocationChallenge(challengeId).RemoveHiddenPoint(pointId);
     }
 
-    // Its challenges are deleted together with it.
+    // The quiz itself already guarantees its location and at least one question.
+    public void Publish()
+    {
+        if (Status != ChallengeStatus.Draft)
+        {
+            throw new DomainException("Only a draft treasure hunt can be published.");
+        }
+        if (Quiz is null)
+        {
+            throw new DomainException("A treasure hunt requires a quiz before it is published.");
+        }
+        if (_locationChallenges.Count < 2)
+        {
+            throw new DomainException("A treasure hunt requires at least two location challenges before it is published.");
+        }
+        if (_locationChallenges.Any(challenge => challenge.HiddenPoints.Count == 0))
+        {
+            throw new DomainException("Every location challenge of a treasure hunt requires a hidden point before it is published.");
+        }
+
+        Status = ChallengeStatus.Published;
+    }
+
+    // Attempts already started may still be finished.
+    public void Retire()
+    {
+        if (Status != ChallengeStatus.Published)
+        {
+            throw new DomainException("Only a published treasure hunt can be retired.");
+        }
+
+        Status = ChallengeStatus.Retired;
+    }
+
+    public void Archive()
+    {
+        if (Status != ChallengeStatus.Draft && Status != ChallengeStatus.Retired)
+        {
+            throw new DomainException("Only a draft or retired treasure hunt can be archived.");
+        }
+
+        Status = ChallengeStatus.Archived;
+    }
+
+    // Does not change the hunt: each user's attempt is a separate aggregate. A published hunt
+    // always has a quiz, and the quiz's location is where the hunt starts.
+    public TreasureHuntAttempt Start(Guid userId, Location userPosition, DateTime now)
+    {
+        if (Status != ChallengeStatus.Published)
+        {
+            throw new DomainException("Only a published treasure hunt can be started.");
+        }
+        if (userPosition.DistanceTo(Quiz!.Location) > StartDistanceInMeters)
+        {
+            throw new DomainException($"Come within {StartDistanceInMeters} m of the quiz to start the treasure hunt.");
+        }
+
+        return new TreasureHuntAttempt(userId, Id, now);
+    }
+
+    // Only the quiz sees which answers are correct.
+    public QuizResult GradeQuiz(IReadOnlyList<int> selectedAnswers)
+    {
+        return GetQuiz().Grade(selectedAnswers);
+    }
+
+    // The circle a user searches in: from the challenge's start location to its farthest hidden point, plus
+    // extraMeters, so the circle does not give the points away. A published hunt's every challenge has a hidden point.
+    public double AreaRadiusOf(int orderNumber, double extraMeters)
+    {
+        var challenge = _locationChallenges.FirstOrDefault(challenge => challenge.OrderNumber == orderNumber);
+        if (challenge is null)
+        {
+            throw new NotFoundException($"The treasure hunt has no location challenge with order number {orderNumber}.");
+        }
+
+        var farthestPointDistance = challenge.HiddenPoints.Max(point => challenge.StartLocation.DistanceTo(point.Location));
+        return farthestPointDistance + extraMeters;
+    }
+
+    // Its challenges are deleted together with it. A hunt that was ever published is
+    // never deleted, because Payment and the leaderboard still refer to it.
     public void Delete()
     {
-        if (Status != ChallengeStatus.Draft && Status != ChallengeStatus.Archived)
+        if (Status != ChallengeStatus.Draft)
         {
-            throw new DomainException("Only a draft or archived treasure hunt can be deleted.");
+            throw new DomainException("Only a draft treasure hunt can be deleted.");
         }
     }
 

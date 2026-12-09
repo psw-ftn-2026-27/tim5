@@ -104,12 +104,12 @@ public class BundleTests
     }
 
     [Fact]
-    public void A_bundle_with_an_archived_product_is_not_published()
+    public void A_bundle_with_an_unavailable_product_is_not_published()
     {
         var products = OwnedProducts();
         var bundle = new Bundle(OwnerId, "Fortresses", new Price(250), products);
 
-        var publish = () => bundle.Publish(OwnerId, [products[0], products[1] with { IsArchived = true }]);
+        var publish = () => bundle.Publish(OwnerId, [products[0], products[1] with { IsUnavailable = true }]);
 
         publish.Should().Throw<DomainException>();
     }
@@ -180,48 +180,6 @@ public class BundleTests
     }
 
     [Fact]
-    public void A_published_bundle_is_archived_when_one_of_its_products_is_archived()
-    {
-        var bundle = CreatePublishedBundle();
-
-        bundle.ArchiveBecauseProductArchived(bundle.ProductIds[0]);
-
-        bundle.Status.Should().Be(BundleStatus.Archived);
-    }
-
-    [Fact]
-    public void A_draft_bundle_stays_a_draft_when_one_of_its_products_is_archived()
-    {
-        var bundle = CreateBundle();
-
-        bundle.ArchiveBecauseProductArchived(bundle.ProductIds[0]);
-
-        bundle.Status.Should().Be(BundleStatus.Draft);
-    }
-
-    [Fact]
-    public void An_archived_bundle_stays_archived_when_one_of_its_products_is_archived_again()
-    {
-        var bundle = CreatePublishedBundle();
-        bundle.Archive(OwnerId);
-
-        var archive = () => bundle.ArchiveBecauseProductArchived(bundle.ProductIds[0]);
-
-        archive.Should().NotThrow();
-        bundle.Status.Should().Be(BundleStatus.Archived);
-    }
-
-    [Fact]
-    public void A_published_bundle_stays_published_when_a_product_outside_it_is_archived()
-    {
-        var bundle = CreatePublishedBundle();
-
-        bundle.ArchiveBecauseProductArchived(Guid.NewGuid());
-
-        bundle.Status.Should().Be(BundleStatus.Published);
-    }
-
-    [Fact]
     public void The_price_for_a_buyer_is_lowered_by_the_regular_prices_of_the_bundle_products_they_already_own()
     {
         var products = OwnedProducts();
@@ -252,6 +210,18 @@ public class BundleTests
         var bundle = CreatePublishedBundle(products);
 
         var buy = () => bundle.EnsureCanBeBought(products, products.Select(product => product.ProductId).ToList());
+
+        buy.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void An_archived_bundle_cannot_be_bought()
+    {
+        var products = OwnedProducts();
+        var bundle = CreatePublishedBundle(products);
+        bundle.Archive(OwnerId);
+
+        var buy = () => bundle.EnsureCanBeBought(products, []);
 
         buy.Should().Throw<DomainException>();
     }

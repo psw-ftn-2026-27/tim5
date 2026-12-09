@@ -1,8 +1,12 @@
 using System.Net;
+using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Application.TreasureHuntLifecycle;
+using Games.Domain.SocialChallenges;
 using Games.Domain.TreasureHunts;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Payment.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
 
@@ -11,6 +15,230 @@ namespace Games.Tests.Integration.TreasureHuntLifecycle;
 public class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
 {
     public TreasureHuntLifecycleCommandTests(GamesApiFactory factory) : base(factory) { }
+
+    [Fact]
+    public async Task Administrator_publishes_a_paid_hunt_and_payment_lists_it_at_that_price()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.DraftRiversideHuntReadyForPublishing.Id;
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var productCountBefore = arrangeContext.Products.Count();
+
+        var response = await client.PostAsJsonAsync($"/api/games/treasure-hunts/{huntId}/publish", new PriceDto(false, 500));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Published);
+        using var paymentContext = Factory.CreateContext<PaymentDbContext>();
+        paymentContext.Products.Count().Should().Be(productCountBefore + 1);
+        var product = paymentContext.Products.Single(product => product.EntityId == huntId);
+        product.Price.Value.Should().Be(500);
+        product.OwnerId.Should().Be(WellKnownUsers.Administrator);
+    }
+
+    [Fact]
+    public async Task Administrator_publishes_a_free_hunt_and_payment_lists_no_product_for_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.DraftRiversideHuntReadyForPublishing.Id;
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var productCountBefore = arrangeContext.Products.Count();
+
+        var response = await client.PostAsJsonAsync($"/api/games/treasure-hunts/{huntId}/publish", new PriceDto(true, 0));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Published);
+        using var paymentContext = Factory.CreateContext<PaymentDbContext>();
+        paymentContext.Products.Count().Should().Be(productCountBefore);
+        paymentContext.Products.Should().NotContain(product => product.EntityId == huntId);
+    }
+
+    [Fact]
+    public async Task Incomplete_hunt_is_not_published_stays_a_draft_and_payment_lists_no_product_for_it()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.DraftFortressHuntWithQuizAndTwoChallenges.Id;
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var productCountBefore = arrangeContext.Products.Count();
+
+        var response = await client.PostAsJsonAsync($"/api/games/treasure-hunts/{huntId}/publish", new PriceDto(false, 500));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Draft);
+        using var paymentContext = Factory.CreateContext<PaymentDbContext>();
+        paymentContext.Products.Count().Should().Be(productCountBefore);
+        paymentContext.Products.Should().NotContain(product => product.EntityId == huntId);
+    }
+
+    [Fact]
+    public async Task Publishing_a_hunt_that_does_not_exist_is_rejected_and_payment_lists_no_product()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var productCountBefore = arrangeContext.Products.Count();
+
+        var response = await client.PostAsJsonAsync($"/api/games/treasure-hunts/{Guid.NewGuid()}/publish", new PriceDto(false, 500));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var paymentContext = Factory.CreateContext<PaymentDbContext>();
+        paymentContext.Products.Count().Should().Be(productCountBefore);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_publish_a_hunt()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/games/treasure-hunts/{TreasureHuntSeed.DraftRiversideHuntReadyForPublishing.Id}/publish", new PriceDto(false, 500));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_publish_a_hunt()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/games/treasure-hunts/{TreasureHuntSeed.DraftRiversideHuntReadyForPublishing.Id}/publish", new PriceDto(false, 500));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Administrator_retires_a_published_hunt_and_it_is_stored_as_retired()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.PublishedCityCenterHunt.Id;
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{huntId}/retire", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Retired);
+    }
+
+    [Fact]
+    public async Task Draft_hunt_is_not_retired_and_stays_a_draft()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.DraftDanubeHuntWithoutChallenges.Id;
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{huntId}/retire", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Draft);
+    }
+
+    [Fact]
+    public async Task Retiring_a_hunt_that_does_not_exist_is_rejected()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{Guid.NewGuid()}/retire", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_retire_a_hunt()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.PublishedCityCenterHunt.Id}/retire", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_retire_a_hunt()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.PublishedCityCenterHunt.Id}/retire", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Administrator_archives_a_draft_hunt_and_it_is_stored_as_archived()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.DraftDanubeHuntWithoutChallenges.Id;
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{huntId}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Archived);
+    }
+
+    [Fact]
+    public async Task Administrator_archives_a_retired_hunt_and_its_completed_attempts_get_the_badges_for_their_places()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.RetiredMuseumHunt.Id;
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{huntId}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Archived);
+        var placesByAttemptId = assertContext.TreasureHuntAttempts
+            .Where(attempt => attempt.HuntId == huntId)
+            .ToDictionary(attempt => attempt.Id, attempt => attempt.Badge == null ? (int?)null : attempt.Badge.Place);
+        placesByAttemptId[TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInOneHour.Id].Should().Be(1);
+        placesByAttemptId[TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInTwoHours.Id].Should().Be(2);
+        placesByAttemptId[TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInThreeHours.Id].Should().Be(3);
+        placesByAttemptId[TreasureHuntAttemptSeed.PlayerWithAnInterruptedMuseumAttempt.Id].Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Published_hunt_is_not_archived_and_stays_published()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var huntId = TreasureHuntSeed.PublishedCityCenterHunt.Id;
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{huntId}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Published);
+    }
+
+    [Fact]
+    public async Task Archiving_a_hunt_that_does_not_exist_is_rejected()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{Guid.NewGuid()}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_archive_a_hunt()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.DraftDanubeHuntWithoutChallenges.Id}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Explorer_cannot_archive_a_hunt()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{TreasureHuntSeed.DraftDanubeHuntWithoutChallenges.Id}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 
     [Fact]
     public async Task Administrator_deletes_a_draft_hunt_and_neither_it_nor_its_challenges_are_stored()

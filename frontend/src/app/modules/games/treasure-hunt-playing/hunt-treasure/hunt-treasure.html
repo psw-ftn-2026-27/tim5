@@ -1,0 +1,28 @@
+<div class="stack">
+  <p><a [routerLink]="['/games/hunts', id()]">Back to the treasure hunt</a></p>
+
+  @if (treasure.isLoading()) {
+    <p class="meta">Loading the treasure...</p>
+  } @else if (treasure.error()) {
+    <p class="error">You have not completed this treasure hunt.</p>
+    <p><a [routerLink]="['/games/hunts', id()]">Open the treasure hunt</a></p>
+  } @else if (treasure.value(); as current) {
+    <h1>{{ current.huntName }}</h1>
+
+    <section class="card stack">
+      <p class="success">You found the treasure!</p>
+      <p>Duration: {{ formatDuration(current.durationInMinutes) }}</p>
+      <p>You earned {{ current.xp }} XP.</p>
+
+      @for (title of current.titles; track title) {
+        <p>
+          New title: <span class="badge">{{ title }}</span>
+        </p>
+      } @empty {
+        <p class="meta">No new title this time.</p>
+      }
+    </section>
+
+    <p><a routerLink="/games/progress">View progress</a></p>
+  }
+</div>

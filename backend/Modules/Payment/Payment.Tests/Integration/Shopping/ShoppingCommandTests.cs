@@ -254,7 +254,7 @@ public class ShoppingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Paying_a_cart_with_a_product_archived_after_it_was_added_is_rejected_and_leaves_the_cart_the_wallet_the_tokens_and_the_purchases_unchanged()
+    public async Task Paying_a_cart_with_a_tour_archived_in_exploration_is_rejected_and_leaves_the_cart_the_wallet_the_tokens_and_the_purchases_unchanged()
     {
         var seededCart = ShoppingCartSeed.BuyersCartWithArchivedTour;
         var seededWallet = WalletSeed.BuyersWalletWithArchivedTourInCart;
@@ -280,10 +280,31 @@ public class ShoppingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Tourist_pays_a_product_unknown_to_exploration_and_gets_a_token_and_a_purchase_record()
+    public async Task Paying_a_cart_with_a_treasure_hunt_that_is_not_published_in_games_is_rejected_and_leaves_the_cart_the_tokens_and_the_purchases_unchanged()
     {
-        var seededCart = ShoppingCartSeed.BuyersCartWithProductUnknownToExploration;
-        var product = ProductSeed.PaidProductUnknownToExploration;
+        var seededCart = ShoppingCartSeed.BuyersCartWithDraftHunt;
+        var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
+        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+        var tokenCountBefore = arrangeContext.PurchaseTokens.Count();
+        var purchaseCountBefore = arrangeContext.Purchases.Count();
+
+        var response = await client.PostAsJsonAsync(
+            "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, ProductSeed.PaidDraftHunt.Price.Value));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.ShoppingCarts.Single(cart => cart.Id == seededCart.Id).Items
+            .Select(item => item.EntityId)
+            .Should().BeEquivalentTo(seededCart.Items.Select(item => item.EntityId));
+        assertContext.PurchaseTokens.Count().Should().Be(tokenCountBefore);
+        assertContext.Purchases.Count().Should().Be(purchaseCountBefore);
+    }
+
+    [Fact]
+    public async Task Tourist_pays_a_published_paid_treasure_hunt_and_gets_a_token_and_a_purchase_record_and_an_empty_cart()
+    {
+        var seededCart = ShoppingCartSeed.BuyersCartWithPublishedHunt;
+        var product = ProductSeed.PaidPublishedHunt;
         var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
         var purchaseCountBefore = arrangeContext.Purchases.Count(purchase => purchase.TouristId == seededCart.TouristId);

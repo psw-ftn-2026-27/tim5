@@ -6,6 +6,7 @@ import {
   HuntLocationChallengeInputDto,
   HuntLocationChallengeMoveDto,
   HuntQuizInputDto,
+  PriceDto,
   TreasureHuntDto,
   TreasureHuntInputDto,
   UploadedImageDto,
@@ -24,6 +25,18 @@ export class TreasureHuntAuthoring {
 
   async update(id: string, dto: TreasureHuntInputDto): Promise<void> {
     await firstValueFrom(this.http.put<void>(`${BASE_URL}/${id}`, dto));
+  }
+
+  async publish(id: string, dto: PriceDto): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/publish`, dto));
+  }
+
+  async retire(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/retire`, null));
+  }
+
+  async archive(id: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${BASE_URL}/${id}/archive`, null));
   }
 
   async delete(id: string): Promise<void> {

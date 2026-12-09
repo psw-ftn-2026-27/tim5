@@ -14,6 +14,8 @@
   } @else if (hunt.value(); as current) {
     <h1>{{ current.name }}</h1>
 
+    <p><a [routerLink]="['/games/hunts', current.id, 'leaderboard']">Leaderboard</a></p>
+
     @if (openForm() === 'hunt') {
       <form class="card stack" (submit)="saveHunt($event)">
         <h2>Edit treasure hunt</h2>

@@ -49,9 +49,9 @@ public sealed class Bundle : AggregateRoot
             throw new DomainException("A bundle needs at least two products to be published.");
         }
 
-        if (products.Any(product => product.IsArchived))
+        if (products.Any(product => product.IsUnavailable))
         {
-            throw new DomainException("A bundle with an archived product cannot be published.");
+            throw new DomainException("A bundle with an unavailable product cannot be published.");
         }
 
         EnsurePriceBelowSum(Price, products, PriceNotBelowSumMessage);
@@ -71,14 +71,6 @@ public sealed class Bundle : AggregateRoot
         Status = BundleStatus.Archived;
     }
 
-    public void ArchiveBecauseProductArchived(Guid productId)
-    {
-        if (Status == BundleStatus.Published && _productIds.Contains(productId))
-        {
-            Status = BundleStatus.Archived;
-        }
-    }
-
     public BuyerBundlePrice PriceFor(IReadOnlyList<BundleProduct> products, IReadOnlyCollection<Guid> ownedProductIds)
     {
         var ownedDeduction = products
@@ -88,8 +80,15 @@ public sealed class Bundle : AggregateRoot
         return new BuyerBundlePrice(Price.Value, ownedDeduction);
     }
 
+    public bool IsForSale => Status == BundleStatus.Published;
+
     public void EnsureCanBeBought(IReadOnlyList<BundleProduct> products, IReadOnlyCollection<Guid> ownedProductIds)
     {
+        if (!IsForSale)
+        {
+            throw new DomainException("The bundle is no longer for sale.");
+        }
+
         if (_productIds.All(ownedProductIds.Contains))
         {
             throw new DomainException("You already own every product in this bundle.");

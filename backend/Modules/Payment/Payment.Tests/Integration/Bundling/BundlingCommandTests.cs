@@ -40,7 +40,7 @@ public class BundlingCommandTests : BaseIntegrationTest
     public async Task An_administrator_creates_a_bundle_from_their_products()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
-        var dto = new SaveBundleDto("Potrage Petrovaradina", 60, [ProductSeed.PaidProductUnknownToExploration.EntityId]);
+        var dto = new SaveBundleDto("Potrage Petrovaradina", 60, [ProductSeed.PaidPublishedHunt.EntityId]);
         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
         var bundlesBefore = arrangeContext.Bundles.Count();
 
@@ -53,7 +53,7 @@ public class BundlingCommandTests : BaseIntegrationTest
         var stored = assertContext.Bundles.Single(bundle => bundle.Id == created!.Id);
         stored.OwnerId.Should().Be(WellKnownUsers.Administrator);
         stored.Status.Should().Be(BundleStatus.Draft);
-        stored.ProductIds.Should().Equal(ProductSeed.PaidProductUnknownToExploration.EntityId);
+        stored.ProductIds.Should().Equal(ProductSeed.PaidPublishedHunt.EntityId);
     }
 
     [Fact]
@@ -198,7 +198,6 @@ public class BundlingCommandTests : BaseIntegrationTest
         product.Name.Should().Be(bundle.Name);
         product.OwnerId.Should().Be(bundle.OwnerId);
         product.Price.Should().Be(bundle.Price);
-        product.IsArchived.Should().BeFalse();
     }
 
     [Fact]
@@ -226,7 +225,7 @@ public class BundlingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task An_owner_archives_their_published_bundle_and_its_product_is_archived()
+    public async Task An_owner_archives_their_published_bundle()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
         var bundleId = BundleSeed.PublishedBundleOfExplorer.Id;
@@ -236,7 +235,6 @@ public class BundlingCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<PaymentDbContext>();
         assertContext.Bundles.Single(stored => stored.Id == bundleId).Status.Should().Be(BundleStatus.Archived);
-        assertContext.Products.Single(product => product.EntityId == bundleId).IsArchived.Should().BeTrue();
     }
 
     [Fact]
