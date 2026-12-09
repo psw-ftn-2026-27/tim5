@@ -1,3 +1,5 @@
+using Exploration.Contracts;
+using Games.Contracts;
 using Payment.Application.Coupons;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
@@ -17,6 +19,8 @@ public sealed class ShoppingQueries
     private readonly ICouponRepository _couponRepository;
     private readonly IGiftCardRepository _giftCardRepository;
     private readonly IPurchaseReadRepository _purchaseReadRepository;
+    private readonly IExplorationApi _explorationApi;
+    private readonly IGamesApi _gamesApi;
     private readonly BenefitCalculator _benefitCalculator;
 
     public ShoppingQueries(
@@ -25,6 +29,8 @@ public sealed class ShoppingQueries
         ICouponRepository couponRepository,
         IGiftCardRepository giftCardRepository,
         IPurchaseReadRepository purchaseReadRepository,
+        IExplorationApi explorationApi,
+        IGamesApi gamesApi,
         BenefitCalculator benefitCalculator)
     {
         _productReadRepository = productReadRepository;
@@ -32,13 +38,22 @@ public sealed class ShoppingQueries
         _couponRepository = couponRepository;
         _giftCardRepository = giftCardRepository;
         _purchaseReadRepository = purchaseReadRepository;
+        _explorationApi = explorationApi;
+        _gamesApi = gamesApi;
         _benefitCalculator = benefitCalculator;
     }
 
     public async Task<ProductDto> GetProductAsync(Guid entityId)
     {
+        var unavailableTourIds = await _explorationApi.GetUnavailableToursAsync([entityId]);
+        var unavailableHuntIds = await _gamesApi.GetUnavailableHuntsAsync([entityId]);
+        if (unavailableTourIds.Contains(entityId) || unavailableHuntIds.Contains(entityId))
+        {
+            throw new NotFoundException($"Product {entityId} does not exist.");
+        }
+
         var items = await _productReadRepository.GetPriceDetailsAsync([entityId]);
-        var item = items.SingleOrDefault(item => !item.IsArchived)
+        var item = items.SingleOrDefault()
             ?? throw new NotFoundException($"Product {entityId} does not exist.");
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 

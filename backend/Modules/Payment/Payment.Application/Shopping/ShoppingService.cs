@@ -1,3 +1,5 @@
+using Exploration.Contracts;
+using Games.Contracts;
 using Payment.Application.Coupons;
 using Payment.Application.Discounts;
 using Payment.Application.GiftCards;
@@ -26,6 +28,8 @@ public sealed class ShoppingService
     private readonly ICouponRepository _couponRepository;
     private readonly IGiftCardRepository _giftCardRepository;
     private readonly IPurchaseRepository _purchaseRepository;
+    private readonly IExplorationApi _explorationApi;
+    private readonly IGamesApi _gamesApi;
     private readonly BenefitCalculator _benefitCalculator;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -38,6 +42,8 @@ public sealed class ShoppingService
         ICouponRepository couponRepository,
         IGiftCardRepository giftCardRepository,
         IPurchaseRepository purchaseRepository,
+        IExplorationApi explorationApi,
+        IGamesApi gamesApi,
         BenefitCalculator benefitCalculator,
         IUnitOfWork unitOfWork)
     {
@@ -49,6 +55,8 @@ public sealed class ShoppingService
         _couponRepository = couponRepository;
         _giftCardRepository = giftCardRepository;
         _purchaseRepository = purchaseRepository;
+        _explorationApi = explorationApi;
+        _gamesApi = gamesApi;
         _benefitCalculator = benefitCalculator;
         _unitOfWork = unitOfWork;
     }
@@ -62,6 +70,7 @@ public sealed class ShoppingService
         var currentPrice = GetCurrentPrice(product, discounts, DateOnly.FromDateTime(DateTime.UtcNow));
 
         var token = await _purchaseTokenRepository.GetByTouristAndEntityAsync(touristId, product.EntityId);
+        var unavailableEntityIds = await GetUnavailableEntityIdsAsync([product.EntityId]);
 
         var cart = await _shoppingCartRepository.GetByTouristAsync(touristId);
         if (cart is null)
@@ -70,7 +79,7 @@ public sealed class ShoppingService
             _shoppingCartRepository.Add(cart);
         }
 
-        cart.AddItem(product.EntityId, product.Name, currentPrice, product.OwnerId, token is not null, product.IsArchived);
+        cart.AddItem(product.EntityId, product.Name, currentPrice, product.OwnerId, token is not null, unavailableEntityIds.Contains(product.EntityId));
         await _unitOfWork.SaveChangesAsync();
     }
 
@@ -100,10 +109,7 @@ public sealed class ShoppingService
             ? await _giftCardRepository.GetByIdAsync(giftCardId)
             : null;
 
-        var availableEntityIds = products.Values
-            .Where(product => !product.IsArchived)
-            .Select(product => product.EntityId)
-            .ToList();
+        var unavailableEntityIds = await GetUnavailableEntityIdsAsync(entityIds);
 
         if (checkout.GiftCardId is not null && giftCard is null)
         {
@@ -111,7 +117,7 @@ public sealed class ShoppingService
         }
 
         // Validate the empty-cart, availability and price rules before changing any tracked purchase state.
-        var checkedOutItems = cart.Checkout(availableEntityIds, currentPrices, checkout.ShownTotal);
+        var checkedOutItems = cart.Checkout(unavailableEntityIds, currentPrices, checkout.ShownTotal);
 
         var items = checkedOutItems
             .Select(item => new CheckoutItem(item.EntityId, item.Name, item.Price.Value, products[item.EntityId].OwnerId))
@@ -160,6 +166,13 @@ public sealed class ShoppingService
 
         await _unitOfWork.SaveChangesAsync();
         return purchase.Id;
+    }
+
+    private async Task<IReadOnlyCollection<Guid>> GetUnavailableEntityIdsAsync(IReadOnlyCollection<Guid> entityIds)
+    {
+        var unavailableTourIds = await _explorationApi.GetUnavailableToursAsync(entityIds);
+        var unavailableHuntIds = await _gamesApi.GetUnavailableHuntsAsync(entityIds);
+        return unavailableTourIds.Union(unavailableHuntIds).ToList();
     }
 
     private async Task<Dictionary<Guid, Product>> GetProductsAsync(IReadOnlyList<Guid> entityIds)

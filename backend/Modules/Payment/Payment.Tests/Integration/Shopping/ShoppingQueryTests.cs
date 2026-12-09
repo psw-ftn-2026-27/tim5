@@ -66,11 +66,11 @@ public class ShoppingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Product_that_is_archived_is_rejected_as_not_existing()
+    public async Task Treasure_hunt_that_is_not_published_in_games_is_not_found_on_its_product_page()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
 
-        var response = await client.GetAsync($"/api/payment/products/{ProductSeed.ArchivedPaidTour.EntityId}");
+        var response = await client.GetAsync($"/api/payment/products/{ProductSeed.PaidDraftHunt.EntityId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }

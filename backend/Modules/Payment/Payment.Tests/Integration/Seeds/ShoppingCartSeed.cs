@@ -17,7 +17,9 @@ internal static class ShoppingCartSeed
 
     public static readonly ShoppingCart CartWithOnlyFreeTourOfTouristWithoutWallet = new(Guid.Parse("00000000-0000-0000-0005-000000000002"));
 
-    public static readonly ShoppingCart BuyersCartWithProductUnknownToExploration = new(WalletSeed.BuyersWalletWithProductUnknownToExplorationInCart.TouristId);
+    public static readonly ShoppingCart BuyersCartWithPublishedHunt = new(WalletSeed.BuyersWalletWithPublishedHuntInCart.TouristId);
+
+    public static readonly ShoppingCart BuyersCartWithDraftHunt = new(WalletSeed.BuyersWalletWithDraftHuntInCart.TouristId);
 
     public static readonly ShoppingCart BuyersCartWithDiscountedTour = new(WalletSeed.BuyersWalletWithDiscountedTourInCart.TouristId);
 
@@ -45,8 +47,10 @@ internal static class ShoppingCartSeed
             ProductSeed.ArchivedPaidTour.EntityId, ProductSeed.ArchivedPaidTour.Name, ProductSeed.ArchivedPaidTour.Price, ProductSeed.ArchivedPaidTour.OwnerId, false, false);
         CartWithOnlyFreeTourOfTouristWithoutWallet.AddItem(
             ProductSeed.PublishedFreeTour.EntityId, ProductSeed.PublishedFreeTour.Name, ProductSeed.PublishedFreeTour.Price, ProductSeed.PublishedFreeTour.OwnerId, false, false);
-        BuyersCartWithProductUnknownToExploration.AddItem(
-            ProductSeed.PaidProductUnknownToExploration.EntityId, ProductSeed.PaidProductUnknownToExploration.Name, ProductSeed.PaidProductUnknownToExploration.Price, ProductSeed.PaidProductUnknownToExploration.OwnerId, false, false);
+        BuyersCartWithPublishedHunt.AddItem(
+            ProductSeed.PaidPublishedHunt.EntityId, ProductSeed.PaidPublishedHunt.Name, ProductSeed.PaidPublishedHunt.Price, ProductSeed.PaidPublishedHunt.OwnerId, false, false);
+        BuyersCartWithDraftHunt.AddItem(
+            ProductSeed.PaidDraftHunt.EntityId, ProductSeed.PaidDraftHunt.Name, ProductSeed.PaidDraftHunt.Price, ProductSeed.PaidDraftHunt.OwnerId, false, false);
         BuyersCartWithDiscountedTour.AddItem(
             ProductSeed.SecondPaidTour.EntityId,
             ProductSeed.SecondPaidTour.Name,
@@ -70,5 +74,5 @@ internal static class ShoppingCartSeed
     }
 
     public static ShoppingCart[] All => [SecondExplorersCartWithPaidTour, CartWithTwoTours, BuyersCartWithEnoughEC, BuyersCartShortOfEC, BuyersCartWithArchivedTour, CartWithOnlyFreeTourOfTouristWithoutWallet,
-            BuyersCartWithProductUnknownToExploration, BuyersCartWithDiscountedTour, CartWithTourOfDiscountEndedEarlyAtDiscountedPrice, SecondCartWithTourOfDiscountEndedEarlyAtDiscountedPrice];
+            BuyersCartWithPublishedHunt, BuyersCartWithDraftHunt, BuyersCartWithDiscountedTour, CartWithTourOfDiscountEndedEarlyAtDiscountedPrice, SecondCartWithTourOfDiscountEndedEarlyAtDiscountedPrice];
 }

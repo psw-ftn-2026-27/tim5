@@ -23,7 +23,9 @@ internal static class WalletSeed
 
     public static readonly Wallet BuyersWalletWithArchivedTourInCart = new(Guid.Parse("00000000-0000-0000-0002-000000000008"));
 
-    public static readonly Wallet BuyersWalletWithProductUnknownToExplorationInCart = new(Guid.Parse("00000000-0000-0000-0002-000000000010"));
+    public static readonly Wallet BuyersWalletWithPublishedHuntInCart = new(Guid.Parse("00000000-0000-0000-0002-000000000010"));
+
+    public static readonly Wallet BuyersWalletWithDraftHuntInCart = new(Guid.Parse("00000000-0000-0000-0002-000000000011"));
 
     public static readonly Wallet BuyersWalletWithDiscountedTourInCart = new(Guid.Parse("00000000-0000-0000-0002-000000000009"));
 
@@ -51,7 +53,8 @@ internal static class WalletSeed
             [new PurchaseItem(ProductSeed.PaidTour.EntityId, "Petrovaradin Fortress", new Amount(150))],
             new DateTime(2026, 11, 11, 9, 0, 0, DateTimeKind.Utc));
         BuyersWalletWithArchivedTourInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
-        BuyersWalletWithProductUnknownToExplorationInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
+        BuyersWalletWithPublishedHuntInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
+        BuyersWalletWithDraftHuntInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
         BuyersWalletWithDiscountedTourInCart.Deposit(new Amount(500), WellKnownUsers.Administrator);
         GiftCardBuyerWallet.Deposit(new Amount(500), WellKnownUsers.Administrator);
         GiftCardBuyerWallet.PurchaseGiftCard(
@@ -62,5 +65,5 @@ internal static class WalletSeed
 
     public static Wallet[] All =>
         [ExplorersEmptyWallet, WalletWithTwoDeposits, WalletWithOneDeposit, WalletWithOneReversedDeposit, BuyersWalletWithEnoughEC, BuyersWalletShortOfEC,
-            WalletWithTwoPurchases, AnotherTouristsWalletWithOnePurchase, BuyersWalletWithArchivedTourInCart, BuyersWalletWithProductUnknownToExplorationInCart, BuyersWalletWithDiscountedTourInCart, GiftCardBuyerWallet];
+            WalletWithTwoPurchases, AnotherTouristsWalletWithOnePurchase, BuyersWalletWithArchivedTourInCart, BuyersWalletWithPublishedHuntInCart, BuyersWalletWithDraftHuntInCart, BuyersWalletWithDiscountedTourInCart, GiftCardBuyerWallet];
 }

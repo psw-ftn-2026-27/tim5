@@ -9,7 +9,6 @@ public sealed class Product : AggregateRoot
     public string Name { get; private set; } = null!;
     public Guid OwnerId { get; private set; }
     public Price Price { get; private set; } = null!;
-    public bool IsArchived { get; private set; }
     public DateOnly? ListedAt { get; private set; }
 
     private Product() { }
@@ -27,11 +26,6 @@ public sealed class Product : AggregateRoot
     {
         Name = name;
         Price = price;
-    }
-
-    public void Archive()
-    {
-        IsArchived = true;
     }
 
     public void EnsureOwnedBy(Guid userId)

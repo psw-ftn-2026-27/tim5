@@ -52,37 +52,6 @@ public class ListingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Archiving_a_product_marks_it_as_archived()
-    {
-        var seeded = ProductSeed.PaidTour;
-        using var scope = Factory.Services.CreateScope();
-        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
-
-        await paymentApi.ArchiveProductAsync(seeded.EntityId);
-
-        using var assertContext = Factory.CreateContext<PaymentDbContext>();
-        assertContext.Products.Single(product => product.EntityId == seeded.EntityId).IsArchived.Should().BeTrue();
-    }
-
-    [Fact]
-    public async Task Archiving_an_entity_without_a_product_changes_no_product()
-    {
-        var entityId = Guid.Parse("00000000-0000-0000-0004-000000000099");
-        using var scope = Factory.Services.CreateScope();
-        var paymentApi = scope.ServiceProvider.GetRequiredService<IPaymentApi>();
-        using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
-        var productCountBefore = arrangeContext.Products.Count();
-        var archivedCountBefore = arrangeContext.Products.Count(product => product.IsArchived);
-
-        var archive = () => paymentApi.ArchiveProductAsync(entityId);
-
-        await archive.Should().NotThrowAsync();
-        using var assertContext = Factory.CreateContext<PaymentDbContext>();
-        assertContext.Products.Count().Should().Be(productCountBefore);
-        assertContext.Products.Count(product => product.IsArchived).Should().Be(archivedCountBefore);
-    }
-
-    [Fact]
     public async Task Listing_with_a_negative_price_is_rejected_and_neither_creates_nor_changes_a_product()
     {
         var seeded = ProductSeed.PaidTour;
