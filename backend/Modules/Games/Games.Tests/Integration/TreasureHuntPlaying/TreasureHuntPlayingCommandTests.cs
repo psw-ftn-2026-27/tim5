@@ -233,4 +233,111 @@ public class TreasureHuntPlayingCommandTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
+
+    [Fact]
+    public async Task Explorer_discovers_the_last_hidden_point_of_the_hunt_learns_it_is_completed_and_the_attempt_is_stored_as_completed_with_the_hunt_xp_in_their_progress_and_its_expiry_cancelled()
+    {
+        var attempt = TreasureHuntAttemptSeed.TouristOnFortressWithAGalleriesAttemptInItsLastChallenge;
+        var hunt = TreasureHuntSeed.PublishedGalleriesHunt;
+        var client = Factory.CreateClientFor(attempt.UserId, "explorer");
+        var checkedAfter = DateTime.UtcNow;
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{hunt.Id}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.Content.ReadFromJsonAsync<HuntLocationCheckResultDto>(JsonOptions);
+        result.Should().Be(new HuntLocationCheckResultDto(true));
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TreasureHuntAttempts.Single(row => row.Id == attempt.Id);
+        stored.Status.Should().Be(AttemptStatus.Completed);
+        stored.CompletedAt.Should().BeCloseTo(checkedAfter, TimeSpan.FromMinutes(1));
+        var progress = assertContext.PlayerProgresses.Single(row => row.UserId == attempt.UserId);
+        progress.XpGains.Should().ContainSingle(gain =>
+            gain.Source == HuntLocationChecker.XpSource && gain.SourceId == hunt.Id && gain.Xp == hunt.Xp);
+        var job = Factory.GetScheduledJob(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id);
+        job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Cancelled, attempt.ExpiresAt));
+    }
+
+    [Fact]
+    public async Task Explorer_discovers_the_last_hidden_point_of_a_challenge_that_is_not_the_last_and_the_attempt_is_stored_with_the_next_challenge_active_and_its_expiry_moved_to_the_new_deadline()
+    {
+        var attempt = TreasureHuntAttemptSeed.FortressBuyerWithAGalleriesAttemptWithOneEntrancePointDiscovered;
+        var hunt = TreasureHuntSeed.PublishedGalleriesHunt;
+        var exit = hunt.LocationChallenges[1];
+        var farthestExitPointDistance = exit.HiddenPoints.Max(point => exit.StartLocation.DistanceTo(point.Location));
+        var client = Factory.CreateClientFor(attempt.UserId, "explorer");
+        var checkedAfter = DateTime.UtcNow;
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{hunt.Id}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var result = await response.Content.ReadFromJsonAsync<HuntLocationCheckResultDto>(JsonOptions);
+        result.Should().Be(new HuntLocationCheckResultDto(false));
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TreasureHuntAttempts.Single(row => row.Id == attempt.Id);
+        stored.Status.Should().Be(AttemptStatus.Started);
+        stored.SolvedChallengeCount.Should().Be(exit.OrderNumber);
+        stored.DiscoveredPointIds.Should().BeEmpty();
+        stored.AreaRadius.Should().BeInRange(farthestExitPointDistance, farthestExitPointDistance + 100);
+        stored.ExpiresAt.Should().BeCloseTo(checkedAfter.AddHours(24), TimeSpan.FromMinutes(1));
+        var job = Factory.GetScheduledJob(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id);
+        job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Scheduled, stored.ExpiresAt));
+    }
+
+    [Fact]
+    public async Task Checking_a_location_without_a_started_attempt_is_rejected_and_nothing_is_stored()
+    {
+        var userId = TouristPositionSeed.SecondExplorerAtLibertySquare.UserId;
+        var client = Factory.CreateClientFor(userId, "explorer");
+        var huntId = TreasureHuntSeed.PublishedGalleriesHunt.Id;
+        using var arrangeContext = Factory.CreateContext<GamesDbContext>();
+        var progressCountBefore = arrangeContext.PlayerProgresses.Count();
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{huntId}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        assertContext.PlayerProgresses.Count().Should().Be(progressCountBefore);
+        assertContext.PlayerProgresses.Should().NotContain(progress => progress.UserId == userId);
+        assertContext.TreasureHuntAttempts.Should().NotContain(attempt => attempt.UserId == userId);
+    }
+
+    [Fact]
+    public async Task Checking_a_location_far_from_every_hidden_point_is_rejected_and_the_attempt_is_unchanged()
+    {
+        var attempt = TreasureHuntAttemptSeed.TouristOnOldTownWithAGalleriesAttemptInItsFirstChallenge;
+        var client = Factory.CreateClientFor(attempt.UserId, "explorer");
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{attempt.HuntId}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.TreasureHuntAttempts.Single(row => row.Id == attempt.Id);
+        stored.Status.Should().Be(AttemptStatus.Started);
+        stored.SolvedChallengeCount.Should().Be(attempt.SolvedChallengeCount);
+        stored.DiscoveredPointIds.Should().BeEmpty();
+        stored.ExpiresAt.Should().Be(attempt.ExpiresAt);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_check_a_location_in_a_hunt()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.PostAsync(
+            $"/api/games/treasure-hunts/{TreasureHuntSeed.PublishedGalleriesHunt.Id}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_check_a_location_in_a_hunt()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.PostAsync(
+            $"/api/games/treasure-hunts/{TreasureHuntSeed.PublishedGalleriesHunt.Id}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 }

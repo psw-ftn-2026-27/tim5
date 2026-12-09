@@ -14,5 +14,9 @@ internal static class TreasureHuntAttemptConfiguration
     private static void ConfigureTreasureHuntAttempt(EntityTypeBuilder<TreasureHuntAttempt> builder)
     {
         builder.Property(attempt => attempt.Status).HasConversion<string>().HasMaxLength(20);
+
+        builder.PrimitiveCollection(attempt => attempt.DiscoveredPointIds);
+
+        builder.Ignore(attempt => attempt.Duration);
     }
 }

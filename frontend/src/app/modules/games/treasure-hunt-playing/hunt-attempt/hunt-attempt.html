@@ -8,6 +8,10 @@
   @if (attempt.isLoading() && !attempt.hasValue()) {
     <p class="meta">Loading the attempt...</p>
   } @else if (attempt.error()) {
+    <!-- A check rejected because the deadline passed keeps its reason after the reload. -->
+    @if (checkError()) {
+      <p class="error">{{ checkError() }}</p>
+    }
     <p class="error">You have no started attempt of this treasure hunt.</p>
     <p><a [routerLink]="['/games/hunts', id()]">Open the treasure hunt</a></p>
   } @else if (attempt.value(); as current) {
@@ -72,12 +76,19 @@
     } @else if (current.locationChallenge; as challenge) {
       <h2>Active challenge: {{ challenge.name }}</h2>
 
+      <p class="meta">Challenge {{ challenge.orderNumber }} of {{ challenge.challengeCount }}</p>
+
       <p class="meta">The hidden points are somewhere inside the circle.</p>
 
       <ul class="grid photos">
-        @for (photoUrl of challenge.photoUrls; track $index) {
+        @for (photo of challenge.photos; track $index) {
           <li class="card">
-            <img [src]="photoUrl" alt="Hidden point {{ $index + 1 }}" />
+            <img [src]="photo.photoUrl" alt="Hidden point {{ $index + 1 }}" />
+            @if (photo.isDiscovered) {
+              <p><span class="badge">Discovered</span></p>
+            } @else {
+              <p class="meta">Not discovered yet</p>
+            }
           </li>
         } @empty {
           <li class="meta">This challenge has no hidden points.</li>
@@ -86,6 +97,27 @@
     }
 
     <app-map [pins]="pins()" [circle]="circle()" />
+
+    @if (current.locationChallenge) {
+      <div class="actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending()"
+          (click)="checkLocation()"
+        >
+          Check location
+        </button>
+        <a routerLink="/exploration/simulator">Set your position</a>
+      </div>
+
+      @if (checkError()) {
+        <p class="error">{{ checkError() }}</p>
+      }
+      @if (checkSuccess()) {
+        <p class="success">{{ checkSuccess() }}</p>
+      }
+    }
 
     <div class="actions">
       <button

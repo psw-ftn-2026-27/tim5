@@ -1,6 +1,9 @@
 using Exploration.Contracts;
+using Games.Application.GoalSetting;
+using Games.Application.PlayerProgresses;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHunts;
+using Games.Domain.PlayerProgresses;
 using Games.Domain.Quizzes;
 using Games.Domain.TreasureHuntAttempts;
 using Payment.Contracts;
@@ -15,6 +18,7 @@ public sealed class TreasureHuntPlayingService
 
     private readonly ITreasureHuntAttemptRepository _attemptRepository;
     private readonly ITreasureHuntRepository _huntRepository;
+    private readonly IPlayerProgressRepository _progressRepository;
     private readonly IExplorationApi _explorationApi;
     private readonly IPaymentApi _paymentApi;
     private readonly IJobScheduler _jobScheduler;
@@ -23,6 +27,7 @@ public sealed class TreasureHuntPlayingService
     public TreasureHuntPlayingService(
         ITreasureHuntAttemptRepository attemptRepository,
         ITreasureHuntRepository huntRepository,
+        IPlayerProgressRepository progressRepository,
         IExplorationApi explorationApi,
         IPaymentApi paymentApi,
         IJobScheduler jobScheduler,
@@ -30,6 +35,7 @@ public sealed class TreasureHuntPlayingService
     {
         _attemptRepository = attemptRepository;
         _huntRepository = huntRepository;
+        _progressRepository = progressRepository;
         _explorationApi = explorationApi;
         _paymentApi = paymentApi;
         _jobScheduler = jobScheduler;
@@ -96,6 +102,67 @@ public sealed class TreasureHuntPlayingService
         await _jobScheduler.ScheduleJobAsync(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id, attempt.ExpiresAt);
         await _unitOfWork.SaveChangesAsync();
         return new QuizResultDto(result.CorrectCount, result.QuestionCount, result.IsSolved);
+    }
+
+    // The expiry job is moved to the attempt's deadline after every check, and cancelled once the attempt is completed.
+    public async Task<HuntLocationCheckResultDto> CheckHuntLocationAsync(Guid userId, Guid huntId)
+    {
+        var position = await _explorationApi.GetCurrentPositionAsync(userId);
+        if (position is null)
+        {
+            throw new NotFoundException("Set your position in the position simulator before checking your location.");
+        }
+
+        var hunt = await _huntRepository.GetByIdAsync(huntId);
+        if (hunt is null)
+        {
+            throw new NotFoundException("The treasure hunt no longer exists.");
+        }
+
+        var attempt = await _attemptRepository.GetStartedAsync(huntId, userId);
+        if (attempt is null)
+        {
+            throw new NotFoundException("You have no started attempt of this treasure hunt.");
+        }
+
+        // A player gets a progress the first time they check; the attempt and the progress are saved together.
+        var progress = await _progressRepository.GetByUserAsync(userId);
+        if (progress is null)
+        {
+            progress = new PlayerProgress(userId);
+            _progressRepository.Add(progress);
+        }
+
+        var activeGoalIds = progress.Goals
+            .Where(goal => goal.Status == GoalStatus.Active)
+            .Select(goal => goal.Id)
+            .ToList();
+
+        var userPosition = new Location(position.Latitude, position.Longitude);
+        var extraMeters = Random.Shared.NextDouble() * MaxExtraMeters;
+        HuntLocationChecker.Check(hunt, attempt, progress, userPosition, extraMeters, DateTime.UtcNow);
+
+        var isHuntCompleted = attempt.Status == AttemptStatus.Completed;
+        if (isHuntCompleted)
+        {
+            await _jobScheduler.CancelJobAsync(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id);
+        }
+        else
+        {
+            await _jobScheduler.ScheduleJobAsync(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id, attempt.ExpiresAt);
+        }
+
+        // A goal fulfilled by the hunt's XP no longer expires, so its expiry job is cancelled.
+        var fulfilledGoalIds = progress.Goals
+            .Where(goal => activeGoalIds.Contains(goal.Id) && goal.Status == GoalStatus.Fulfilled)
+            .Select(goal => goal.Id)
+            .ToList();
+        foreach (var goalId in fulfilledGoalIds)
+        {
+            await _jobScheduler.CancelJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goalId);
+        }
+        await _unitOfWork.SaveChangesAsync();
+        return new HuntLocationCheckResultDto(isHuntCompleted);
     }
 
     // A free hunt is never listed in Payment, so it has no price there and needs no purchase.

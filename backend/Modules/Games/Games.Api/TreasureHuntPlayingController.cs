@@ -41,9 +41,21 @@ public sealed class TreasureHuntPlayingController : ControllerBase
         return await _playingService.SubmitQuizAnswersAsync(User.GetUserId(), id, submission);
     }
 
+    [HttpPost("{id:guid}/attempt/location-check")]
+    public async Task<ActionResult<HuntLocationCheckResultDto>> CheckHuntLocation(Guid id)
+    {
+        return await _playingService.CheckHuntLocationAsync(User.GetUserId(), id);
+    }
+
     [HttpGet("{id:guid}/attempt")]
     public async Task<ActionResult<HuntAttemptDto>> GetAttempt(Guid id)
     {
         return await _playingQueries.GetAttemptAsync(User.GetUserId(), id);
+    }
+
+    [HttpGet("{id:guid}/treasure")]
+    public async Task<ActionResult<TreasureDto>> GetTreasure(Guid id)
+    {
+        return await _playingQueries.GetTreasureAsync(User.GetUserId(), id);
     }
 }

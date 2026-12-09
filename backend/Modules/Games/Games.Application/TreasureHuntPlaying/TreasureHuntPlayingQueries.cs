@@ -22,4 +22,15 @@ public sealed class TreasureHuntPlayingQueries
 
         return attempt;
     }
+
+    public async Task<TreasureDto> GetTreasureAsync(Guid userId, Guid huntId)
+    {
+        var treasure = await _attemptReadRepository.GetTreasureAsync(huntId, userId);
+        if (treasure is null)
+        {
+            throw new NotFoundException("You have not completed this treasure hunt.");
+        }
+
+        return treasure;
+    }
 }

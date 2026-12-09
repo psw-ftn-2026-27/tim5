@@ -34,7 +34,10 @@
       <app-map [pins]="pins()" />
 
       @if (current.lastAttemptStatus === 'Completed') {
-        <p><span class="badge">Completed</span></p>
+        <p>
+          <span class="badge">Completed</span>
+          <a [routerLink]="['/games/hunts', current.id, 'treasure']">View the treasure</a>
+        </p>
       } @else if (current.lastAttemptStatus === 'Started') {
         <div class="actions">
           <a class="button button--primary" [routerLink]="['/games/hunts', current.id, 'attempt']">

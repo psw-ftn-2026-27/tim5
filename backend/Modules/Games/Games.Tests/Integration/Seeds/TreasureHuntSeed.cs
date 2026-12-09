@@ -14,6 +14,10 @@ internal static class TreasureHuntSeed
     public static readonly TreasureHunt DraftRiversideHuntReadyForPublishing;
     // Paid: Payment lists it as a product (HuntProductSeed).
     public static readonly TreasureHunt PublishedCityCenterHunt;
+    // Free: Payment does not list it. Its quiz is at the Exploration seed positions at the fortress galleries.
+    // Its first location challenge, the entrance, has two hidden points: one about 1 m from those positions and
+    // one about 65 m from them. Its second and last, the exit, has one hidden point, also about 1 m from them.
+    public static readonly TreasureHunt PublishedGalleriesHunt;
 
     static TreasureHuntSeed()
     {
@@ -54,7 +58,22 @@ internal static class TreasureHuntSeed
         PublishedCityCenterHunt.AddHiddenPoint(PublishedCityCenterHunt.LocationChallenges[1].Id,
             UploadedImageSeed.AdministratorsLinkedCathedralDoorPhoto.Id, new Location(45.2558, 19.8454));
         PublishedCityCenterHunt.Publish();
+
+        PublishedGalleriesHunt = new("Blago galerija", "Rešite kviz i pronađite skrivena mesta u galerijama tvrđave.", 400);
+        PublishedGalleriesHunt.AddQuiz("Tajne galerija", "Odgovorite na pitanja pre polaska u potragu.", new Location(45.2530, 19.8636),
+            [
+                new Question("Na koliko nivoa su građene galerije?", [new Answer("Na četiri", true), new Answer("Na jednom", false)])
+            ]);
+        PublishedGalleriesHunt.AddLocationChallenge("Ulaz u galerije", new Location(45.2530, 19.8636));
+        PublishedGalleriesHunt.AddLocationChallenge("Izlaz iz galerija", new Location(45.2532, 19.8638));
+        PublishedGalleriesHunt.AddHiddenPoint(PublishedGalleriesHunt.LocationChallenges[0].Id,
+            UploadedImageSeed.AdministratorsLinkedGalleriesEntrancePhoto.Id, new Location(45.25301, 19.8636));
+        PublishedGalleriesHunt.AddHiddenPoint(PublishedGalleriesHunt.LocationChallenges[0].Id,
+            UploadedImageSeed.AdministratorsLinkedGalleriesWellPhoto.Id, new Location(45.2534, 19.8642));
+        PublishedGalleriesHunt.AddHiddenPoint(PublishedGalleriesHunt.LocationChallenges[1].Id,
+            UploadedImageSeed.AdministratorsLinkedGalleriesExitPhoto.Id, new Location(45.25299, 19.8636));
+        PublishedGalleriesHunt.Publish();
     }
 
-    public static TreasureHunt[] All => [DraftDanubeHuntWithoutChallenges, DraftFortressHuntWithQuizAndTwoChallenges, DraftRiversideHuntReadyForPublishing, PublishedCityCenterHunt];
+    public static TreasureHunt[] All => [DraftDanubeHuntWithoutChallenges, DraftFortressHuntWithQuizAndTwoChallenges, DraftRiversideHuntReadyForPublishing, PublishedCityCenterHunt, PublishedGalleriesHunt];
 }
