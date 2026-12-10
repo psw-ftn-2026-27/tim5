@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Payment.Application;
+using Payment.Application.BundleBrowsing;
 using Payment.Application.Bundles;
 using Payment.Application.Bundling;
 using Payment.Application.Depositing;
@@ -91,6 +92,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<Payment.Domain.Discounts.DiscountOverlap>();
         services.AddScoped<BundlingService>();
         services.AddScoped<BundlingQueries>();
+        services.AddScoped<BundleBrowsingQueries>();
         services.AddScoped<Payment.Domain.Discounts.DiscountComparisonPeriods>();
 
         services.AddScoped<IJobHandler, DiscountStartJobHandler>();

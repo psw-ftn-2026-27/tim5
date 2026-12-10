@@ -234,3 +234,20 @@ export interface DiscountResultsDto {
   totalSalesDuring: number;
   isIncomplete: boolean;
 }
+
+export type BundleSortOrder = 'PriceAscending' | 'PriceDescending';
+
+export interface BundleSearchCriteriaDto {
+  name: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  radiusKm: number | null;
+  sort: BundleSortOrder;
+}
+
+export interface OfferedBundleDto {
+  id: string;
+  name: string;
+  price: number;
+  products: BundleProductDto[];
+}

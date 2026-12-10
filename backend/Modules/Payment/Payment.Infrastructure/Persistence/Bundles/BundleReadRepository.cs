@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Payment.Application.BundleBrowsing;
 using Payment.Application.Bundles;
 using Payment.Application.Bundling;
 using Payment.Domain.Bundles;
@@ -49,5 +50,39 @@ internal sealed class BundleReadRepository : IBundleReadRepository
                 currentProductPriceSum,
                 currentProductPriceSum is null ? null : bundle.Price >= currentProductPriceSum);
         }).ToList();
+    }
+
+    public async Task<IReadOnlyList<OfferedBundleDto>> GetPublishedByNameAsync(string? name)
+    {
+        var query = _dbContext.Bundles.Where(bundle => bundle.Status == BundleStatus.Published);
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            var fragment = name.Trim().ToLower();
+            query = query.Where(bundle => bundle.Name.ToLower().Contains(fragment));
+        }
+
+        var bundles = await query
+            .OrderBy(bundle => bundle.Name)
+            .Select(bundle => new
+            {
+                bundle.Id,
+                bundle.Name,
+                Price = bundle.Price.Value,
+                bundle.ProductIds
+            })
+            .ToListAsync();
+
+        var productIds = bundles.SelectMany(bundle => bundle.ProductIds).Distinct().ToList();
+        var productNames = await _dbContext.Products
+            .Where(product => productIds.Contains(product.EntityId))
+            .ToDictionaryAsync(product => product.EntityId, product => product.Name);
+
+        return bundles
+            .Select(bundle => new OfferedBundleDto(
+                bundle.Id,
+                bundle.Name,
+                bundle.Price,
+                bundle.ProductIds.Select(productId => new BundleProductDto(productId, productNames[productId])).ToList()))
+            .ToList();
     }
 }
