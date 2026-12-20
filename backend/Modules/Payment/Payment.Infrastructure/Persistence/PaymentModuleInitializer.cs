@@ -45,15 +45,17 @@ internal sealed class PaymentModuleInitializer : IHostedService
         var fortress = WellKnownTours.PetrovaradinFortressWalk;
         if (!await dbContext.Products.AnyAsync(p => p.EntityId == fortress))
         {
-            dbContext.Products.Add(new Product(fortress, "Šetnja Petrovaradinskom tvrđavom", FirstExplorer, new Price(300)));
+            dbContext.Products.Add(new Product(fortress, "Šetnja Petrovaradinskom tvrđavom", FirstExplorer, new Price(300), Today()));
         }
 
         var fruskaGora = WellKnownTours.FruskaGoraBikeRide;
         if (!await dbContext.Products.AnyAsync(p => p.EntityId == fruskaGora))
         {
-            dbContext.Products.Add(new Product(fruskaGora, "Biciklom preko Fruške gore", FirstExplorer, new Price(0)));
+            dbContext.Products.Add(new Product(fruskaGora, "Biciklom preko Fruške gore", FirstExplorer, new Price(0), Today()));
         }
 
         await dbContext.SaveChangesAsync();
     }
+
+    private static DateOnly Today() => DateOnly.FromDateTime(DateTime.UtcNow);
 }

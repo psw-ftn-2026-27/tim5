@@ -1,0 +1,49 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-explorer}
+      POSTGRES_USER: ${POSTGRES_USER:-explorer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 12
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: ${BACKEND_PORT:-8080}
+      ConnectionStrings__Database: >-
+        Host=db;Database=${POSTGRES_DB:-explorer};Username=${POSTGRES_USER:-explorer};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      Jwt__Issuer: ${JWT_ISSUER:-Explorer}
+      Jwt__Audience: ${JWT_AUDIENCE:-Explorer}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-60}
+      Mail__Host: mailpit
+      Mail__Port: 1025
+      Mail__From: ${MAIL_FROM:-explorer@example.test}
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_PORT: ${BACKEND_PORT:-8080}
+      NGINX_ENVSUBST_FILTER: ^BACKEND_PORT$
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-4200}:80"
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+volumes:
+  postgres-data:

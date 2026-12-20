@@ -14,7 +14,7 @@
 
     @if (current.completion; as completion) {
       <p class="success">Challenge completed</p>
-      <p>You earned {{ completion.xp }} XP.</p>
+      <p>You earned {{ completion.xp }} XP. <a routerLink="/games/progress">View progress</a></p>
       <p><a routerLink="/games/nearby">Nearby challenges</a></p>
     } @else {
       <div class="actions">

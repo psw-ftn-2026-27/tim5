@@ -19,4 +19,8 @@
     <ProjectReference Include="..\..\Exploration\Exploration.Tests\Exploration.Tests.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Payment.Tests" />
+  </ItemGroup>
+
 </Project>

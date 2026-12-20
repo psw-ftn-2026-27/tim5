@@ -1,0 +1,59 @@
+<section class="stack" aria-labelledby="mail-demo-title">
+  <h1 id="mail-demo-title">Slanje mejla iz šablona</h1>
+
+  <div class="card card--narrow stack">
+    <h2>Probni šablon</h2>
+    <p><strong>Naslov:</strong> {{ templateSubject }}</p>
+    <p class="template-body">{{ templateBody }}</p>
+  </div>
+
+  <form class="card card--narrow stack" (submit)="send($event)">
+    <h2>Novi mejl</h2>
+
+    <div class="stack" role="group" aria-labelledby="recipients-title">
+      <h3 id="recipients-title">Primaoci</h3>
+      @if (users.isLoading()) {
+        <p class="meta">Učitavanje korisnika...</p>
+      } @else if (users.error()) {
+        <p class="error">Korisnici nisu učitani. Prijavite se kao administrator i pokušajte ponovo.</p>
+      } @else {
+        @for (user of users.value() ?? []; track user.userId) {
+          <div class="field">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="isSelected(user.userId)"
+                (change)="toggle(user.userId)"
+              />
+              {{ user.username }}
+            </label>
+          </div>
+        } @empty {
+          <p class="meta">Nema korisnika.</p>
+        }
+      }
+    </div>
+
+    <div class="field">
+      <label for="team-name">Naziv ekipe</label>
+      <input id="team-name" type="text" [formField]="mailForm.teamName" />
+    </div>
+
+    <div class="field">
+      <label for="meeting-time">Vreme okupljanja</label>
+      <input id="meeting-time" type="text" [formField]="mailForm.meetingTime" />
+    </div>
+
+    <div class="actions">
+      <button class="button button--primary" type="submit" [disabled]="pending()">Pošalji</button>
+    </div>
+  </form>
+
+  @if (sentCount() !== null) {
+    <p class="success">Mejl je predat za slanje. Broj primalaca: {{ sentCount() }}.</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</section>

@@ -44,12 +44,18 @@ export interface TouristDepositsDto {
 export interface ProductDto {
   name: string;
   price: number;
+  discountedPrice: number | null;
+  discountPercentage: number | null;
 }
 
 export interface OrderItemDto {
   entityId: string;
   name: string;
   price: number;
+  discountedPrice: number | null;
+  discountPercentage: number | null;
+  basePrice: number | null;
+  ownedDeduction: number | null;
 }
 
 export interface ShoppingCartDto {
@@ -60,6 +66,7 @@ export interface ShoppingCartDto {
 export interface CheckoutBenefitsDto {
   couponCode: string | null;
   giftCardId: string | null;
+  shownTotal: number;
 }
 
 export interface CheckoutPreviewDto {
@@ -91,6 +98,14 @@ export interface AddToCartDto {
 export interface PurchasedTourDto {
   entityId: string;
   name: string;
+  purchasedAt: string;
+}
+
+export interface PurchasedBundleDto {
+  bundleId: string;
+  name: string;
+  products: BundleProductDto[];
+  paidPrice: number;
   purchasedAt: string;
 }
 
@@ -131,4 +146,108 @@ export interface GiftCardDto {
   createdAt: string;
   expiresAt: string;
   status: GiftCardStatus;
+}
+
+export type DiscountState = 'Scheduled' | 'Active' | 'Ended';
+
+export interface DiscountProductDto {
+  productId: string;
+  name: string;
+}
+
+export interface DiscountDto {
+  id: string;
+  products: DiscountProductDto[];
+  percentage: number;
+  startDate: string;
+  endDate: string;
+  state: DiscountState;
+}
+
+export interface DiscountableProductDto {
+  productId: string;
+  name: string;
+  price: number;
+}
+
+export interface SaveDiscountDto {
+  productIds: string[];
+  percentage: number;
+  startDate: string;
+  endDate: string;
+}
+
+export interface CreatedDiscountDto {
+  id: string;
+}
+
+export type BundleStatus = 'Draft' | 'Published' | 'Archived';
+
+export interface BundleProductDto {
+  productId: string;
+  name: string;
+}
+
+export interface BundleDto {
+  id: string;
+  name: string;
+  price: number;
+  status: BundleStatus;
+  products: BundleProductDto[];
+  currentProductPriceSum: number | null;
+  isPriceNoLongerBelowSum: boolean | null;
+}
+
+export interface BundleableProductDto {
+  productId: string;
+  name: string;
+  price: number;
+}
+
+export interface SaveBundleDto {
+  name: string;
+  price: number;
+  productIds: string[];
+}
+
+export interface CreatedBundleDto {
+  id: string;
+}
+
+export interface DiscountProductResultDto {
+  productId: string;
+  name: string;
+  salesBefore: number;
+  daysBefore: number;
+  salesDuring: number;
+  daysDuring: number;
+  isBeforeShorter: boolean;
+}
+
+export interface DiscountResultsDto {
+  percentage: number;
+  startDate: string;
+  endDate: string;
+  endedEarly: boolean;
+  products: DiscountProductResultDto[];
+  totalSalesBefore: number;
+  totalSalesDuring: number;
+  isIncomplete: boolean;
+}
+
+export type BundleSortOrder = 'PriceAscending' | 'PriceDescending';
+
+export interface BundleSearchCriteriaDto {
+  name: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  radiusKm: number | null;
+  sort: BundleSortOrder;
+}
+
+export interface OfferedBundleDto {
+  id: string;
+  name: string;
+  price: number;
+  products: BundleProductDto[];
 }

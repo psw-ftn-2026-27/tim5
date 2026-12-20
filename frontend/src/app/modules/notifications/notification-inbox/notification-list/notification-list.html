@@ -1,0 +1,27 @@
+<ul class="stack notification-list">
+  @for (notification of notifications(); track notification.id) {
+    <li class="card notification" [class.notification--unread]="!notification.isRead">
+      <button
+        class="notification-open"
+        type="button"
+        [disabled]="pending()"
+        (click)="openNotification.emit(notification)"
+      >
+        <span class="badge">{{ notification.type }}</span>
+        <span class="notification-title">{{ notification.title }}</span>
+        <span>{{ notification.text }}</span>
+        <span class="meta">{{ localTime(notification.createdAt) }}</span>
+      </button>
+      <button
+        class="button button--danger"
+        type="button"
+        [disabled]="pending()"
+        (click)="deleteNotification.emit(notification)"
+      >
+        Delete
+      </button>
+    </li>
+  } @empty {
+    <li class="meta">You have no notifications.</li>
+  }
+</ul>

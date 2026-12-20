@@ -1,0 +1,55 @@
+<div class="stack">
+  <p><a routerLink="/games">Back to games</a></p>
+
+  @if (leaderboard.isLoading()) {
+    <p class="meta">Loading the leaderboard...</p>
+  } @else if (leaderboard.error()) {
+    <p class="error">Could not load the leaderboard. The treasure hunt may no longer exist.</p>
+    <p><a routerLink="/games/hunts">Browse treasure hunts</a></p>
+  } @else if (leaderboard.value(); as current) {
+    <h1>{{ current.huntName }}</h1>
+
+    <h2>Leaderboard</h2>
+
+    @if (current.entries.totalCount === 0) {
+      <p class="meta">No one has completed this treasure hunt yet.</p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Username</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Completed at</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of current.entries.items; track entry.userId) {
+              <tr>
+                <!-- The username is empty for a user the platform no longer knows. -->
+                <td>{{ entry.username ?? 'Unknown user' }}</td>
+                <td>{{ formatDuration(entry.durationInMinutes) }}</td>
+                <td>{{ formatTime(entry.completedAt) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="button" type="button" [disabled]="page() === 1" (click)="previousPage()">
+          Previous
+        </button>
+        <span class="meta">Page {{ page() }}</span>
+        <button
+          class="button"
+          type="button"
+          [disabled]="isLastPage(current.entries.totalCount)"
+          (click)="nextPage()"
+        >
+          Next
+        </button>
+      </div>
+    }
+  }
+</div>

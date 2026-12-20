@@ -18,7 +18,7 @@ export class Shopping {
     await firstValueFrom(this.http.delete<void>(`${BASE_URL}/${entityId}`));
   }
 
-  async checkout(benefits: CheckoutBenefitsDto | null): Promise<string | null> {
-    return await firstValueFrom(this.http.post<string | null>(CHECKOUT_URL, benefits));
+  async checkout(checkout: CheckoutBenefitsDto): Promise<string> {
+    return await firstValueFrom(this.http.post<string>(CHECKOUT_URL, checkout));
   }
 }

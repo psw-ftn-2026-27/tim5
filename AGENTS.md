@@ -29,7 +29,8 @@ learning outcome; the module that owns the consequence asks through the other mo
 contract — the module that owns the cause never pushes.
 
 **Stack:** ASP.NET Core on .NET 10 (backend), Angular (frontend), one repository, one
-PostgreSQL database. No Docker in this project; students run PostgreSQL natively.
+PostgreSQL database. For local development, students can use the native setup or
+Docker Compose. The platform team maintains the Compose setup.
 
 ## Repository layout
 

@@ -42,6 +42,19 @@ public class TourProgressTests
     }
 
     [Fact]
+    public void Completing_a_key_point_sets_the_completion_to_the_completed_key_points_divided_by_all_key_points_of_the_tour()
+    {
+        var tour = CreatePublishedTourWithThreeKeyPoints();
+        var execution = CreateActiveExecution(tour);
+        execution.CompleteKeyPoint(tour.KeyPoints[0].Id, StartedAt.AddMinutes(5), false, tour.KeyPoints.Count);
+
+        TourProgress.CheckPosition(execution, tour, Galleries, CheckedAt);
+
+        execution.CompletionPercentage.Should().BeApproximately(66.67m, 0.01m);
+        execution.LastActivity.Should().Be(CheckedAt);
+    }
+
+    [Fact]
     public void Explorer_far_from_the_next_key_point_does_not_complete_it_but_the_activity_is_recorded()
     {
         var tour = CreatePublishedTourWithThreeKeyPoints();
@@ -70,8 +83,8 @@ public class TourProgressTests
     {
         var tour = CreatePublishedTourWithThreeKeyPoints();
         var execution = CreateActiveExecution(tour);
-        execution.CompleteKeyPoint(tour.KeyPoints[0].Id, StartedAt.AddMinutes(5), false);
-        execution.CompleteKeyPoint(tour.KeyPoints[1].Id, StartedAt.AddMinutes(15), false);
+        execution.CompleteKeyPoint(tour.KeyPoints[0].Id, StartedAt.AddMinutes(5), false, tour.KeyPoints.Count);
+        execution.CompleteKeyPoint(tour.KeyPoints[1].Id, StartedAt.AddMinutes(15), false, tour.KeyPoints.Count);
 
         TourProgress.CheckPosition(execution, tour, UpperPlateau, CheckedAt);
 

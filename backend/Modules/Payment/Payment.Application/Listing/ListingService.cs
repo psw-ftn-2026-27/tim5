@@ -21,7 +21,7 @@ public sealed class ListingService
         var product = await _productRepository.GetByEntityAsync(entityId);
         if (product is null)
         {
-            product = new Product(entityId, name, ownerId, listingPrice);
+            product = new Product(entityId, name, ownerId, listingPrice, DateOnly.FromDateTime(DateTime.UtcNow));
             _productRepository.Add(product);
         }
         else

@@ -23,6 +23,14 @@ internal static class LocationChallengeActivationSeed
                 TouristPositionSeed.FortressBuyerWhoAbandonedAtGalleries.Location.Longitude),
             30);
 
+    public static readonly Domain.LocationChallengeActivations.LocationChallengeActivation FortressBuyerOnGalleriesLookoutHuntWithNothingDiscovered =
+        LocationChallengeSeed.PublishedGalleriesLookoutHuntWithOnePoint.Activate(
+            TouristPositionSeed.FortressBuyerWhoAbandonedAtGalleries.UserId,
+            new Location(
+                TouristPositionSeed.FortressBuyerWhoAbandonedAtGalleries.Location.Latitude,
+                TouristPositionSeed.FortressBuyerWhoAbandonedAtGalleries.Location.Longitude),
+            20);
+
     public static readonly Domain.LocationChallengeActivations.LocationChallengeActivation TouristOnFortressOnGalleriesPassageHuntWithTheGalleriesPointDiscovered;
 
     static LocationChallengeActivationSeed()
@@ -38,6 +46,7 @@ internal static class LocationChallengeActivationSeed
         Domain.LocationChallengeActivations.LocationChecker.Check(
             LocationChallengeSeed.PublishedGalleriesPassageHuntWithTwoPoints,
             TouristOnFortressOnGalleriesPassageHuntWithTheGalleriesPointDiscovered,
+            PlayerProgressSeed.TouristOnFortressWithoutXp,
             galleriesPosition,
             new DateTime(2026, 11, 18, 9, 0, 0, DateTimeKind.Utc));
     }
@@ -46,6 +55,7 @@ internal static class LocationChallengeActivationSeed
     [
         FortressBuyerOnFortressGalleriesHunt,
         FortressBuyerOnGalleriesPassageHuntWithNothingDiscovered,
+        FortressBuyerOnGalleriesLookoutHuntWithNothingDiscovered,
         TouristOnFortressOnGalleriesPassageHuntWithTheGalleriesPointDiscovered
     ];
 }

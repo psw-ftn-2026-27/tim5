@@ -2,6 +2,49 @@
 
 Explorer je nastavni projekat: platforma za istraživanje turističkih sadržaja koju jedan tim studenata razvija kao modularni monolit (ASP.NET Core, Angular, PostgreSQL). Pre prvog rada pratite protokol [Podešavanje radne stanice](docs/protocols/podesavanje-radne-stanice.md). Gradivo koje pokriva predmet i koje razvijamo kroz rad na projektu je u [bazi znanja](docs/knowledge-base).
 
+## Lokalno pokretanje
+
+Za nativno pokretanje pratite protokol [Podešavanje radne stanice](docs/protocols/podesavanje-radne-stanice.md).
+
+### Docker Compose
+
+Potreban je pokrenut Docker sa Docker Compose-om i podrškom za Linux kontejnere. U korenu repozitorijuma kopirajte `.env.example` u `.env` (npr. `Copy-Item .env.example .env` u PowerShell-u). U `.env` postavite lokalnu lozinku za PostgreSQL i nasumični JWT ključ od najmanje 32 bajta. Git ignoriše `.env`.
+
+```sh
+docker compose up --build
+```
+
+Compose pokreće Angular preko Nginx-a, ASP.NET Core backend, PostgreSQL i Mailpit. Backend sačeka da PostgreSQL postane spreman i zatim pokreće postojeće migracije i Development seedove. Hangfire koristi istu bazu, a mejlovi se šalju u Mailpit preko interne mreže.
+
+- Aplikacija je na [localhost:4200](http://localhost:4200). Promenljiva `FRONTEND_PORT` menja lokalni port.
+- Mailpit je na [localhost:8025](http://localhost:8025). Promenljiva `MAILPIT_PORT` menja lokalni port.
+
+U drugom terminalu pokrenite `docker compose ps`. Sva četiri servisa treba da rade, a baza treba da ima status `healthy`. Pratite `docker compose logs backend db frontend mailpit` za stanje i greške. Pri prvom pokretanju backend log prikazuje primenu migracija. Sačekajte `Application started`, pa prijavom i pregledom sadržaja potvrdite da su razvojni seedovi dostupni.
+
+1. Otvorite [stranicu za prijavu](http://localhost:4200/login) direktno u pregledaču. Za pregled tura, proizvoda i blogova prijavite se kao `explorer1@explorer.dev`. Dostupni su i `explorer2@explorer.dev` i `explorer3@explorer.dev`.
+2. Za platformske probe prijavite se kao `admin1@explorer.dev` ili `admin2@explorer.dev`. Ovi nalozi i demo explorer nalozi koriste razvojnu lozinku `Password1!`.
+3. Na [Jobs Demo](http://localhost:4200/platform/jobs-demo) zakažite probni posao i proverite da je izvršen. Na [Mail Demo](http://localhost:4200/platform/mail-demo) pošaljite probnu poruku i proverite prijem u [Mailpit-u](http://localhost:8025/). Ako ste promenili portove, koristite vrednosti iz `.env` i za ove adrese.
+
+Nginx prosleđuje `/api` i `/hubs` backendu. WebSocket prelazak na HTTP 101 i prenos poruke provereni su kroz Nginx sa probnim serverom. Prijava na stvarni SignalR hub i prijem notifikacije proveravaju se nakon integracije grane sa SignalR hubom.
+
+Ako je lokalni port zauzet, podesite odgovarajući port u `.env` i ponovite pokretanje. Ako se backend ne pokrene, prvo proverite status baze i logove backenda.
+
+Za zaustavljanje koristite `docker compose down`. PostgreSQL podaci ostaju u imenovanom volume-u i vraćaju se pri ponovnom pokretanju. Komanda `docker compose down --volumes` služi samo za namerno brisanje lokalne Compose baze zajedno sa svim podacima u njenom volume-u.
+
+#### Izdvojeno demonstraciono okruženje
+
+Izaberite ime Compose projekta da demonstracija dobije svoje kontejnere, mrežu i PostgreSQL volume. Koristite isto `-p` ime pri svakoj komandi da ponovo otvorite isto okruženje i podatke.
+
+```sh
+docker compose -p explorer-i32-demo up --build -d
+docker compose -p explorer-i32-demo ps
+docker compose -p explorer-i32-demo logs backend db frontend mailpit
+docker compose -p explorer-i32-demo down
+docker compose -p explorer-i32-demo up -d
+```
+
+Ovim imenom Compose koristi volume `explorer-i32-demo_postgres-data`. Opcija `-p` razdvaja Compose resurse. Ako istovremeno pokrećete više okruženja, svakom dodelite slobodne host portove preko `FRONTEND_PORT` i `MAILPIT_PORT`. Ako za demonstraciju koristite drugi env fajl, prosledite isti `--env-file` uz svaku komandu i držite taj fajl izvan Git-a.
+
 ## Moduli
 
 Platforma ima četiri funkcionalna modula. `Exploration` i `Games` su osnovni moduli, jer nude iskustva zbog kojih korisnici dolaze na platformu. `Social` i `Payment` su pomoćni moduli, koji ta iskustva šire i naplaćuju. Svaki zahtev treba da služi cilju svog modula, pa ciljeve opisane u nastavku koristite kao oslonac kada razmatrate zahteve.

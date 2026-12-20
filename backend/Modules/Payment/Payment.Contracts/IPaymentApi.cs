@@ -6,5 +6,7 @@ public interface IPaymentApi
 
     Task<IReadOnlyDictionary<Guid, int>> GetTourPricesAsync(IReadOnlyCollection<Guid> tourIds);
 
+    Task<IReadOnlyDictionary<Guid, TourPriceDto>> GetTourPriceDetailsAsync(IReadOnlyCollection<Guid> tourIds);
+
     Task<bool> HasPurchasedAsync(Guid touristId, Guid tourId);
 }

@@ -1,3 +1,5 @@
+import { PageResult } from '../../../shared/api/page-result';
+
 export type TourDifficulty = 'Easy' | 'Moderate' | 'Hard';
 
 export type TourStatus = 'Draft' | 'Published' | 'Archived';
@@ -31,6 +33,25 @@ export interface TourDto {
   archivedAt: string | null;
   recommendedGroupSize: GroupSizeDto | null;
   transportTimes: TransportTimeDto[];
+}
+
+// executionCount, completionPercentage and averageRating are null for a draft tour; completionPercentage is also null
+// for a tour without executions, and averageRating for a tour without ratings.
+export interface TourWithIndicatorsDto {
+  id: string;
+  authorId: string;
+  name: string;
+  description: string;
+  difficulty: TourDifficulty;
+  tags: string[];
+  status: TourStatus;
+  publishedAt: string | null;
+  archivedAt: string | null;
+  recommendedGroupSize: GroupSizeDto | null;
+  transportTimes: TransportTimeDto[];
+  executionCount: number | null;
+  completionPercentage: number | null;
+  averageRating: number | null;
 }
 
 export interface CreateTourDto {
@@ -179,4 +200,96 @@ export interface ActiveTourExecutionDto {
   currentPosition: LocationDto;
   nextKeyPoint: NextKeyPointDto;
   completedKeyPoints: CompletedKeyPointDto[];
+}
+
+// The place before the first key point has no key point, so its key point fields are null.
+export interface PlaceStatisticsDto {
+  keyPointId: string | null;
+  name: string | null;
+  order: number | null;
+  location: LocationDto | null;
+  reached: number;
+  reachedPercentage: number;
+  averageMinutesFromPrevious: number | null;
+  abandonments: number;
+  isHighlighted: boolean;
+}
+
+export interface TourReviewDto {
+  id: string;
+  rating: number;
+  comment: string;
+  images: UploadedImageDto[];
+  createdAt: string;
+  completionPercentage: number;
+  lastModifiedAt: string | null;
+}
+
+// Review is null when the explorer has not reviewed the tour yet; refusalReason is null
+// when the explorer may write or edit a review.
+export interface MyTourReviewDto {
+  review: TourReviewDto | null;
+  refusalReason: string | null;
+}
+
+export interface WriteReviewDto {
+  rating: number;
+  comment: string;
+  imageIds: string[] | null;
+}
+
+export interface EditReviewDto {
+  rating: number;
+  comment: string;
+  imageIds: string[] | null;
+}
+
+export type TourReviewSortOrder = 'Newest' | 'Oldest' | 'HighestRating' | 'LowestRating';
+
+export interface RatingCountDto {
+  rating: number;
+  count: number;
+}
+
+// Covers every review of the tour, whatever page and order are shown. A tour without reviews has no average.
+export interface TourReviewStatisticsDto {
+  averageRating: number | null;
+  totalCount: number;
+  ratingCounts: RatingCountDto[];
+}
+
+// A review as any tourist sees it on the tour's page; the username comes from the Identity module.
+export interface PublicTourReviewDto {
+  id: string;
+  touristId: string;
+  touristUsername: string | null;
+  rating: number;
+  comment: string;
+  images: UploadedImageDto[];
+  createdAt: string;
+  lastModifiedAt: string | null;
+  completionPercentage: number;
+}
+
+export interface TourReviewsDto {
+  statistics: TourReviewStatisticsDto;
+  reviews: PageResult<PublicTourReviewDto>;
+}
+
+export interface TourExecutionStatisticsDto {
+  tourId: string;
+  tourName: string;
+  started: number;
+  completed: number;
+  abandoned: number;
+  inProgress: number;
+  averageDurationInMinutes: number | null;
+  places: PlaceStatisticsDto[];
+}
+
+// One row per month in which the tour received at least one rating, oldest first.
+export interface MonthlyRatingDto {
+  year: number;
+  month: number;
+  averageRating: number;
 }

@@ -2,6 +2,17 @@
   font-size: var(--font-size-lg);
 }
 
+.full-price {
+  color: var(--color-text-muted);
+}
+
+// Angular drops the whitespace between the inline parts of the price, so the gap is set here.
+.discounted-price,
+.percentage {
+  margin-left: var(--space-2);
+  color: var(--color-accent);
+}
+
 .benefits {
   max-width: 42rem;
 }

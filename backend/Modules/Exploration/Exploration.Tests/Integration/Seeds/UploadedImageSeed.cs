@@ -36,6 +36,12 @@ internal static class UploadedImageSeed
     public static readonly UploadedImage ExplorersLinkedGalleriesPhoto;
     public static readonly UploadedImage ExplorersLinkedUpperPlateauPhoto;
 
+    // The reviewers' IDs repeat the ones in TourPurchaseSeed, which cannot be referenced here: it depends on TourSeed, which depends on this class.
+    public static readonly UploadedImage ReviewerWithoutReviewsUnlinkedFountainPhoto = UploadQuota.CreateImage(Guid.Parse("00000000-0000-0000-0008-000000000006"), 0, new ImageFile(OnePixelPng));
+    public static readonly UploadedImage ReviewerWithoutReviewsUnlinkedParkPhoto = UploadQuota.CreateImage(Guid.Parse("00000000-0000-0000-0008-000000000006"), 0, new ImageFile(OnePixelPng));
+    public static readonly UploadedImage ReviewerWithReviewsUnlinkedSquarePhoto = UploadQuota.CreateImage(Guid.Parse("00000000-0000-0000-0008-000000000007"), 0, new ImageFile(OnePixelPng));
+    public static readonly UploadedImage ReviewerWithReviewsLinkedPortaPhoto;
+
     static UploadedImageSeed()
     {
         ExplorersLinkedFishermansIslandPhoto = UploadQuota.CreateImage(WellKnownUsers.Explorer, 0, new ImageFile(OnePixelPng));
@@ -91,6 +97,9 @@ internal static class UploadedImageSeed
 
         ExplorersLinkedUpperPlateauPhoto = UploadQuota.CreateImage(WellKnownUsers.Explorer, 0, new ImageFile(OnePixelPng));
         ExplorersLinkedUpperPlateauPhoto.LinkTo(WellKnownUsers.Explorer);
+
+        ReviewerWithReviewsLinkedPortaPhoto = UploadQuota.CreateImage(Guid.Parse("00000000-0000-0000-0008-000000000007"), 0, new ImageFile(OnePixelPng));
+        ReviewerWithReviewsLinkedPortaPhoto.LinkTo(Guid.Parse("00000000-0000-0000-0008-000000000007"));
     }
 
     public static UploadedImage[] All =>
@@ -103,6 +112,8 @@ internal static class UploadedImageSeed
         ExplorersLinkedLibertySquarePhoto, ExplorersLinkedDanubeParkPhoto,
         ExplorersLinkedQuayStartPhoto, ExplorersLinkedQuayPierPhoto, ExplorersLinkedQuayEndPhoto,
         ExplorersLinkedMarshPhoto, ExplorersLinkedHeronColonyPhoto,
-        ExplorersLinkedClockTowerPhoto, ExplorersLinkedGalleriesPhoto, ExplorersLinkedUpperPlateauPhoto
+        ExplorersLinkedClockTowerPhoto, ExplorersLinkedGalleriesPhoto, ExplorersLinkedUpperPlateauPhoto,
+        ReviewerWithoutReviewsUnlinkedFountainPhoto, ReviewerWithoutReviewsUnlinkedParkPhoto,
+        ReviewerWithReviewsUnlinkedSquarePhoto, ReviewerWithReviewsLinkedPortaPhoto
     ];
 }

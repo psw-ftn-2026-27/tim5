@@ -1,4 +1,5 @@
 using Games.Domain.LocationChallenges;
+using Games.Domain.PlayerProgresses;
 using Games.Domain.Quizzes;
 using Shared.Domain.Exceptions;
 
@@ -6,10 +7,18 @@ namespace Games.Domain.LocationChallengeActivations;
 
 public static class LocationChecker
 {
+    public const string XpSource = "location challenge";
+
     private const double DiscoveryDistanceInMeters = 5;
 
     // Any undiscovered point can be discovered, in any order.
-    public static void Check(LocationChallenge challenge, LocationChallengeActivation activation, Location position, DateTime now)
+    // When the discovery completes the challenge, the player's progress earns the challenge's XP at the same moment.
+    public static void Check(
+        LocationChallenge challenge,
+        LocationChallengeActivation activation,
+        PlayerProgress progress,
+        Location position,
+        DateTime now)
     {
         var discoveredPoint = challenge.HiddenPoints.FirstOrDefault(point =>
             !activation.DiscoveredPointIds.Contains(point.Id)
@@ -20,5 +29,9 @@ public static class LocationChecker
         }
 
         activation.Discover(discoveredPoint.Id, challenge.HiddenPoints.Count, challenge.Xp, now);
+        if (activation.Completion is not null)
+        {
+            progress.EarnXp(XpSource, challenge.Id, activation.Completion.Xp, now);
+        }
     }
 }

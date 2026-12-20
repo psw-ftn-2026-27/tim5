@@ -1,18 +1,24 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application;
+using Payment.Domain.Bundles;
 using Payment.Domain.Products;
+using Payment.Domain.PurchasedBundles;
 using Payment.Domain.Coupons;
+using Payment.Domain.Discounts;
 using Payment.Domain.GiftCards;
 using Payment.Domain.ShoppingCarts;
-using Payment.Domain.TourPurchaseTokens;
+using Payment.Domain.PurchaseTokens;
 using Payment.Domain.Wallets;
 using Payment.Domain.Purchases;
+using Payment.Infrastructure.Persistence.Bundles;
+using Payment.Infrastructure.Persistence.PurchasedBundles;
 using Payment.Infrastructure.Persistence.Purchases;
 using Payment.Infrastructure.Persistence.Products;
 using Payment.Infrastructure.Persistence.Coupons;
+using Payment.Infrastructure.Persistence.Discounts;
 using Payment.Infrastructure.Persistence.GiftCards;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
-using Payment.Infrastructure.Persistence.TourPurchaseTokens;
+using Payment.Infrastructure.Persistence.PurchaseTokens;
 using Payment.Infrastructure.Persistence.Wallets;
 
 namespace Payment.Infrastructure.Persistence;
@@ -26,8 +32,11 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<ShoppingCart> ShoppingCarts => Set<ShoppingCart>();
-    public DbSet<TourPurchaseToken> TourPurchaseTokens => Set<TourPurchaseToken>();
+    public DbSet<PurchaseToken> PurchaseTokens => Set<PurchaseToken>();
     public DbSet<Purchase> Purchases => Set<Purchase>();
+    public DbSet<Discount> Discounts => Set<Discount>();
+    public DbSet<Bundle> Bundles => Set<Bundle>();
+    public DbSet<PurchasedBundle> PurchasedBundles => Set<PurchasedBundle>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -37,7 +46,10 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureProducts();
         builder.ConfigureCoupons();
         builder.ConfigureShoppingCarts();
-        builder.ConfigureTourPurchaseTokens();
+        builder.ConfigurePurchaseTokens();
         builder.ConfigurePurchases();
+        builder.ConfigureDiscounts();
+        builder.ConfigureBundles();
+        builder.ConfigurePurchasedBundles();
     }
 }

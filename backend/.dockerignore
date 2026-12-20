@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/TestResults/
+artifacts/
+.vs/
+**/.env
+**/.env.*
+# Compose sets these development values through the environment.
+Host.Api/appsettings.Development.json

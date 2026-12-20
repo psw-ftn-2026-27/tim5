@@ -35,4 +35,25 @@ public sealed class ExplorationApi : IExplorationApi
 
         return await _tourReadRepository.GetPublishedIdsAsync(tourIds);
     }
+
+    public async Task<IReadOnlyCollection<Guid>> GetUnavailableToursAsync(IReadOnlyCollection<Guid> tourIds)
+    {
+        if (tourIds.Count == 0)
+        {
+            return [];
+        }
+
+        return await _tourReadRepository.GetArchivedIdsAsync(tourIds);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, TourStartLocation>> GetStartLocationsAsync(IReadOnlyCollection<Guid> tourIds)
+    {
+        if (tourIds.Count == 0)
+        {
+            return new Dictionary<Guid, TourStartLocation>();
+        }
+
+        var startLocations = await _tourReadRepository.GetStartLocationsAsync(tourIds);
+        return startLocations.ToDictionary(startLocation => startLocation.TourId);
+    }
 }

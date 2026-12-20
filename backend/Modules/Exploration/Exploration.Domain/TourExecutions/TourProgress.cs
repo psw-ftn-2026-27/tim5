@@ -20,6 +20,6 @@ public static class TourProgress
 
         completedKeyPointIds.Add(nextKeyPoint.Id);
         var isLastKeyPoint = tour.NextKeyPoint(completedKeyPointIds) is null;
-        execution.CompleteKeyPoint(nextKeyPoint.Id, checkedAt, isLastKeyPoint);
+        execution.CompleteKeyPoint(nextKeyPoint.Id, checkedAt, isLastKeyPoint, tour.KeyPoints.Count);
     }
 }

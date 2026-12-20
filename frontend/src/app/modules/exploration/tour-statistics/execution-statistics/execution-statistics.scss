@@ -1,0 +1,39 @@
+// Pages of the Exploration module use the module's own accent.
+:host {
+  --color-accent: var(--color-accent-exploration);
+  --color-accent-text: var(--color-accent-exploration-text);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.summary dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.summary dd {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+// The table and the map sit side by side and stack when there is no room.
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.places > * {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+// The places with the most abandonments.
+.highlighted td {
+  font-weight: bold;
+}

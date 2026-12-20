@@ -1,6 +1,7 @@
 using System.Net;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Games.Domain.LocationChallengeActivations;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
 using Shared.Tests;
@@ -98,6 +99,24 @@ public class LocationChallengeActivationCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         var stored = assertContext.LocationChallengeActivations.Single(row => row.Id == activation.Id);
         stored.DiscoveredPointIds.Should().Equal(challenge.HiddenPoints[0].Id);
+    }
+
+    [Fact]
+    public async Task Explorer_who_discovers_the_last_point_has_the_challenge_xp_stored_in_their_progress()
+    {
+        var activation = LocationChallengeActivationSeed.FortressBuyerOnGalleriesLookoutHuntWithNothingDiscovered;
+        var challenge = LocationChallengeSeed.PublishedGalleriesLookoutHuntWithOnePoint;
+        var client = Factory.CreateClientFor(activation.UserId, "explorer");
+
+        var response = await client.PostAsync($"/api/games/location-challenges/{challenge.Id}/activation/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var progress = assertContext.PlayerProgresses.Single(row => row.UserId == activation.UserId);
+        var gain = progress.XpGains.Should().ContainSingle().Subject;
+        gain.Source.Should().Be(LocationChecker.XpSource);
+        gain.SourceId.Should().Be(challenge.Id);
+        gain.Xp.Should().Be(challenge.Xp);
     }
 
     [Fact]

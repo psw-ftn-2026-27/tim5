@@ -16,17 +16,14 @@ public class CouponListingQueryTests : BaseIntegrationTest
     public async Task An_explorer_sees_only_products_they_own()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var expectedIds = ProductSeed.All
+            .Where(product => product.OwnerId == WellKnownUsers.Explorer)
+            .Select(product => product.EntityId);
 
         var products = await client.GetFromJsonAsync<List<MyProductDto>>("/api/payment/products/mine", JsonOptions);
 
         products.Should().NotBeNull();
-        products!.Select(product => product.ProductId).Should().BeEquivalentTo(new[]
-        {
-            ProductSeed.PaidTour.EntityId,
-            ProductSeed.FreeTour.EntityId,
-            ProductSeed.SecondPaidTour.EntityId,
-            ProductSeed.ArchivedPaidTour.EntityId
-        });
+        products!.Select(product => product.ProductId).Should().BeEquivalentTo(expectedIds);
         products.Should().NotContain(product => product.ProductId == ProductSeed.OtherOwnersTour.EntityId);
     }
 

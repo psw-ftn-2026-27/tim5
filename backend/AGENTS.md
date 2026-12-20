@@ -15,23 +15,43 @@ backend/
   Explorer.slnx                    solution (slnx format)                    [platform]
   Directory.Build.props            net10.0, Nullable, TreatWarningsAsErrors  [platform]
   Directory.Packages.props         central package versions                  [platform]
-  Host.Api/                        composition root: program, JWT validation,
-                                   exception middleware, OpenAPI + Scalar    [platform]
+  Host.Api/                        composition root: program, JWT validation
+                                   (also from the access_token query string
+                                   for /hubs), SignalR, exception middleware,
+                                   OpenAPI + Scalar                          [platform]
   Host.Tests/                      ArchUnitNET architecture tests            [platform]
   Shared/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
                                    DomainException, NotFoundException;
                                    Images/: UploadedImage (shared aggregate),
                                    ImageFile (value object), UploadQuota
-                                   (domain service)                          [platform]
+                                   (domain service); Jobs/: ScheduledJob
+                                   (shared aggregate); Mail/: MailTemplate
+                                   (value object)                            [platform]
     Shared.Api/                    ClaimsPrincipal.GetUserId()               [platform]
     Shared.Infrastructure/         AddModuleDbContext (Npgsql, schema-per-
                                    module, per-schema migrations history);
                                    ConfigureUploadedImages (EF mapping each
                                    module using images calls from its own
                                    DbContext, so the table is in its schema) [platform]
+    Shared.Jobs.Contracts/         IJobScheduler, IJobHandler,
+                                   IPeriodicJobHandler: background jobs for
+                                   modules, references nothing               [platform]
+    Shared.Jobs/                   single project like Identity: the
+                                   scheduling service, Hangfire adapter,
+                                   jobs schema, jobs demo and jobs overview
+                                   endpoints; see its README                 [platform]
+    Shared.Jobs.Tests/                                                       [platform]
+    Shared.Mail.Contracts/         IMailSender: mail to users for modules,
+                                   references nothing                        [platform]
+    Shared.Mail/                   single project like Shared.Jobs: sending
+                                   and delivery over Hangfire, SMTP adapter,
+                                   mail demo endpoint; declares the address
+                                   port Identity implements; see its README  [platform]
+    Shared.Mail.Tests/                                                       [platform]
     Shared.Tests/                  ExplorerApiFactory (per-assembly test DB,
-                                   reseed, test JWTs), WellKnownUsers        [platform]
+                                   reseed, test JWTs, background job server
+                                   off, job test helpers), WellKnownUsers    [platform]
   Modules/
     Identity/
       Identity/                    single project, platform-owned, see below [platform]
@@ -59,18 +79,26 @@ The compiler enforces the layering instead of a reviewer having to spot it.
 ## Reference rules
 
 - `Domain` references `Shared.Domain` and nothing else. No EF Core, no ASP.NET.
-- `Application` references `Domain` and its own `Contracts`. Never `Infrastructure`,
-  never ASP.NET.
+- `Application` references `Domain`, its own `Contracts`, `Shared.Jobs.Contracts`, and
+  `Shared.Mail.Contracts`. Never `Infrastructure`, never ASP.NET.
 - `Contracts` references nothing. Primitives, IDs, and contract types built from them.
 - `Api` references `Application` and `Shared.Api`, plus
   `<FrameworkReference Include="Microsoft.AspNetCore.App" />`.
 - `Infrastructure` references `Application`, `Domain`, and `Shared.Infrastructure`.
+  The one exception is `Notifications.Infrastructure`, which also has
+  `<FrameworkReference Include="Microsoft.AspNetCore.App" />`, because it holds the
+  SignalR hub and the adapter that sends live notifications through it.
 - A module may reference another module's `Contracts` project and nothing else from it.
 - No module references `Identity`. Other modules carry a `UserId` as a plain ID. A
   module that needs usernames references `Identity.Contracts` from its `Application`,
   the same way it would reference another module's `Contracts`.
+- No module references `Shared.Jobs`; background jobs are reached only through
+  `Shared.Jobs.Contracts`, which references nothing.
+- No module references `Shared.Mail`; mail is reached only through
+  `Shared.Mail.Contracts`, which references nothing. `Identity` references `Shared.Mail`
+  to implement the port through which the mail service reads a user's address.
 - `Host.Api` references every module's `Infrastructure` (for DI) and `Api` (for controller
-  discovery), plus the `Identity` project.
+  discovery), plus the `Identity`, `Shared.Jobs`, and `Shared.Mail` projects.
 
 Verified by ArchUnitNET in `Host.Tests` and run in CI. If you add a project reference,
 expect the arch tests to have an opinion about it.
@@ -237,6 +265,54 @@ deliberately accepted trade-off: it keeps inter-module calls on the RPC model st
 already know, and the consistency gap is planned course material mid-semester, alongside
 distributed transactions. Do not introduce compensating machinery for it.
 
+## Background jobs
+
+Behaviour that must happen at a point in time (a team changes state, a goal expires, a
+discount ends) is a background job, not a timer or a hosted service of the module's own.
+The platform's `Shared.Jobs` runs the jobs on Hangfire; a module sees only
+`Shared.Jobs.Contracts`, already referenced from every `Application` project:
+
+- `IJobScheduler.ScheduleJobAsync(kind, subjectId, runAt)` schedules a one-off job, or moves
+  the existing job of the same kind and subject. `CancelJobAsync(kind, subjectId)` cancels
+  it. The module injects `IJobScheduler` into its service like any other contract and calls
+  it before its own `SaveChangesAsync`; the job is saved in the platform's own transaction,
+  the accepted gap described under **Events**.
+- A kind is a string the module owns, prefixed with its name (`social.team-expiry`). One
+  kind and subject identify one job for good: an executed or cancelled job is not
+  scheduled again.
+- For each kind the module writes a sealed `IJobHandler` in its `Application` (in the
+  use-case folder the job belongs to) and registers it in `AddXxxModule` with
+  `services.AddScoped<IJobHandler, X>()`. The handler is a command: it loads the
+  aggregate, calls a method on it, and saves once. It decides itself whether a late run
+  still makes sense; the platform never skips a job.
+- A periodic job is an `IPeriodicJobHandler`, registered the same way, and defined from the
+  module initializer with `IJobScheduler.DefinePeriodicJob(kind, interval)` at startup.
+- The platform runs a job at least once, retries a failing one up to three times, and
+  logs every failure. A handler must therefore tolerate a repeated call.
+- A job that still fails after the three retries is marked failed. The module can neither
+  move nor cancel it; an administrator sees it on the jobs overview (`/platform/jobs`) and
+  may retry it by hand, which runs the same job once more without new automatic retries.
+
+The step-by-step guide, with examples, is `Shared/Shared.Jobs/README.md`.
+
+## Mail
+
+A module sends mail to platform users through `IMailSender` in `Shared.Mail.Contracts`,
+already referenced from every `Application` project. It is injected into a service like
+any other contract:
+
+- `SendMail(subject, body, data, recipientIds)` takes a template as text, with
+  placeholders such as `{teamName}`, the data that fills them, and the recipients as user
+  IDs. The module writes its templates in its own code and never sees an address.
+- A placeholder without a value (missing or blank) rejects the whole mail with a
+  `DomainException` before anything is sent.
+- Each recipient gets a background delivery of its own, run on Hangfire under the
+  background job rules (at least once, three retries, every failure logged). A user who
+  does not exist or a failing mail server shows up only there, never in the module's
+  request. Nothing about a mail is stored.
+
+The step-by-step guide, with examples, is `Shared/Shared.Mail/README.md`.
+
 ## Controllers
 
 Attribute-routed API controllers in `<Name>.Api`, one per use-case group, marked
@@ -335,6 +411,21 @@ uses the real register and login endpoints.
 
 **Test doubles.** Only for an out-of-process dependency whose effects other systems see
 and that has no test instance. Never for the database or the module's own classes.
+The one exception is `Shared.Jobs.Tests`: its factory registers a recording `IJobHandler`
+for a test-only kind via `ConfigureTestServices`, because a module's handler has no
+observable effect of its own there. The Hangfire server is off in every test host
+(`ExplorerApiFactory`), so no job runs in the background during a test; `ExecuteJob` and
+`FailJob` are called directly on the service resolved from the factory. `Shared.Mail.Tests` applies the
+rule itself: its factory replaces the SMTP mail server with a recording one, because the
+mail server is an out-of-process dependency without a test instance. Its tests observe a
+handed-over mail in Hangfire's storage and call `DeliverMail` directly, like `ExecuteJob`.
+
+Two exceptions to the integration-test channels hold for every module that uses jobs.
+A handler has no HTTP entry point, so its test's action is
+`Factory.RunJobHandlerAsync(kind, subjectId)`. A module cannot open `JobsDbContext`, so
+it seeds jobs with `Factory.ReseedJobs(...)` in its base class (with `[]` when it seeds
+none) and observes them with `Factory.GetScheduledJob(kind, subjectId)`. See
+`Shared/Shared.Jobs/README.md`.
 
 Architecture tests in `Host.Tests` use ArchUnitNET and encode the reference rules above.
 The module list in `BaseArchitectureTests` is the only place they change when a module
@@ -345,7 +436,9 @@ is added.
 - Each module wires itself through exactly two extensions, both called by `Host.Api` and
   nothing else: `AddXxxModule(IServiceCollection, IConfiguration)` in `Infrastructure`
   (which registers the module's `DbContext` on its own schema via `AddModuleDbContext`)
-  and `Add<Name>Controllers(IMvcBuilder)` in `Api`.
+  and `Add<Name>Controllers(IMvcBuilder)` in `Api`. The one exception is Notifications,
+  which adds a third, `MapNotificationsHub(IEndpointRouteBuilder)` in `Infrastructure`,
+  so its SignalR hub can stay `internal` like every other Infrastructure type.
 - EF mapping configuration is one static class per aggregate, `<Aggregate>Configuration`,
   exposing a `Configure<Aggregates>(this ModelBuilder)` extension and holding one private
   method per mapped type. `OnModelCreating` calls one extension per aggregate; inner
@@ -367,7 +460,8 @@ is added.
 ## Migrations
 
 Each module's migrations live in `<Name>.Infrastructure/Persistence/Migrations/` and are
-applied by the module initializer at startup; there is no `database update` step. A
+applied by the module initializer at startup (the jobs schema's live in
+`Shared.Jobs/Infrastructure/Persistence/Migrations/`, `--context JobsDbContext`); there is no `database update` step. A
 migration and the model snapshot are only ever added and removed through `dotnet ef`
 (`--context <Name>DbContext`), never written, edited, or merged by hand. The steps are
 in `docs/protocols/migracije-lokalni-rad.md`.

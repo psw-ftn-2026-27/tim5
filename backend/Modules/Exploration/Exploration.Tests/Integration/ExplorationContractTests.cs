@@ -67,4 +67,43 @@ public class ExplorationContractTests : BaseIntegrationTest
 
         published.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Only_archived_tours_are_unavailable_among_the_requested_ones()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var unavailable = await explorationApi.GetUnavailableToursAsync(
+            [TourSeed.ArchivedSalasi.Id, TourSeed.PublishedVineyards.Id, TourSeed.CityStroll.Id, Guid.NewGuid()]);
+
+        unavailable.Should().BeEquivalentTo([TourSeed.ArchivedSalasi.Id]);
+    }
+
+    [Fact]
+    public async Task A_tour_starts_at_its_first_key_point_in_order()
+    {
+        var tour = TourSeed.PublishedFortressWithSecrets;
+        var firstKeyPoint = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).First();
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var startLocations = await explorationApi.GetStartLocationsAsync([tour.Id]);
+
+        startLocations.Should().BeEquivalentTo(new Dictionary<Guid, TourStartLocation>
+        {
+            [tour.Id] = new(tour.Id, firstKeyPoint.Location.Latitude, firstKeyPoint.Location.Longitude)
+        });
+    }
+
+    [Fact]
+    public async Task Tours_without_key_points_and_unknown_tours_have_no_start_location()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var startLocations = await explorationApi.GetStartLocationsAsync([TourSeed.FortressWalk.Id, Guid.NewGuid()]);
+
+        startLocations.Should().BeEmpty();
+    }
 }

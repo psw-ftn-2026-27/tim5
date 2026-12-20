@@ -1,0 +1,151 @@
+<div class="stack">
+  <p><a routerLink="/payment">Back to Payment</a></p>
+  <h1>Bundles</h1>
+
+  @if (!showForm()) {
+    <button class="button button--primary" type="button" (click)="openCreate()">Create bundle</button>
+  } @else {
+    <section class="card card--narrow stack" aria-labelledby="bundle-form-title">
+      <h2 id="bundle-form-title">{{ editingId() ? 'Edit bundle' : 'Create bundle' }}</h2>
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+
+      <form class="stack" (submit)="save($event)">
+        <div class="field">
+          <label for="bundle-name">Name</label>
+          <input id="bundle-name" type="text" [formField]="form.name" />
+          @if (form.name().touched()) {
+            @for (message of form.name().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="field">
+          <label for="bundle-price">Price</label>
+          <input id="bundle-price" type="number" step="1" [formField]="form.price" />
+          @if (form.price().touched()) {
+            @for (message of form.price().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <h3>Products</h3>
+        @if (products.isLoading()) {
+          <p class="meta">Loading your products...</p>
+        } @else if (products.error()) {
+          <p class="error" role="alert">Could not load your products. Try again later.</p>
+        } @else if (products.value(); as productList) {
+          @if (productList.length === 0) {
+            <p class="meta">You have no products that can be bundled.</p>
+          } @else {
+            <div class="table-wrapper">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col">Full price</th>
+                    <th scope="col"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (product of productList; track product.productId) {
+                    <tr>
+                      <td>{{ product.name }}</td>
+                      <td>{{ product.price }} EC</td>
+                      <td>
+                        @if (isSelected(product.productId)) {
+                          <button class="button" type="button" (click)="removeProduct(product.productId)">Remove</button>
+                        } @else {
+                          <button class="button" type="button" (click)="addProduct(product.productId)">Add</button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+
+        <h3>Selected products</h3>
+        @if (selectedProducts().length === 0) {
+          <p class="meta">No products selected.</p>
+        } @else {
+          <ul>
+            @for (product of selectedProducts(); track product.productId) {
+              <li>{{ product.name }} ({{ product.price }} EC)</li>
+            }
+          </ul>
+        }
+        <p>Sum of full prices: {{ selectedTotal() }} EC</p>
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+            {{ pending() ? 'Saving...' : 'Save' }}
+          </button>
+          <button class="button" type="button" [disabled]="pending()" (click)="closeForm()">Cancel</button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (listError()) {
+    <p class="error" role="alert">{{ listError() }}</p>
+  }
+
+  @if (bundles.isLoading()) {
+    <p class="meta">Loading your bundles...</p>
+  } @else if (bundles.error()) {
+    <p class="error">Could not load your bundles. Log in as an explorer or administrator and try again.</p>
+  } @else if (bundles.value(); as bundleList) {
+    @if (bundleList.length === 0) {
+      <p class="meta">You have no bundles.</p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Products</th>
+              <th scope="col">Price</th>
+              <th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bundle of bundleList; track bundle.id) {
+              <tr>
+                <td>{{ bundle.name }}</td>
+                <td>{{ productNames(bundle) }}</td>
+                <td>
+                  {{ bundle.price }} EC
+                  @if (bundle.isPriceNoLongerBelowSum) {
+                    <p class="error">Price is no longer below the current sum ({{ bundle.currentProductPriceSum }} EC)</p>
+                  }
+                </td>
+                <td><span class="badge">{{ bundle.status }}</span></td>
+                <td>
+                  @if (bundle.status === 'Draft') {
+                    <div class="actions">
+                      <button class="button" type="button" [disabled]="pending()" (click)="openEdit(bundle)">Edit</button>
+                      <button class="button button--danger" type="button" [disabled]="pending()" (click)="delete(bundle)">Delete</button>
+                      <button class="button button--primary" type="button" [disabled]="pending()" (click)="publish(bundle)">Publish</button>
+                    </div>
+                  } @else if (bundle.status === 'Published') {
+                    <div class="actions">
+                      <button class="button button--danger" type="button" [disabled]="pending()" (click)="archive(bundle)">Archive</button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

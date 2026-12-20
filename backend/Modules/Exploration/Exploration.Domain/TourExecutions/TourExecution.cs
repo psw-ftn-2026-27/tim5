@@ -6,6 +6,8 @@ namespace Exploration.Domain.TourExecutions;
 
 public sealed class TourExecution : AggregateRoot
 {
+    private static readonly TimeSpan InactivityLimit = TimeSpan.FromHours(24);
+
     private readonly List<CompletedKeyPoint> _completedKeyPoints = [];
 
     public Guid TouristId { get; private set; }
@@ -15,6 +17,7 @@ public sealed class TourExecution : AggregateRoot
     public DateTime StartedAt { get; private set; }
     public DateTime? EndedAt { get; private set; }
     public DateTime LastActivity { get; private set; }
+    public decimal CompletionPercentage { get; private set; }
     public IReadOnlyList<CompletedKeyPoint> CompletedKeyPoints => _completedKeyPoints;
 
     private TourExecution()
@@ -46,12 +49,14 @@ public sealed class TourExecution : AggregateRoot
         LastActivity = at;
     }
 
-    // Called by TourProgress, which decides from the tour which key point is reached and whether it is the last one.
-    public void CompleteKeyPoint(Guid keyPointId, DateTime reachedAt, bool isLastKeyPoint)
+    // Called by TourProgress, which decides from the tour which key point is reached, whether it is
+    // the last one, and how many key points the tour has.
+    public void CompleteKeyPoint(Guid keyPointId, DateTime reachedAt, bool isLastKeyPoint, int keyPointCount)
     {
         EnsureActive();
 
         _completedKeyPoints.Add(new CompletedKeyPoint(keyPointId, reachedAt));
+        CompletionPercentage = _completedKeyPoints.Count * 100m / keyPointCount;
         if (isLastKeyPoint)
         {
             Status = TourExecutionStatus.Completed;
@@ -68,6 +73,19 @@ public sealed class TourExecution : AggregateRoot
 
         Status = TourExecutionStatus.Abandoned;
         EndedAt = abandonedAt;
+    }
+
+    // An active execution left without activity for longer than the limit counts as abandoned, but stays active.
+    public bool IsAbandonedAt(DateTime at)
+    {
+        return Status == TourExecutionStatus.Abandoned
+            || (Status == TourExecutionStatus.Active && at - LastActivity > InactivityLimit);
+    }
+
+    // The key point after which an abandoned execution stopped; null means before the first key point.
+    public Guid? AbandonedAfterKeyPointId()
+    {
+        return _completedKeyPoints.Count == 0 ? null : _completedKeyPoints[^1].KeyPointId;
     }
 
     private void EnsureActive()

@@ -22,4 +22,10 @@ public sealed class PurchasingController : ControllerBase
     {
         return await _purchasingQueries.GetMyPurchasesAsync(User.GetUserId());
     }
+
+    [HttpGet("bundles")]
+    public async Task<ActionResult<List<PurchasedBundleDto>>> GetMyPurchasedBundles()
+    {
+        return await _purchasingQueries.GetMyPurchasedBundlesAsync(User.GetUserId());
+    }
 }

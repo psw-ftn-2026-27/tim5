@@ -1,0 +1,5 @@
+// The form section holds a product table next to the fields, so it is wider than the
+// default 32rem of .card--narrow.
+.card--narrow {
+  max-width: 40rem;
+}
