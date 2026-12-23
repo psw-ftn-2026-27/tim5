@@ -15,6 +15,8 @@ public static class IdentityModuleExtensions
     {
         services.AddModuleDbContext<IdentityModuleDbContext>(configuration, "identity");
         services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
+        services.Configure<AdminSettings>(configuration.GetSection("Admin"));
+        services.Configure<DemoContentSettings>(configuration.GetSection("DemoContent"));
         services.AddScoped<JwtTokenFactory>();
         services.AddScoped<IIdentityApi, IdentityApi>();
         services.AddScoped<IUserEmailDirectory, UserEmailDirectory>();

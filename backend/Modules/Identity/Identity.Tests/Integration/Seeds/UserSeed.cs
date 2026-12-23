@@ -54,5 +54,22 @@ internal static class UserSeed
 
     public static readonly IdentityUserRole<Guid> ExplorerWithDepositRole = new() { UserId = ExplorerWithDeposit.Id, RoleId = RoleSeed.Explorer.Id };
 
+    // An administrator who changed their password after the server created the account from the
+    // Admin settings. Not part of All, because the other modules' tests seed no administrator.
+    public const string ChangedAdministratorPassword = "ChangedSecret1!";
+
+    public static readonly ApplicationUser AdministratorWithChangedPassword = new()
+    {
+        Id = WellKnownUsers.Administrator,
+        UserName = "administrator",
+        NormalizedUserName = "ADMINISTRATOR",
+        Email = "administrator@test.com",
+        NormalizedEmail = "ADMINISTRATOR@TEST.COM",
+        PasswordHash = Hasher.HashPassword(null!, ChangedAdministratorPassword),
+        SecurityStamp = "6d3f8a1b-4c2e-4f7a-9b5d-1e0c3a2f4b6d"
+    };
+
+    public static readonly IdentityUserRole<Guid> AdministratorWithChangedPasswordRole = new() { UserId = WellKnownUsers.Administrator, RoleId = RoleSeed.Administrator.Id };
+
     public static object[] All => [Explorer, ExplorerRole, SecondExplorer, SecondExplorerRole, ExplorerWithDeposit, ExplorerWithDepositRole];
 }

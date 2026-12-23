@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Notifications.Application;
+using Notifications.Application.NotificationDemo;
 using Notifications.Application.NotificationInbox;
 using Notifications.Application.NotificationPreferences;
 using Notifications.Application.Notifications;
@@ -32,6 +33,7 @@ public static class NotificationsModuleExtensions
         services.AddScoped<NotificationInboxQueries>();
         services.AddScoped<NotificationPreferencesService>();
         services.AddScoped<NotificationPreferencesQueries>();
+        services.AddScoped<NotificationDemoService>();
 
         services.AddScoped<INotificationsApi, NotificationsApi>();
         services.AddScoped<IRecipientNotifier, SignalRRecipientNotifier>();
