@@ -45,7 +45,8 @@ backend/
     Shared.Mail.Contracts/         IMailSender: mail to users for modules,
                                    references nothing                        [platform]
     Shared.Mail/                   single project like Shared.Jobs: sending
-                                   and delivery over Hangfire, SMTP adapter,
+                                   and delivery over Hangfire, SMTP adapter
+                                   (optional login and STARTTLS),
                                    mail demo endpoint; declares the address
                                    port Identity implements; see its README  [platform]
     Shared.Mail.Tests/                                                       [platform]
@@ -123,7 +124,12 @@ Identity is a deliberate exception to the module structure: one platform-owned p
 that feature teams use but never modify or reference. It holds ASP.NET Core Identity on
 the `identity` schema, register/login endpoints issuing JWTs (registration takes an
 email, a unique username and a password; login is by email), and role seeding at
-startup (`administrator`, `explorer`); the details live in the project itself.
+startup (`administrator`, `explorer`). Demo users are seeded in Development with the
+development password; in Production, with `DemoContent:Enabled` set and no user yet, only
+the demo explorers are seeded, with `DemoContent:Password`. In Production the initializer
+then creates one administrator from the `Admin` settings when no
+administrator exists, never changes an existing account, and fails the start when none
+exists and the settings are missing. The details live in the project itself.
 
 Its public surface toward other modules is `Identity.Contracts`, which references
 nothing. `IIdentityApi` offers `SearchByUsernameAsync(term, limit)` and
@@ -419,6 +425,11 @@ observable effect of its own there. The Hangfire server is off in every test hos
 rule itself: its factory replaces the SMTP mail server with a recording one, because the
 mail server is an out-of-process dependency without a test instance. Its tests observe a
 handed-over mail in Hangfire's storage and call `DeliverMail` directly, like `ExecuteJob`.
+
+The Identity initializer's tests are a similar exception: their action is
+`Factory.StartInProduction(settings)` in `Identity.Tests`, which starts the application once
+more in the Production environment with the given settings, and the users it starts from
+are set by a seed set reseeded in Arrange.
 
 Two exceptions to the integration-test channels hold for every module that uses jobs.
 A handler has no HTTP entry point, so its test's action is

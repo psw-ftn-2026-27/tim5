@@ -18,3 +18,8 @@ export interface NotificationTypePreferenceDto {
 export interface NotificationPreferencesInputDto {
   disabledTypes: NotificationType[];
 }
+
+export interface NotificationDemoInputDto {
+  recipientId: string;
+  text: string;
+}

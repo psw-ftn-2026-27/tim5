@@ -63,6 +63,10 @@ Mailpit se preuzima sa stranice izdanja projekta Mailpit na GitHub-u i pokreće 
 
 Ako Mailpit nije pokrenut, slanje ne uspeva u pozadini, a Hangfire ga ponavlja i beleži grešku. Radnja korisnika time nije pogođena.
 
+## Server
+
+Na serveru nema Mailpit-a, pa mejlovi idu preko spoljnog SMTP servisa i stižu pravim primaocima. Odeljak `Mail` tada, pored `Host`, `Port` i `From`, ima i `Username` i `Password` naloga kod SMTP servisa i `EnableSsl`, koji uključuje šifrovanu vezu. Klasa `SmtpClient` podržava samo STARTTLS, a ne vezu šifrovanu od početka, pa SMTP servis mora da ga nudi, obično na portu `587`. Kada `Username` nije zadat, klasa `SmtpMailServer` se ne prijavljuje na server, pa Mailpit u lokalnom razvoju radi bez ovih podešavanja. Vrednosti za server se zadaju u `.env` na serveru (`compose.production.yaml`, odeljak „Postavljanje na server” u `README.md` u korenu repozitorijuma), a ne u repozitorijumu.
+
 ## Elementi projekta
 
 Projekat je, kao i `Shared.Jobs`, jedan projekat podeljen na tri direktorijuma koji odgovaraju slojevima funkcionalnog modula.

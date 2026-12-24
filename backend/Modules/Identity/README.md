@@ -40,7 +40,7 @@ Klasa `UserEmailDirectory` implementira interfejs `IUserEmailDirectory`, koji de
 
 Sadrži pristup bazi i uključivanje modula u aplikaciju. Klasa `IdentityModuleDbContext` nasleđuje gotov kontekst biblioteke ASP.NET Core Identity i smešta njegove tabele u šemu `identity`, po pravilu da svaki modul ima svoju šemu. Direktorijum `Migrations` sadrži migracije te šeme.
 
-Metoda `AddIdentityModule` registruje sve delove modula i jedino je mesto koje `Host.Api` poziva pored metode `AddIdentityControllers`. Klasa `IdentityModuleInitializer` se izvršava pri pokretanju aplikacije. Ona primenjuje migracije i upisuje uloge `administrator` i `explorer` ako već ne postoje, pa aplikacija posle pokretanja uvek ima spremnu šemu i uloge.
+Metoda `AddIdentityModule` registruje sve delove modula i jedino je mesto koje `Host.Api` poziva pored metode `AddIdentityControllers`. Klasa `IdentityModuleInitializer` se izvršava pri pokretanju aplikacije. Ona primenjuje migracije i upisuje uloge `administrator` i `explorer` ako već ne postoje, pa aplikacija posle pokretanja uvek ima spremnu šemu i uloge. U okruženju `Development` upisuje i demo naloge, ako nijedan korisnik ne postoji. U okruženju `Production` demo naloga nema, a ako nijedan administrator ne postoji, pravi jednog iz odeljka `Admin` konfiguracije (`Email`, `Password`), sa korisničkim imenom `administrator`. Postojeći nalog nikad ne menja. Ako administratora nema, a podešavanja nedostaju, pokretanje pada sa porukom koja imenuje podešavanje, umesto da se aplikacija pokrene bez ikoga ko može da je administrira. Vrednosti su namerno prazne u `appsettings.json`.
 
 ## Projekat Identity.Contracts
 

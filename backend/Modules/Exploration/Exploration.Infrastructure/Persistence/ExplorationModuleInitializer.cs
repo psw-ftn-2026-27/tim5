@@ -1,6 +1,7 @@
 using Exploration.Contracts;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shared.Domain.Images;
@@ -23,11 +24,13 @@ internal sealed class ExplorationModuleInitializer : IHostedService
 
     private readonly IServiceProvider _serviceProvider;
     private readonly IHostEnvironment _environment;
+    private readonly IConfiguration _configuration;
 
-    public ExplorationModuleInitializer(IServiceProvider serviceProvider, IHostEnvironment environment)
+    public ExplorationModuleInitializer(IServiceProvider serviceProvider, IHostEnvironment environment, IConfiguration configuration)
     {
         _serviceProvider = serviceProvider;
         _environment = environment;
+        _configuration = configuration;
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -37,13 +40,20 @@ internal sealed class ExplorationModuleInitializer : IHostedService
         var dbContext = scope.ServiceProvider.GetRequiredService<ExplorationDbContext>();
         await dbContext.Database.MigrateAsync();
 
-        if (_environment.IsDevelopment() && !await dbContext.Tours.AnyAsync())
+        if (SeedsDemoContent() && !await dbContext.Tours.AnyAsync())
         {
             var images = CreateDemoImages();
             dbContext.UploadedImages.AddRange(images);
             dbContext.Tours.AddRange(CreateDemoTours(images));
             await dbContext.SaveChangesAsync();
         }
+    }
+
+    // Demo content is written in Development, and on a server only when DemoContent:Enabled
+    // is set; either way only once, into an empty module.
+    private bool SeedsDemoContent()
+    {
+        return _environment.IsDevelopment() || bool.TryParse(_configuration["DemoContent:Enabled"], out var enabled) && enabled;
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

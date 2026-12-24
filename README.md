@@ -45,6 +45,28 @@ docker compose -p explorer-i32-demo up -d
 
 Ovim imenom Compose koristi volume `explorer-i32-demo_postgres-data`. Opcija `-p` razdvaja Compose resurse. Ako istovremeno pokrećete više okruženja, svakom dodelite slobodne host portove preko `FRONTEND_PORT` i `MAILPIT_PORT`. Ako za demonstraciju koristite drugi env fajl, prosledite isti `--env-file` uz svaku komandu i držite taj fajl izvan Git-a.
 
+## Postavljanje na server
+
+Server se pokreće iz zasebnog compose fajla `compose.production.yaml`, a lokalni `compose.yaml` ostaje razvojno okruženje. Polazna tačka je Linux server sa Docker-om i domen. Postavljanje je ručno.
+
+1. Usmerite domen na server: DNS A zapis domena pokazuje na javnu IP adresu servera. Bez toga Let's Encrypt ne izdaje sertifikat.
+2. Donesite repozitorijum na server (`git clone`), jer `compose.production.yaml` gradi backend i frontend iz direktorijuma `backend/` i `frontend/`. Fajl opisuje servise `proxy`, `frontend`, `backend` i `db`, bez Mailpit-a.
+3. Kopirajte `.env.production.example` u `.env` pored compose fajla i popunite sve vrednosti: domen (`DOMAIN`), lozinku baze, nasumični JWT ključ od najmanje 32 bajta, pristup SMTP servisu (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`) mejl i lozinku prvog administratora (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) i lozinku probnih naloga (`DEMO_PASSWORD`). Git ignoriše `.env`, a popunjene vrednosti nikad ne ulaze u repozitorijum. SMTP servis mora da nudi STARTTLS, obično na portu `587`, jer `SmtpClient` ne podržava vezu šifrovanu od početka.
+4. Pokrenite Compose:
+
+   ```sh
+   docker compose -f compose.production.yaml up --build -d
+   ```
+
+   Spolja je otvoren samo `proxy` (Caddy), na portovima 80 i 443. Caddy sam dobija sertifikat za domen, obnavlja ga pre isteka i preusmerava HTTP na HTTPS. Sve zahteve prosleđuje frontendu, čiji Nginx, kao i lokalno, prosleđuje `/api` i `/hubs` backendu. Baza nije dostupna spolja.
+5. Backend se pokreće u okruženju `Production`: primenjuje migracije i, ako je `DEMO_CONTENT_ENABLED=true` i baza je prazna, jednom upisuje probni sadržaj (ture, proizvode i blogove) i probne turiste `explorer1–3@explorer.dev` sa lozinkom `DEMO_PASSWORD`, nikad `Password1!`. Razvojni administratori `admin1` i `admin2` se na serveru ne upisuju. Zatim, ako nijedan administrator ne postoji, pravi administratora sa mejlom i lozinkom iz `.env` (korisničko ime `administrator`). Postojeći nalog se nikad ne menja, pa se promenjena lozinka administratora pri ponovnom pokretanju ne vraća. Ako administratora nema, a `ADMIN_EMAIL` ili `ADMIN_PASSWORD` nije popunjen, backend se ne pokreće, a log (`docker compose -f compose.production.yaml logs backend`) imenuje podešavanje koje nedostaje. Isto važi kada je probni sadržaj uključen, a `DEMO_PASSWORD` nije popunjen.
+6. Otvorite `https://<domen>` i proverite tri stvari:
+   - prijavu kao administrator, sa mejlom i lozinkom iz `.env`;
+   - probni mejl: na stranici `/platform/mail-demo` pošaljite poruku sebi i proverite da je stigla u pravo sanduče;
+   - obaveštenje uživo: na stranici `/notifications/demo` pošaljite probno obaveštenje sebi i proverite da je stiglo bez osvežavanja stranice. Obaveštenje je vrste `Announcement`, pa stiže samo ako tu vrstu niste isključili u podešavanjima obaveštenja.
+
+Neuspelo slanje mejla vidi se samo u logu backenda, jer se mejl šalje u pozadini. Za zaustavljanje koristite `docker compose -f compose.production.yaml down`; podaci baze i sertifikat ostaju u imenovanim volume-ima.
+
 ## Moduli
 
 Platforma ima četiri funkcionalna modula. `Exploration` i `Games` su osnovni moduli, jer nude iskustva zbog kojih korisnici dolaze na platformu. `Social` i `Payment` su pomoćni moduli, koji ta iskustva šire i naplaćuju. Svaki zahtev treba da služi cilju svog modula, pa ciljeve opisane u nastavku koristite kao oslonac kada razmatrate zahteve.
