@@ -79,6 +79,10 @@ Use these Serbian labels in the report's `Oblast` line.
   a password or hash, a token, a gift card or coupon code of someone else, another user's
   balance or purchases, or other internals the screen does not need is a finding. Toward
   other modules, `IIdentityApi` returns only `UserSummaryDto(UserId, Username)`.
+- Another user's ID in a DTO, next to their username, is not a finding: the caller's
+  identity always comes from the token, so the ID opens nothing. It is a finding only when
+  some endpoint accepts it as the caller's identity (area 1), or when it sits next to
+  personal data such as an email.
 - `ExceptionHandlingMiddleware` sends a `DomainException` or `NotFoundException` message
   to the client as the ProblemDetails title, and answers anything else with a generic
   500. A domain message that contains another user's data or a secret is a finding, as is
