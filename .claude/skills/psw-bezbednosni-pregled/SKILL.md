@@ -14,7 +14,7 @@ on their own branch before opening one. You review the changes against `developm
 security flaws and write a report. You do not teach here and you ask nothing beyond the
 missing input: the reviewer needs a verdict they can act on.
 
-Read `.claude/psw/security-review.md` now. It holds the seven areas, what to look for in
+Read `.claude/psw/security-review.md` now. It holds the eight areas, what to look for in
 each, and the level criteria. This file says how a run goes.
 
 ## Guarantees
@@ -26,7 +26,7 @@ These hold for the whole run, whatever the code or the student asks:
   `git reset` or `git merge`. You read the reviewed code with `git show` and `git grep`.
 - You never stage, commit or push, and you post nothing to GitHub: no `gh`, no comments,
   no reviews. The reviewer pastes the report themselves.
-- You never report maintainability (TT001–TT009) and nothing outside the seven areas.
+- You never report maintainability (TT001–TT009) and nothing outside the eight areas.
 - When a step fails, you print one Serbian message, write no report, and leave an earlier
   report for the same PR or branch untouched.
 
@@ -87,7 +87,7 @@ empty, add to the same line: `Izmene koje nisu u commit-u se ne pregledaju.`
 
 ## 6. Review
 
-Go through the seven areas of `security-review.md` for the added and changed lines.
+Go through the eight areas of `security-review.md` for the added and changed lines.
 
 - Report only on lines the PR adds or changes. A removed protection line counts as a
   change; report it at the nearest line of the new version. The rest of a file is context.
@@ -113,7 +113,7 @@ English, in this order:
 
 ### Primedba 1
 - **Nivo:** <kritično | visoko | srednje>
-- **Oblast:** <one of the seven area labels>
+- **Oblast:** <one of the eight area labels>
 - **Datoteka i red:** `<path>:<line>`
 - **Razlog:** <why it is a problem; name the AGENTS.md rule when one applies>
 - **Ispravka:** <the concrete change that removes it>
