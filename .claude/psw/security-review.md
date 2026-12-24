@@ -1,10 +1,10 @@
 # Security review
 
-Shared reference for `psw-bezbednosni-pregled`: the seven areas a review covers, what to
+Shared reference for `psw-bezbednosni-pregled`: the eight areas a review covers, what to
 look for in each in this project, and how a finding gets its level. The skill says how a
 run goes; this file says what counts as a finding.
 
-Report only what falls in one of the seven areas, on a line the PR adds or changes (a
+Report only what falls in one of the eight areas, on a line the PR adds or changes (a
 removed protection line, such as an `[Authorize]` or an ownership check, counts as a
 change of the code around it). Report a finding only when you can point to the line where
 the protection is missing. Never report maintainability; the TT001–TT009 analyzer measures
@@ -27,7 +27,9 @@ Use these Serbian labels in the report's `Oblast` line.
   A class attribute and an action attribute both apply.
 - The caller's identity comes only from `User.GetUserId()` in the controller, passed to
   the service as `Guid userId`. A user, author, owner or tourist ID taken from the route,
-  the query or the DTO and used to act as, or on behalf of, the caller is a finding.
+  the query or the DTO and used to act as, or on behalf of, the caller is a finding. An ID
+  that names the target of an administrator action, such as `RecipientId` in
+  `NotificationDemoInputDto`, is not the caller's identity and is not a finding by itself.
 - A resource loaded by an ID from the request without comparing its owner with the
   caller's ID. Ownership is checked in one of two places, and you must follow the call
   into both before reporting:
@@ -66,11 +68,21 @@ Use these Serbian labels in the report's `Oblast` line.
 
 - Local development values (connection string with `postgres`/`admin`, the dev JWT key,
   the local mail server) live in `backend/Host.Api/appsettings.Development.json`; those
-  known values are not findings. Production values are deliberately blank in
-  `appsettings.json` (`ConnectionStrings:Database`, `Jwt:Key`, `Mail:Host`).
+  known values are not findings, and neither is the development seed password
+  `Password1!` in `IdentityModuleInitializer`, which is written only in `Development`.
+  Production values are deliberately blank in `appsettings.json`
+  (`ConnectionStrings:Database`, `Jwt:Key`, `Mail:Host`, `Mail:Username`, `Mail:Password`,
+  `Admin:Password`, `DemoContent:Password`).
+- On the server the values come from `.env`, which lives only on the server.
+  `compose.production.yaml` reads every secret as `${NAME:?...}` from it, and
+  `.env.production.example` lists the names with the secrets left blank; its
+  non-secret defaults (`POSTGRES_USER=explorer`, `JWT_ISSUER`, `MAIL_PORT=587`,
+  `DEMO_CONTENT_ENABLED`) are not findings.
 - A real key, password, token or connection string in `appsettings.json`, in C# or
-  TypeScript code, in `.github/` workflows, or in a committed `.env` file. Anything in
-  Angular code reaches every browser. Test JWTs from `ExplorerApiFactory` are not findings.
+  TypeScript code, in `.github/` workflows, in `compose.yaml`, `compose.production.yaml`
+  or `Caddyfile`, in a filled-in `.env.production.example`, or in any other committed
+  `.env` file. Anything in Angular code reaches every browser. Test JWTs from
+  `ExplorerApiFactory` are not findings.
 
 ### 4. Osetljivi podaci u DTO objektima i logovima
 
@@ -111,9 +123,15 @@ Use these Serbian labels in the report's `Oblast` line.
   the symmetric key from the `Jwt` section. Turning any validation off
   (`ValidateLifetime`, `ValidateIssuerSigningKey`, `ValidateIssuer`, `ValidateAudience`,
   `RequireSignedTokens` set to `false`), a hardcoded key, or a much longer
-  `Jwt:ExpirationMinutes` (360 in `appsettings.json`, 60 in development) is a finding.
+  `Jwt:ExpirationMinutes` is a finding. On the server the lifetime comes from
+  `JWT_EXPIRATION_MINUTES` (60 in `compose.production.yaml` and `.env.production.example`);
+  `appsettings.json` holds 360 and development 60.
 - The `access_token` query string is accepted only for paths under `/hubs`, because a
   browser cannot set the header on a WebSocket. Widening that condition is a finding.
+- Because the token travels in the query string there, no proxy may log `/hubs` requests:
+  `frontend/nginx.conf.template` turns `access_log` and `error_log` off for `/hubs`, and
+  `Caddyfile` has no `log` directive. Removing either, or adding access logging that
+  includes the query string, is a finding.
 - On the client, `core/auth` stores the token and `authInterceptor` attaches it. Module
   code that reads, stores, logs or puts the token into a URL (other than the SignalR
   connection to `/hubs`) is a finding.
@@ -125,7 +143,8 @@ Use these Serbian labels in the report's `Oblast` line.
 ### 7. CORS i ograničenje broja zahteva
 
 - No CORS is configured: in development the client reaches `/api` and `/hubs` through
-  `frontend/proxy.conf.json`, in production through nginx on the same origin. A PR adding
+  `frontend/proxy.conf.json`, on the server through Caddy and then the frontend's nginx,
+  on the same origin. A PR adding
   CORS with `AllowAnyOrigin`, `SetIsOriginAllowed(_ => true)`, or credentials with a
   wildcard origin is a finding.
 - Rate limiting: first check whether `backend/Host.Api/Program.cs` (on the reviewed ref)
@@ -137,6 +156,30 @@ Use these Serbian labels in the report's `Oblast` line.
     the verdict.
   - Once it does, a new or changed endpoint without a rate limit is a finding: visoko on
     login, registration or payment, srednje elsewhere.
+  - On the server every request reaches the backend from the nginx container, so a limit
+    partitioned by `RemoteIpAddress` puts all users in one partition, and one client can
+    exhaust it for everyone. Such a limit without `UseForwardedHeaders` in `Program.cs` and
+    `X-Forwarded-For` set in `frontend/nginx.conf.template` is a finding, at the level the
+    missing limit on that endpoint would get.
+
+### 8. Postavljanje na server
+
+- `compose.yaml` is local development: the backend runs in `Development` and the published
+  ports are bound to `127.0.0.1`. Its development values are not findings.
+- `compose.production.yaml` runs the backend with `ASPNETCORE_ENVIRONMENT: Production`.
+  Any other value is a finding: `Development` seeds `admin1@explorer.dev` with
+  `Password1!` on a public server and maps the OpenAPI and Scalar pages.
+- In `compose.production.yaml` only `proxy` (Caddy) publishes ports, 80 and 443. A
+  `ports:` entry on `db`, `backend` or `frontend` is a finding: it opens the service past
+  HTTPS, and for `db` past everything but its password.
+- HTTPS comes from the site address `{$DOMAIN}` in `Caddyfile`, for which Caddy obtains the
+  certificate and redirects HTTP. An `http://` address, `auto_https off`, `tls internal`
+  or a second site that serves the application over plain HTTP is a finding.
+- `Mail__EnableSsl` is `"true"` in `compose.production.yaml`, so the SMTP password is not
+  sent in plain text. Setting it to `false` or removing it is a finding.
+- In Production, `IdentityModuleInitializer` creates the first administrator only from the
+  `Admin` settings, and the demo explorers only from `DemoContent:Password`. Writing a fixed
+  password, or the development users, outside the `IsDevelopment()` branch is a finding.
 
 ## Levels
 
