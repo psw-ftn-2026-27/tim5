@@ -1,5 +1,7 @@
 # Server deployment. The local compose.yaml stays the development setup; this file is used on
-# the server with: docker compose -f compose.production.yaml --env-file .env up -d --build
+# the server with: docker compose -f compose.production.yaml --env-file .env up -d
+# The backend and frontend are not built here: their images come from GHCR, published by the
+# deploy workflow (.github/workflows/deploy.yml) and tagged with the commit in IMAGE_TAG.
 # Secrets come from .env on the server, never from the repository (see .env.production.example).
 services:
   proxy:
@@ -20,7 +22,7 @@ services:
     restart: unless-stopped
 
   frontend:
-    build: ./frontend
+    image: ghcr.io/psw-ftn-2026-27/tim5-frontend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
     depends_on:
       - backend
     environment:
@@ -29,7 +31,7 @@ services:
     restart: unless-stopped
 
   backend:
-    build: ./backend
+    image: ghcr.io/psw-ftn-2026-27/tim5-backend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
     depends_on:
       db:
         condition: service_healthy
