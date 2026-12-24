@@ -77,6 +77,7 @@ Pre prvog automatskog postavljanja:
 - Korisnik na serveru mora da može da pokreće `docker` (na primer, član grupe `docker`).
 - Klon na serveru ne sme da ima lokalne izmene praćenih fajlova, jer bi ih `git checkout` odbio. `.env` nije praćen, pa ostaje.
 - Ako je repozitorijum privatan, klon na serveru mora sam da može da uradi `git fetch`, na primer preko deploy key-a samo za čitanje.
+- Kada je sve iznad podešeno, u istom delu podešavanja, na kartici Variables, dodajte promenljivu `DEPLOY_ENABLED` sa vrednošću `true`. Dok je nema, posao `deploy` je preskočen, a slike se i dalje objavljuju u GHCR. Kada je uključena, a neka tajna nedostaje, posao `deploy` pada.
 
 Koja verzija radi vidi se u koloni `IMAGE` izlaza komande `docker compose -f compose.production.yaml ps`, a oznaka prethodne verzije u `PREVIOUS_IMAGE_TAG` u `.env`.
 

@@ -47,9 +47,12 @@ jobs:
         if: always()
         run: docker logout ghcr.io
 
+  # Runs only once the maintainer sets the repository variable DEPLOY_ENABLED to true, after
+  # adding the SSH secrets. Until then the job shows as skipped, not failed; once it is on, a
+  # missing secret fails the job instead of silently stopping deployments.
   deploy:
     needs: publish-images
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
