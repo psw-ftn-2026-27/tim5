@@ -59,7 +59,9 @@ $compose start backend
 # The health check goes through the frontend's Nginx, as a visitor's request would.
 status=""
 for _ in $(seq 1 12); do
-  status=$($compose exec -T frontend wget -qO- http://localhost/api/health 2>/dev/null || true)
+  # 127.0.0.1, not localhost: in the frontend container localhost may resolve to ::1,
+  # where Nginx does not listen.
+  status=$($compose exec -T frontend wget -qO- http://127.0.0.1/api/health 2>/dev/null || true)
   if [ "$status" = "Healthy" ]; then
     echo "Baza je vraćena na bekap od $time, health check: Healthy."
     exit 0
