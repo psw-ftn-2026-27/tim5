@@ -50,7 +50,7 @@ Ovim imenom Compose koristi volume `explorer-i32-demo_postgres-data`. Opcija `-p
 Server se pokreće iz zasebnog compose fajla `compose.production.yaml`, a lokalni `compose.yaml` ostaje razvojno okruženje. Polazna tačka je Linux server sa Docker-om i domen. Prvo pokretanje je ručno, a posle njega se svaka nova verzija sa `main` postavlja automatski (vidi [Automatsko postavljanje](#automatsko-postavljanje)).
 
 1. Usmerite domen na server: DNS A zapis domena pokazuje na javnu IP adresu servera. Bez toga Let's Encrypt ne izdaje sertifikat.
-2. Donesite repozitorijum na server (`git clone`), jer server iz klona čita `compose.production.yaml` i `Caddyfile`. Backend i frontend se na serveru ne grade: njihove slike se preuzimaju iz GHCR-a (`ghcr.io/psw-ftn-2026-27/tim5-backend` i `tim5-frontend`), sa oznakom commita. Fajl opisuje servise `proxy`, `frontend`, `backend` i `db`, bez Mailpit-a.
+2. Donesite repozitorijum na server (`git clone`), jer server iz klona čita `compose.production.yaml` i `Caddyfile`. Backend i frontend se na serveru ne grade: njihove slike se preuzimaju iz GHCR-a (`ghcr.io/psw-ftn-2026-27/tim5-backend` i `tim5-frontend`), sa oznakom commita. Fajl opisuje servise `proxy`, `frontend`, `backend`, `db` i `backup` (vidi [Oporavak servera](#oporavak-servera)), bez Mailpit-a.
 3. Kopirajte `.env.production.example` u `.env` pored compose fajla i popunite sve vrednosti: domen (`DOMAIN`), lozinku baze, nasumični JWT ključ od najmanje 32 bajta, pristup SMTP servisu (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`) mejl i lozinku prvog administratora (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) i lozinku probnih naloga (`DEMO_PASSWORD`). Git ignoriše `.env`, a popunjene vrednosti nikad ne ulaze u repozitorijum. SMTP servis mora da nudi STARTTLS, obično na portu `587`, jer `SmtpClient` ne podržava vezu šifrovanu od početka.
 4. U `.env` upišite `IMAGE_TAG`: pun SHA commita sa `main` čije su slike već objavljene (posle uspešnog workflow-a `Deploy`). Ako su paketi u GHCR-u privatni, jednom se prijavite na registar (`docker login ghcr.io`, sa GitHub tokenom koji ima pravo `read:packages`). Zatim pokrenite Compose:
 
@@ -80,6 +80,16 @@ Pre prvog automatskog postavljanja:
 - Kada je sve iznad podešeno, u istom delu podešavanja, na kartici Variables, dodajte promenljivu `DEPLOY_ENABLED` sa vrednošću `true`. Dok je nema, posao `deploy` je preskočen, a slike se i dalje objavljuju u GHCR. Kada je uključena, a neka tajna nedostaje, posao `deploy` pada.
 
 Koja verzija radi vidi se u koloni `IMAGE` izlaza komande `docker compose -f compose.production.yaml ps`, a oznaka prethodne verzije u `PREVIOUS_IMAGE_TAG` u `.env`.
+
+### Oporavak servera
+
+Sve komande u nastavku se pokreću na serveru, u direktorijumu klona.
+
+- **Health check.** `https://<domen>/api/health` vraća `Healthy` (200) kada backend radi i ima vezu sa bazom, a `Unhealthy` (503) kada je nema, bez drugih detalja. Posao `deploy` posle `up -d` čeka do 60 sekundi da health check javi `Healthy`; ako ne javi, posao je crven, a server ostaje na novoj verziji dok je održavalac ne vrati.
+- **Vraćanje prethodne verzije.** `bash scripts/server/rollback.sh` prebacuje klon na commit iz `PREVIOUS_IMAGE_TAG`, upisuje ga kao `IMAGE_TAG`, prazni `PREVIOUS_IMAGE_TAG`, pokreće `up -d` i ispisuje rezultat health check-a. Slike se ne grade ponovo, a baza ostaje sa svim podacima. Vraća se tačno jedan korak: drugo pokretanje odbija, jer prethodne verzije više nema. Zato nova verzija sme samo da proširuje šemu baze, pa posao `migrations` na PR-u odbija migraciju koja u metodi `Up` briše ili preimenuje kolonu ili tabelu.
+- **Logovi.** `docker compose -f compose.production.yaml logs --timestamps` prikazuje logove svih kontejnera na jednom mestu, sa imenom kontejnera i vremenom (za jedan servis dodajte njegovo ime, na primer `backend`). Docker čuva do pet fajlova od 10 MB po kontejneru, što je za ovu aplikaciju otprilike nedelju dana.
+- **Bekapi.** Servis `backup` pravi bekap baze odmah po pokretanju, a zatim svakih 24 sata, u volume `postgres-backups`, odvojen od podataka baze. Čuva se poslednjih sedam bekapa, a stariji se brišu. Neuspeo bekap vidi se u logu servisa (`docker compose -f compose.production.yaml logs backup`) i kao dan koji fali u spisku bekapa. Bekap van rasporeda: `docker compose -f compose.production.yaml exec backup sh /scripts/backup-database.sh`.
+- **Vraćanje baze na bekap.** `bash scripts/server/restore-database.sh` ispisuje bekape sa vremenom nastanka, pita koji se vraća i traži potvrdu (`da`). Zatim zaustavlja backend, vraća bazu i ponovo pokreće backend, koji primenjuje migracije koje bekapu fale. Gube se svi podaci upisani posle izabranog bekapa.
 
 ## Moduli
 

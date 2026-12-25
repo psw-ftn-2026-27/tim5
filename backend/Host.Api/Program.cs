@@ -63,6 +63,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 builder.Services.AddAuthorization();
 builder.Services.AddSignalR();
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 
 builder.Services
     .AddIdentityModule(builder.Configuration)
@@ -89,6 +90,8 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapNotificationsHub();
+// Public and without details: the response body is only Healthy (200) or Unhealthy (503).
+app.MapHealthChecks("/api/health");
 
 app.Run();
 
