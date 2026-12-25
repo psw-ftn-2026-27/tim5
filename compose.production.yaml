@@ -3,6 +3,15 @@
 # The backend and frontend are not built here: their images come from GHCR, published by the
 # deploy workflow (.github/workflows/deploy.yml) and tagged with the commit in IMAGE_TAG.
 # Secrets come from .env on the server, never from the repository (see .env.production.example).
+
+# Every container logs to Docker's json-file driver, capped at five files of 10 MB, roughly a
+# week of logs for this app. Read them with: docker compose -f compose.production.yaml logs --timestamps
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   proxy:
     image: caddy:2.10
@@ -20,6 +29,7 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     restart: unless-stopped
+    logging: *logging
 
   frontend:
     image: ghcr.io/psw-ftn-2026-27/tim5-frontend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
@@ -29,6 +39,7 @@ services:
       BACKEND_PORT: 8080
       NGINX_ENVSUBST_FILTER: ^BACKEND_PORT$
     restart: unless-stopped
+    logging: *logging
 
   backend:
     image: ghcr.io/psw-ftn-2026-27/tim5-backend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
@@ -58,6 +69,7 @@ services:
       DemoContent__Enabled: ${DEMO_CONTENT_ENABLED:-false}
       DemoContent__Password: ${DEMO_PASSWORD:-}
     restart: unless-stopped
+    logging: *logging
 
   db:
     image: postgres:17
@@ -75,8 +87,32 @@ services:
       start_period: 10s
       retries: 12
     restart: unless-stopped
+    logging: *logging
+
+  # Daily database backup: runs scripts/server/backup-database.sh on start and then every 24 hours,
+  # keeping the newest seven dumps in their own volume, apart from the database data. pg_dump and
+  # pg_restore read the connection from the PG* variables. A failed backup is written to this
+  # service's log and the next one runs a day later.
+  backup:
+    image: postgres:17
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-explorer}
+      PGUSER: ${POSTGRES_USER:-explorer}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    command: ["sh", "-c", "while true; do sh /scripts/backup-database.sh; sleep 86400; done"]
+    # No ports: the backups are reachable only on the server.
+    volumes:
+      - postgres-backups:/backups
+      - ./scripts/server/backup-database.sh:/scripts/backup-database.sh:ro
+    restart: unless-stopped
+    logging: *logging
 
 volumes:
   postgres-data:
+  postgres-backups:
   caddy-data:
   caddy-config:

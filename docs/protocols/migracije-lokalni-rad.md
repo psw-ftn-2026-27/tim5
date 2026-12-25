@@ -22,7 +22,7 @@ Sve komande koje navodimo u nastavku pokrećete iz direktorijuma `backend`. Prim
    ```
    dotnet ef migrations add DodataOcenaTure --project Modules/Exploration/Exploration.Infrastructure --startup-project Host.Api --context ExplorationDbContext
    ```
-3. Pregledajte generisanu datoteku u `Modules/Exploration/Exploration.Infrastructure/Persistence/Migrations/`. Proverite da menja samo ono što ste nameravali i samo šemu vašeg modula. Migracija koja briše kolonu ili tabelu briše i podatke u njoj — to je u razvoju prihvatljivo, ali treba da bude svesno.
+3. Pregledajte generisanu datoteku u `Modules/Exploration/Exploration.Infrastructure/Persistence/Migrations/`. Proverite da menja samo ono što ste nameravali i samo šemu vašeg modula. Migracija sme samo da proširuje šemu: dodaje tabele, kolone i indekse, a nikad ne briše niti preimenuje kolonu ili tabelu. Prethodna verzija aplikacije mora da radi i nad novom šemom, jer vraćanje servera na nju ne vraća bazu. Ako nešto više nije potrebno, uklanja ga kasnija migracija, kada ga nijedna verzija koja radi više ne koristi. CI odbija PR čija nova migracija u metodi `Up` ima `DropColumn`, `DropTable`, `RenameColumn` ili `RenameTable`.
 4. Pokrenite aplikaciju i migracija se primenjuje automatski. Prođite kroz Scalar slučaj korišćenja koji dira izmenjeni deo modela.
 5. Pokrenite testove svog modula. Commit-ujte izmenu modela i migraciju zajedno, kao jednu celinu.
 

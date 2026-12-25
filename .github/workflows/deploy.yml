@@ -135,4 +135,18 @@ jobs:
           set_env IMAGE_TAG "$sha"
           set_env PREVIOUS_IMAGE_TAG "$previous_tag"
           $compose up -d
+
+          # 5. Wait up to a minute for the health check, through the frontend's Nginx as a
+          # visitor's request would go. A version that never reports Healthy fails the job; the
+          # server stays on it, and the maintainer rolls back with scripts/server/rollback.sh.
+          for _ in $(seq 1 12); do
+            status=$($compose exec -T frontend wget -qO- http://localhost/api/health 2>/dev/null || true)
+            if [ "$status" = "Healthy" ]; then
+              echo "$sha is running and reports Healthy."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "$sha is running, but /api/health did not report Healthy within 60 seconds. Check the backend log and roll back with scripts/server/rollback.sh if needed." >&2
+          exit 1
           SCRIPT
