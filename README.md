@@ -47,15 +47,15 @@ Ovim imenom Compose koristi volume `explorer-i32-demo_postgres-data`. Opcija `-p
 
 ## Postavljanje na server
 
-Server se pokreće iz zasebnog compose fajla `compose.production.yaml`, a lokalni `compose.yaml` ostaje razvojno okruženje. Polazna tačka je Linux server sa Docker-om i domen. Postavljanje je ručno.
+Server se pokreće iz zasebnog compose fajla `compose.production.yaml`, a lokalni `compose.yaml` ostaje razvojno okruženje. Polazna tačka je Linux server sa Docker-om i domen. Prvo pokretanje je ručno, a posle njega se svaka nova verzija sa `main` postavlja automatski (vidi [Automatsko postavljanje](#automatsko-postavljanje)).
 
 1. Usmerite domen na server: DNS A zapis domena pokazuje na javnu IP adresu servera. Bez toga Let's Encrypt ne izdaje sertifikat.
-2. Donesite repozitorijum na server (`git clone`), jer `compose.production.yaml` gradi backend i frontend iz direktorijuma `backend/` i `frontend/`. Fajl opisuje servise `proxy`, `frontend`, `backend` i `db`, bez Mailpit-a.
+2. Donesite repozitorijum na server (`git clone`), jer server iz klona čita `compose.production.yaml` i `Caddyfile`. Backend i frontend se na serveru ne grade: njihove slike se preuzimaju iz GHCR-a (`ghcr.io/psw-ftn-2026-27/tim5-backend` i `tim5-frontend`), sa oznakom commita. Fajl opisuje servise `proxy`, `frontend`, `backend` i `db`, bez Mailpit-a.
 3. Kopirajte `.env.production.example` u `.env` pored compose fajla i popunite sve vrednosti: domen (`DOMAIN`), lozinku baze, nasumični JWT ključ od najmanje 32 bajta, pristup SMTP servisu (`MAIL_HOST`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`) mejl i lozinku prvog administratora (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) i lozinku probnih naloga (`DEMO_PASSWORD`). Git ignoriše `.env`, a popunjene vrednosti nikad ne ulaze u repozitorijum. SMTP servis mora da nudi STARTTLS, obično na portu `587`, jer `SmtpClient` ne podržava vezu šifrovanu od početka.
-4. Pokrenite Compose:
+4. U `.env` upišite `IMAGE_TAG`: pun SHA commita sa `main` čije su slike već objavljene (posle uspešnog workflow-a `Deploy`). Ako su paketi u GHCR-u privatni, jednom se prijavite na registar (`docker login ghcr.io`, sa GitHub tokenom koji ima pravo `read:packages`). Zatim pokrenite Compose:
 
    ```sh
-   docker compose -f compose.production.yaml up --build -d
+   docker compose -f compose.production.yaml --env-file .env up -d
    ```
 
    Spolja je otvoren samo `proxy` (Caddy), na portovima 80 i 443. Caddy sam dobija sertifikat za domen, obnavlja ga pre isteka i preusmerava HTTP na HTTPS. Sve zahteve prosleđuje frontendu, čiji Nginx, kao i lokalno, prosleđuje `/api` i `/hubs` backendu. Baza nije dostupna spolja.
@@ -66,6 +66,20 @@ Server se pokreće iz zasebnog compose fajla `compose.production.yaml`, a lokaln
    - obaveštenje uživo: na stranici `/notifications/demo` pošaljite probno obaveštenje sebi i proverite da je stiglo bez osvežavanja stranice. Obaveštenje je vrste `Announcement`, pa stiže samo ako tu vrstu niste isključili u podešavanjima obaveštenja.
 
 Neuspelo slanje mejla vidi se samo u logu backenda, jer se mejl šalje u pozadini. Za zaustavljanje koristite `docker compose -f compose.production.yaml down`; podaci baze i sertifikat ostaju u imenovanim volume-ima.
+
+### Automatsko postavljanje
+
+Workflow `.github/workflows/deploy.yml` se pokreće kada se `CI` uspešno završi za push na `main`. Ako `CI` padne, ne radi ništa i server ostaje na prethodnoj verziji. Inače napravi slike backenda i frontenda, objavi ih u GHCR sa oznakom commita (stare slike ostaju) i preko SSH-a na serveru prebaci klon na taj commit, povuče nove slike, upiše `IMAGE_TAG` i `PREVIOUS_IMAGE_TAG` u `.env` i pokrene `up -d`. Ako preuzimanje slika ne uspe, klon se vraća na prethodni commit, a `.env` i kontejneri ostaju kakvi su bili.
+
+Pre prvog automatskog postavljanja:
+
+- U podešavanjima repozitorijuma (Settings → Secrets and variables → Actions) dodajte pet tajni: `SSH_HOST` (adresa servera), `SSH_USER` (korisnik na serveru), `SSH_PRIVATE_KEY` (privatni ključ čiji je javni par u `~/.ssh/authorized_keys` tog korisnika), `SSH_KNOWN_HOSTS` (red za server iz `~/.ssh/known_hosts` računara koji mu je već pristupio) i `DEPLOY_PATH` (direktorijum klona na serveru).
+- Korisnik na serveru mora da može da pokreće `docker` (na primer, član grupe `docker`).
+- Klon na serveru ne sme da ima lokalne izmene praćenih fajlova, jer bi ih `git checkout` odbio. `.env` nije praćen, pa ostaje.
+- Ako je repozitorijum privatan, klon na serveru mora sam da može da uradi `git fetch`, na primer preko deploy key-a samo za čitanje.
+- Kada je sve iznad podešeno, u istom delu podešavanja, na kartici Variables, dodajte promenljivu `DEPLOY_ENABLED` sa vrednošću `true`. Dok je nema, posao `deploy` je preskočen, a slike se i dalje objavljuju u GHCR. Kada je uključena, a neka tajna nedostaje, posao `deploy` pada.
+
+Koja verzija radi vidi se u koloni `IMAGE` izlaza komande `docker compose -f compose.production.yaml ps`, a oznaka prethodne verzije u `PREVIOUS_IMAGE_TAG` u `.env`.
 
 ## Moduli
 
