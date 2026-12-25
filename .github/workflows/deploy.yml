@@ -1,0 +1,152 @@
+name: Deploy
+
+# Runs after CI finishes. It deploys only a push to main whose CI succeeded, so a failed
+# pipeline never changes the server.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# One deployment at a time, in order, so the server never ends up on an older version.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  publish-images:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      # workflow_run would otherwise check out the default branch, not the commit CI tested.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+
+      # Tagged with the full commit SHA only; earlier images stay in the registry.
+      - name: Build and push images
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          docker build --tag "ghcr.io/psw-ftn-2026-27/tim5-backend:$SHA" backend
+          docker build --tag "ghcr.io/psw-ftn-2026-27/tim5-frontend:$SHA" frontend
+          docker push "ghcr.io/psw-ftn-2026-27/tim5-backend:$SHA"
+          docker push "ghcr.io/psw-ftn-2026-27/tim5-frontend:$SHA"
+
+      - name: Log out of GHCR
+        if: always()
+        run: docker logout ghcr.io
+
+  # Runs only once the maintainer sets the repository variable DEPLOY_ENABLED to true, after
+  # adding the SSH secrets. Until then the job shows as skipped, not failed; once it is on, a
+  # missing secret fails the job instead of silently stopping deployments.
+  deploy:
+    needs: publish-images
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      # The server's host key comes from a secret, so the connection fails if the key changes.
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      # The registry token goes to the server on stdin, never as an argument, so other users
+      # of the server cannot read it from the process list. The script below logs out when
+      # it exits, so no registry credential stays on the server.
+      - name: Log in to GHCR on the server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          printf '%s\n' "$TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" \
+            "docker login ghcr.io --username $(printf '%q' "$ACTOR") --password-stdin"
+
+      # The script below runs on the server. Its values arrive as arguments, quoted with
+      # printf %q, so nothing from the event is pasted into the script text.
+      - name: Deploy on the server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          remote_args=$(printf '%q ' "$DEPLOY_PATH" "$SHA")
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" "bash -s -- $remote_args" <<'SCRIPT'
+          set -euo pipefail
+          trap 'docker logout ghcr.io > /dev/null 2>&1 || true' EXIT
+          deploy_path=$1
+          sha=$2
+          compose="docker compose -f compose.production.yaml --env-file .env"
+
+          cd "$deploy_path"
+
+          # 1. Remember what runs now, to restore it if the pull fails.
+          previous_commit=$(git rev-parse HEAD)
+          previous_tag=$(sed -n 's/^IMAGE_TAG=//p' .env | head -n 1)
+
+          # 2. Move the clone to the commit, so compose.production.yaml and Caddyfile match the images.
+          git fetch origin
+          git checkout --detach "$sha"
+
+          # 3. Pull the new images. .env still holds the old tag, so the new one is passed for this
+          # command only; if the pull fails, the clone goes back and nothing else has changed.
+          if ! IMAGE_TAG="$sha" $compose pull; then
+            git checkout --detach "$previous_commit"
+            echo "Pulling the images of $sha failed; the server stays on $previous_commit." >&2
+            exit 1
+          fi
+
+          # 4. Only now record the new and the previous tag, and start the new version.
+          set_env() {
+            if grep -q "^$1=" .env; then
+              sed -i "s|^$1=.*|$1=$2|" .env
+            else
+              printf '%s=%s\n' "$1" "$2" >> .env
+            fi
+          }
+          set_env IMAGE_TAG "$sha"
+          set_env PREVIOUS_IMAGE_TAG "$previous_tag"
+          $compose up -d
+
+          # 5. Wait up to a minute for the health check, through the frontend's Nginx as a
+          # visitor's request would go. A version that never reports Healthy fails the job; the
+          # server stays on it, and the maintainer rolls back with scripts/server/rollback.sh.
+          for _ in $(seq 1 12); do
+            status=$($compose exec -T frontend wget -qO- http://localhost/api/health 2>/dev/null || true)
+            if [ "$status" = "Healthy" ]; then
+              echo "$sha is running and reports Healthy."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "$sha is running, but /api/health did not report Healthy within 60 seconds. Check the backend log and roll back with scripts/server/rollback.sh if needed." >&2
+          exit 1
+          SCRIPT

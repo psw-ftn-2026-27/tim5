@@ -1,0 +1,21 @@
+<form class="card card--narrow stack" (submit)="send($event)">
+  <h1>Demo notification</h1>
+  <p class="meta">The notification is sent to you as an Announcement.</p>
+
+  <div class="field">
+    <label for="text">Text</label>
+    <input id="text" type="text" [formField]="demoForm.text" />
+  </div>
+
+  <div class="actions">
+    <button class="button button--primary" type="submit" [disabled]="pending()">Send</button>
+  </div>
+
+  @if (sent()) {
+    <p class="success">The notification has been sent.</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</form>

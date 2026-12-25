@@ -34,7 +34,7 @@ public class NotificationPreferencesCommandTests : BaseIntegrationTest
     public async Task User_changes_their_preferences_and_other_users_preferences_stay_the_same()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
-        var othersPreferences = NotificationPreferencesSeed.AdministratorsWithAnnouncementDisabled;
+        var othersPreferences = NotificationPreferencesSeed.AdministratorsWithPaymentDisabled;
         using var arrangeContext = Factory.CreateContext<NotificationsDbContext>();
         var preferencesCountBefore = arrangeContext.NotificationPreferences.Count();
 

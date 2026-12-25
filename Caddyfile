@@ -1,0 +1,6 @@
+# The server's single entry point. Caddy obtains the Let's Encrypt certificate for the domain,
+# renews it before it expires, and redirects HTTP to HTTPS on its own. Everything goes to the
+# frontend; its Nginx routes /api and /hubs to the backend, as it does locally.
+{$DOMAIN} {
+	reverse_proxy frontend:80
+}

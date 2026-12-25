@@ -51,7 +51,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
-      - name: Check migration order
+      # Two checks per added migration: it was generated on top of every migration of the same
+      # module already on the target branch, and its Up method only extends the schema.
+      - name: Check migration order and schema changes
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -67,6 +69,12 @@ jobs:
                   failed=1
                 fi
               done
+              # Only the body of Up counts: Down may drop what Up added.
+              removed=$(sed -n '/protected override void Up/,/protected override void Down/p' "$added" | grep -oE '\b(DropColumn|DropTable|RenameColumn|RenameTable)\b' | sort -u | paste -sd, - || true)
+              if [ -n "$removed" ]; then
+                echo "::error file=$added::Migracija ${added##*/} u metodi Up briše ili preimenuje kolonu ili tabelu ($removed). Migracije smeju samo da proširuju šemu: dodajte novu kolonu ili tabelu, a staru ostavite."
+                failed=1
+              fi
             done
           done
           exit $failed

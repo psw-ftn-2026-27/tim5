@@ -18,8 +18,10 @@ backend/
   Host.Api/                        composition root: program, JWT validation
                                    (also from the access_token query string
                                    for /hubs), SignalR, exception middleware,
-                                   OpenAPI + Scalar                          [platform]
-  Host.Tests/                      ArchUnitNET architecture tests            [platform]
+                                   OpenAPI + Scalar, health check at
+                                   /api/health                               [platform]
+  Host.Tests/                      ArchUnitNET architecture tests; the host-
+                                   level integration test (health check)     [platform]
   Shared/
     Shared.Domain/                 Entity, AggregateRoot, PageResult,
                                    DomainException, NotFoundException;
@@ -45,7 +47,8 @@ backend/
     Shared.Mail.Contracts/         IMailSender: mail to users for modules,
                                    references nothing                        [platform]
     Shared.Mail/                   single project like Shared.Jobs: sending
-                                   and delivery over Hangfire, SMTP adapter,
+                                   and delivery over Hangfire, SMTP adapter
+                                   (optional login and STARTTLS),
                                    mail demo endpoint; declares the address
                                    port Identity implements; see its README  [platform]
     Shared.Mail.Tests/                                                       [platform]
@@ -69,7 +72,8 @@ backend/
 ```
 
 Tests live inside the module folder they test, so a team's ownership is one folder. There
-is no separate tests tree; the arch tests sit in `Host.Tests` beside the host.
+is no separate tests tree; the arch tests and the host-level integration test sit in
+`Host.Tests` beside the host.
 
 Five source projects per module. That is deliberate: `<Name>.Api` referencing only
 `<Name>.Application` means an endpoint physically cannot name the `DbContext`, so the
@@ -123,7 +127,12 @@ Identity is a deliberate exception to the module structure: one platform-owned p
 that feature teams use but never modify or reference. It holds ASP.NET Core Identity on
 the `identity` schema, register/login endpoints issuing JWTs (registration takes an
 email, a unique username and a password; login is by email), and role seeding at
-startup (`administrator`, `explorer`); the details live in the project itself.
+startup (`administrator`, `explorer`). Demo users are seeded in Development with the
+development password; in Production, with `DemoContent:Enabled` set and no user yet, only
+the demo explorers are seeded, with `DemoContent:Password`. In Production the initializer
+then creates one administrator from the `Admin` settings when no
+administrator exists, never changes an existing account, and fails the start when none
+exists and the settings are missing. The details live in the project itself.
 
 Its public surface toward other modules is `Identity.Contracts`, which references
 nothing. `IIdentityApi` offers `SearchByUsernameAsync(term, limit)` and
@@ -420,6 +429,11 @@ rule itself: its factory replaces the SMTP mail server with a recording one, bec
 mail server is an out-of-process dependency without a test instance. Its tests observe a
 handed-over mail in Hangfire's storage and call `DeliverMail` directly, like `ExecuteJob`.
 
+The Identity initializer's tests are a similar exception: their action is
+`Factory.StartInProduction(settings)` in `Identity.Tests`, which starts the application once
+more in the Production environment with the given settings, and the users it starts from
+are set by a seed set reseeded in Arrange.
+
 Two exceptions to the integration-test channels hold for every module that uses jobs.
 A handler has no HTTP entry point, so its test's action is
 `Factory.RunJobHandlerAsync(kind, subjectId)`. A module cannot open `JobsDbContext`, so
@@ -429,7 +443,8 @@ none) and observes them with `Factory.GetScheduledJob(kind, subjectId)`. See
 
 Architecture tests in `Host.Tests` use ArchUnitNET and encode the reference rules above.
 The module list in `BaseArchitectureTests` is the only place they change when a module
-is added.
+is added. Beside them, `Host.Tests/Integration/` holds the integration test of what the
+host itself exposes (the health check at `/api/health`), wired like a module's tests.
 
 ## Conventions
 
@@ -465,6 +480,13 @@ applied by the module initializer at startup (the jobs schema's live in
 migration and the model snapshot are only ever added and removed through `dotnet ef`
 (`--context <Name>DbContext`), never written, edited, or merged by hand. The steps are
 in `docs/protocols/migracije-lokalni-rad.md`.
+
+A migration may only extend the schema: its `Up` adds tables, columns or indexes and never
+drops or renames a column or table. The previous version must keep running on the new
+schema, because rolling the server back to it leaves the database as it is. Removing
+something that is no longer used is a later migration, once no running version needs it. CI
+rejects a pull request whose new migration has `DropColumn`, `DropTable`, `RenameColumn` or
+`RenameTable` in `Up`.
 
 Several branches may change the same module's model at once. Before merging the target
 branch into a branch that carries a migration, check whether the target branch received a

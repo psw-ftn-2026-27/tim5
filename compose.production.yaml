@@ -1,0 +1,118 @@
+# Server deployment. The local compose.yaml stays the development setup; this file is used on
+# the server with: docker compose -f compose.production.yaml --env-file .env up -d
+# The backend and frontend are not built here: their images come from GHCR, published by the
+# deploy workflow (.github/workflows/deploy.yml) and tagged with the commit in IMAGE_TAG.
+# Secrets come from .env on the server, never from the repository (see .env.production.example).
+
+# Every container logs to Docker's json-file driver, capped at five files of 10 MB, roughly a
+# week of logs for this app. Read them with: docker compose -f compose.production.yaml logs --timestamps
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+services:
+  proxy:
+    image: caddy:2.10
+    depends_on:
+      - frontend
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    # The only service reachable from outside: HTTP (redirected to HTTPS) and HTTPS.
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificate and its renewal state survive a container restart.
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+    logging: *logging
+
+  frontend:
+    image: ghcr.io/psw-ftn-2026-27/tim5-frontend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    depends_on:
+      - backend
+    environment:
+      BACKEND_PORT: 8080
+      NGINX_ENVSUBST_FILTER: ^BACKEND_PORT$
+    restart: unless-stopped
+    logging: *logging
+
+  backend:
+    image: ghcr.io/psw-ftn-2026-27/tim5-backend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Database: >-
+        Host=db;Database=${POSTGRES_DB:-explorer};Username=${POSTGRES_USER:-explorer};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      Jwt__Issuer: ${JWT_ISSUER:-Explorer}
+      Jwt__Audience: ${JWT_AUDIENCE:-Explorer}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-60}
+      Mail__Host: ${MAIL_HOST:?Set MAIL_HOST in .env}
+      Mail__Port: ${MAIL_PORT:-587}
+      Mail__From: ${MAIL_FROM:?Set MAIL_FROM in .env}
+      Mail__Username: ${MAIL_USERNAME:?Set MAIL_USERNAME in .env}
+      Mail__Password: ${MAIL_PASSWORD:?Set MAIL_PASSWORD in .env}
+      Mail__EnableSsl: "true"
+      # Read only while no administrator exists; see the Identity module initializer.
+      Admin__Email: ${ADMIN_EMAIL:-}
+      Admin__Password: ${ADMIN_PASSWORD:-}
+      # Demo content for presentations: written once, into an empty database, with the demo
+      # explorers' password from .env instead of the development one.
+      DemoContent__Enabled: ${DEMO_CONTENT_ENABLED:-false}
+      DemoContent__Password: ${DEMO_PASSWORD:-}
+    restart: unless-stopped
+    logging: *logging
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-explorer}
+      POSTGRES_USER: ${POSTGRES_USER:-explorer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    # No ports: the database is reachable only from the other services.
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      start_period: 10s
+      retries: 12
+    restart: unless-stopped
+    logging: *logging
+
+  # Daily database backup: runs scripts/server/backup-database.sh on start and then every 24 hours,
+  # keeping the newest seven dumps in their own volume, apart from the database data. pg_dump and
+  # pg_restore read the connection from the PG* variables. A failed backup is written to this
+  # service's log and the next one runs a day later.
+  backup:
+    image: postgres:17
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-explorer}
+      PGUSER: ${POSTGRES_USER:-explorer}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    command: ["sh", "-c", "while true; do sh /scripts/backup-database.sh; sleep 86400; done"]
+    # No ports: the backups are reachable only on the server.
+    volumes:
+      - postgres-backups:/backups
+      - ./scripts/server/backup-database.sh:/scripts/backup-database.sh:ro
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  postgres-data:
+  postgres-backups:
+  caddy-data:
+  caddy-config:

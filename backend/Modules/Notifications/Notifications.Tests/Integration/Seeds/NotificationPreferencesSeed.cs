@@ -9,7 +9,7 @@ namespace Notifications.Tests.Integration.Seeds;
 internal static class NotificationPreferencesSeed
 {
     public static readonly Domain.NotificationPreferences.NotificationPreferences ExplorersWithClubDisabled = new(WellKnownUsers.Explorer, [NotificationType.Club]);
-    public static readonly Domain.NotificationPreferences.NotificationPreferences AdministratorsWithAnnouncementDisabled = new(WellKnownUsers.Administrator, [NotificationType.Announcement]);
+    public static readonly Domain.NotificationPreferences.NotificationPreferences AdministratorsWithPaymentDisabled = new(WellKnownUsers.Administrator, [NotificationType.Payment]);
 
-    public static Domain.NotificationPreferences.NotificationPreferences[] All => [ExplorersWithClubDisabled, AdministratorsWithAnnouncementDisabled];
+    public static Domain.NotificationPreferences.NotificationPreferences[] All => [ExplorersWithClubDisabled, AdministratorsWithPaymentDisabled];
 }
