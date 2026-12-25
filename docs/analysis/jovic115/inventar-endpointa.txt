@@ -1,0 +1,289 @@
+
+## IdentityController  route=api/identity  class=[]
+  POST   register                                      Register                     act=[] uid=False params=(RegisterDto dto)
+  POST   login                                         Login                        act=[] uid=False params=(LoginDto dto)
+
+## ImageViewingController  route=api/exploration/images  class=[]
+  GET    {id:guid}                                     GetImageFile                 act=['AllowAnonymous'] uid=False params=(Guid id)
+
+## KeyPointAuthoringController  route=api/exploration/tours  class=['Authorize(Roles = "explorer")']
+  POST   {id:guid}/key-points                          AddKeyPoint                  act=[] uid=True params=(Guid id, AddKeyPointDto dto)
+  PUT    {id:guid}/key-points/{keyPointId:guid}        ChangeKeyPoint               act=[] uid=True params=(Guid id, Guid keyPointId, ChangeKeyPointDto dto)
+  DELETE {id:guid}/key-points/{keyPointId:guid}        RemoveKeyPoint               act=[] uid=True params=(Guid id, Guid keyPointId)
+  PUT    {id:guid}/length                              RecordLength                 act=[] uid=True params=(Guid id, TourLengthDto dto)
+  POST   /api/exploration/images                       UploadImage                  act=[] uid=True params=(IFormFile file)
+
+## PositionSimulatorController  route=api/exploration/positions  class=['Authorize(Roles = "explorer")']
+  PUT    mine                                          MarkPosition                 act=[] uid=True params=(LocationDto dto)
+  GET    mine                                          GetMine                      act=[] uid=True params=()
+
+## TourAuthoringController  route=api/exploration/tours  class=['Authorize(Roles = "explorer")']
+  POST                                                 Create                       act=[] uid=True params=(CreateTourDto dto)
+  POST   {id:guid}/transport-times                     AddTransportTime             act=[] uid=True params=(Guid id, TransportTimeDto dto)
+  POST   {id:guid}/archive                             Archive                      act=[] uid=True params=(Guid id)
+  POST   {id:guid}/reactivate                          Reactivate                   act=[] uid=True params=(Guid id)
+  PUT    {id:guid}/recommended-group-size              ChangeRecommendedGroupSize   act=[] uid=True params=(Guid id, GroupSizeDto dto)
+  GET    mine                                          GetMine                      act=[] uid=True params=()
+  GET    mine/{id:guid}                                GetMineWithKeyPoints         act=[] uid=True params=(Guid id)
+
+## TourBrowsingController  route=api/exploration/tours  class=['Authorize']
+  GET    published                                     GetPublished                 act=[] uid=True params=(         [FromQuery] TourSearchCriteriaDto criteria,         [FromQuery] int page = 1,    )
+  GET    published/{id:guid}                           GetPreview                   act=[] uid=True params=(Guid id)
+
+## TourExecutionController  route=api/exploration/executions  class=['Authorize(Roles = "explorer")']
+  POST   tours/{tourId:guid}                           Start                        act=[] uid=True params=(Guid tourId)
+  GET    active                                        GetActive                    act=[] uid=True params=()
+  POST   active/position-check                         CheckPosition                act=[] uid=True params=()
+  POST   active/abandon                                Abandon                      act=[] uid=True params=()
+
+## TourPublishingController  route=api/exploration/tours  class=['Authorize(Roles = "explorer")']
+  POST   {id:guid}/publish                             Publish                      act=[] uid=True params=(Guid id, PriceDto dto)
+
+## TourReviewingController  route=api/exploration/tours  class=['Authorize(Roles = "explorer")']
+  GET    {tourId:guid}/reviews                         GetReviews                   act=[] uid=True params=(         Guid tourId,         [FromQuery] TourReviewSortOrder sort = TourReviewSortOrder.N)
+  GET    {tourId:guid}/reviews/mine                    GetMyReview                  act=[] uid=True params=(Guid tourId)
+  POST   {tourId:guid}/reviews                         WriteReview                  act=[] uid=True params=(Guid tourId, WriteReviewDto dto)
+  PUT    {tourId:guid}/reviews/mine                    EditReview                   act=[] uid=True params=(Guid tourId, EditReviewDto dto)
+
+## TourStatisticsController  route=api/exploration/tours  class=['Authorize(Roles = "explorer")']
+  GET    mine/{id:guid}/statistics                     GetExecutionStatistics       act=[] uid=True params=(Guid id)
+  GET    mine/{id:guid}/statistics/ratings             GetRatingsByMonth            act=[] uid=True params=(Guid id)
+
+## ChallengeOverviewController  route=api/games/overview  class=['Authorize(Roles = "administrator")']
+  GET                                                  GetAll                       act=[] uid=False params=([FromQuery] ChallengeOverviewFilterDto filter)
+
+## GoalSettingController  route=api/games/goals  class=['Authorize(Roles = "explorer")']
+  GET                                                  GetGoals                     act=[] uid=True params=()
+  GET    history                                       GetGoalHistory               act=[] uid=True params=(         [FromQuery] int page = 1,         [FromQuery] int pageSize = 20)
+  GET    statistics                                    GetGoalStatistics            act=[] uid=True params=()
+  GET    {id:guid}                                     GetGoal                      act=[] uid=True params=(Guid id)
+  POST                                                 SetGoal                      act=[] uid=True params=(GoalInputDto dto)
+  PUT    {id:guid}                                     ChangeGoal                   act=[] uid=True params=(Guid id, GoalChangeDto dto)
+  DELETE {id:guid}                                     RemoveGoal                   act=[] uid=True params=(Guid id)
+
+## HiddenPointAuthoringController  route=api/games/location-challenges  class=['Authorize(Roles = "administrator")']
+  POST   {id:guid}/hidden-points                       AddHiddenPoint               act=[] uid=True params=(Guid id, HiddenPointInputDto dto)
+  PUT    {id:guid}/hidden-points/{pointId:guid}        ChangeHiddenPoint            act=[] uid=True params=(Guid id, Guid pointId, HiddenPointInputDto dto)
+  DELETE {id:guid}/hidden-points/{pointId:guid}        RemoveHiddenPoint            act=[] uid=False params=(Guid id, Guid pointId)
+  POST   /api/games/images                             UploadImage                  act=[] uid=True params=(IFormFile file)
+
+## HuntChallengeAuthoringController  route=api/games/treasure-hunts  class=['Authorize(Roles = "administrator")']
+  POST   {id:guid}/quiz                                AddQuiz                      act=[] uid=False params=(Guid id, HuntQuizInputDto dto)
+  PUT    {id:guid}/quiz                                ChangeQuiz                   act=[] uid=False params=(Guid id, HuntQuizInputDto dto)
+  DELETE {id:guid}/quiz                                RemoveQuiz                   act=[] uid=False params=(Guid id)
+  POST   {id:guid}/location-challenges                 AddLocationChallenge         act=[] uid=False params=(Guid id, HuntLocationChallengeInputDto dto)
+  PUT    {id:guid}/location-challenges/{challengeId:guid} ChangeLocationChallenge      act=[] uid=False params=(Guid id, Guid challengeId, HuntLocationChallengeInputDto dto)
+  PUT    {id:guid}/location-challenges/{challengeId:guid}/order MoveLocationChallenge        act=[] uid=False params=(Guid id, Guid challengeId, HuntLocationChallengeMoveDto dto)
+  DELETE {id:guid}/location-challenges/{challengeId:guid} RemoveLocationChallenge      act=[] uid=False params=(Guid id, Guid challengeId)
+
+## HuntHiddenPointAuthoringController  route=api/games/treasure-hunts  class=['Authorize(Roles = "administrator")']
+  POST   {id:guid}/location-challenges/{challengeId:guid}/hidden-points AddHiddenPoint               act=[] uid=True params=(Guid id, Guid challengeId, HuntHiddenPointInputDto dto)
+  PUT    {id:guid}/location-challenges/{challengeId:guid}/hidden-points/{pointId:guid} ChangeHiddenPoint            act=[] uid=True params=(Guid id, Guid challengeId, Guid pointId, HuntHiddenPointInputDto dto)
+  DELETE {id:guid}/location-challenges/{challengeId:guid}/hidden-points/{pointId:guid} RemoveHiddenPoint            act=[] uid=False params=(Guid id, Guid challengeId, Guid pointId)
+
+## ImageViewingController  route=api/games/images  class=[]
+  GET    {id:guid}                                     GetImageFile                 act=['AllowAnonymous'] uid=False params=(Guid id)
+
+## LeaderboardViewingController  route=api/games/treasure-hunts  class=['Authorize']
+  GET    {id:guid}/leaderboard                         GetLeaderboard               act=[] uid=False params=(         Guid id,         [FromQuery] int page = 1,         [FromQuery] int pageSize = 20)
+
+## LocationChallengeActivationController  route=api/games/location-challenges  class=['Authorize(Roles = "explorer")']
+  POST   {id:guid}/activation                          Activate                     act=[] uid=True params=(Guid id)
+  POST   {id:guid}/activation/location-check           CheckLocation                act=[] uid=True params=(Guid id)
+  GET    {id:guid}/activation                          GetActive                    act=[] uid=True params=(Guid id)
+
+## LocationChallengeAuthoringController  route=api/games/location-challenges  class=['Authorize(Roles = "administrator")']
+  GET                                                  GetAll                       act=[] uid=False params=()
+  GET    {id:guid}                                     GetById                      act=[] uid=False params=(Guid id)
+  POST                                                 Create                       act=[] uid=False params=(LocationChallengeInputDto dto)
+  PUT    {id:guid}                                     Update                       act=[] uid=False params=(Guid id, LocationChallengeInputDto dto)
+
+## LocationChallengeBrowsingController  route=api/games/location-challenges  class=['Authorize(Roles = "explorer")']
+  GET    nearby                                        GetNearby                    act=[] uid=True params=()
+
+## LocationChallengeLifecycleController  route=api/games/location-challenges  class=['Authorize(Roles = "administrator")']
+  POST   {id:guid}/publish                             Publish                      act=[] uid=False params=(Guid id)
+  POST   {id:guid}/retire                              Retire                       act=[] uid=False params=(Guid id)
+  POST   {id:guid}/archive                             Archive                      act=[] uid=False params=(Guid id)
+  DELETE {id:guid}                                     Delete                       act=[] uid=False params=(Guid id)
+
+## ProgressViewingController  route=api/games/progress  class=['Authorize(Roles = "explorer")']
+  GET                                                  GetProgress                  act=[] uid=True params=()
+  GET    xp-history                                    GetXpHistory                 act=[] uid=True params=(         [FromQuery] int page = 1,         [FromQuery] int pageSize = 20)
+  GET    badges                                        GetBadges                    act=[] uid=True params=()
+
+## QuizAuthoringController  route=api/games/quizzes  class=['Authorize(Roles = "administrator")']
+  GET                                                  GetAll                       act=[] uid=False params=()
+  GET    {id:guid}                                     GetById                      act=[] uid=False params=(Guid id)
+  POST                                                 Create                       act=[] uid=False params=(QuizInputDto dto)
+  PUT    {id:guid}                                     Update                       act=[] uid=False params=(Guid id, QuizInputDto dto)
+
+## QuizLifecycleController  route=api/games/quizzes  class=['Authorize(Roles = "administrator")']
+  POST   {id:guid}/publish                             Publish                      act=[] uid=False params=(Guid id)
+  POST   {id:guid}/retire                              Retire                       act=[] uid=False params=(Guid id)
+  POST   {id:guid}/archive                             Archive                      act=[] uid=False params=(Guid id)
+  DELETE {id:guid}                                     Delete                       act=[] uid=False params=(Guid id)
+
+## SocialChallengeAuthoringController  route=api/games/challenges  class=['Authorize(Roles = "administrator")']
+  GET                                                  GetAll                       act=[] uid=False params=([FromQuery] SocialChallengeFilterDto filter)
+  POST                                                 Create                       act=[] uid=False params=(SocialChallengeInputDto dto)
+  PUT    {id:guid}                                     Update                       act=[] uid=False params=(Guid id, SocialChallengeInputDto dto)
+
+## SocialChallengeLifecycleController  route=api/games/challenges  class=['Authorize(Roles = "administrator")']
+  POST   {id:guid}/publish                             Publish                      act=[] uid=False params=(Guid id)
+  POST   {id:guid}/retire                              Retire                       act=[] uid=False params=(Guid id)
+  POST   {id:guid}/archive                             Archive                      act=[] uid=False params=(Guid id)
+  DELETE {id:guid}                                     Delete                       act=[] uid=False params=(Guid id)
+
+## TreasureHuntAuthoringController  route=api/games/treasure-hunts  class=['Authorize(Roles = "administrator")']
+  GET                                                  GetAll                       act=[] uid=False params=()
+  GET    {id:guid}                                     GetById                      act=[] uid=False params=(Guid id)
+  GET    {id:guid}/location-challenges/{challengeId:guid} GetLocationChallenge         act=[] uid=False params=(Guid id, Guid challengeId)
+  POST                                                 Create                       act=[] uid=False params=(TreasureHuntInputDto dto)
+  PUT    {id:guid}                                     Update                       act=[] uid=False params=(Guid id, TreasureHuntInputDto dto)
+
+## TreasureHuntBrowsingController  route=api/games/treasure-hunts  class=['Authorize(Roles = "explorer")']
+  GET    published                                     GetPublished                 act=[] uid=True params=()
+  GET    {id:guid}/details                             GetDetails                   act=[] uid=True params=(Guid id)
+
+## TreasureHuntLifecycleController  route=api/games/treasure-hunts  class=['Authorize(Roles = "administrator")']
+  POST   {id:guid}/publish                             Publish                      act=[] uid=True params=(Guid id, PriceDto dto)
+  POST   {id:guid}/retire                              Retire                       act=[] uid=False params=(Guid id)
+  POST   {id:guid}/archive                             Archive                      act=[] uid=False params=(Guid id)
+  DELETE {id:guid}                                     Delete                       act=[] uid=False params=(Guid id)
+
+## TreasureHuntPlayingController  route=api/games/treasure-hunts  class=['Authorize(Roles = "explorer")']
+  POST   {id:guid}/attempt                             Start                        act=[] uid=True params=(Guid id)
+  POST   {id:guid}/attempt/abandon                     Abandon                      act=[] uid=True params=(Guid id)
+  POST   {id:guid}/attempt/quiz-answers                SubmitQuizAnswers            act=[] uid=True params=(Guid id, QuizSubmissionDto submission)
+  POST   {id:guid}/attempt/location-check              CheckHuntLocation            act=[] uid=True params=(Guid id)
+  GET    {id:guid}/attempt                             GetAttempt                   act=[] uid=True params=(Guid id)
+  GET    {id:guid}/treasure                            GetTreasure                  act=[] uid=True params=(Guid id)
+
+## NotificationDemoController  route=api/notifications/demo  class=['Authorize(Roles = "administrator")']
+  POST                                                 SendDemo                     act=[] uid=False params=(NotificationDemoInputDto dto)
+
+## NotificationInboxController  route=api/notifications  class=['Authorize']
+  GET    mine                                          GetMine                      act=[] uid=True params=([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+  GET    mine/unread-count                             CountUnread                  act=[] uid=True params=()
+  POST   {id:guid}/read                                MarkAsRead                   act=[] uid=True params=(Guid id)
+  POST   mine/read                                     MarkAllAsRead                act=[] uid=True params=()
+  DELETE {id:guid}                                     Delete                       act=[] uid=True params=(Guid id)
+
+## NotificationPreferencesController  route=api/notifications/preferences  class=['Authorize']
+  GET    mine                                          GetMine                      act=[] uid=True params=()
+  PUT    mine                                          Save                         act=[] uid=True params=(NotificationPreferencesInputDto dto)
+
+## BundleBrowsingController  route=api/payment/offer  class=['Authorize(Roles = "explorer")']
+  GET                                                  SearchBundles                act=[] uid=False params=(         [FromQuery] BundleSearchCriteriaDto criteria,         [FromQuery] int page = 1,  )
+
+## BundlingController  route=api/payment/bundles  class=['Authorize(Roles = "explorer,administrator")']
+  GET                                                  GetMyBundles                 act=[] uid=True params=()
+  GET    products                                      GetBundleableProducts        act=[] uid=True params=()
+  POST                                                 CreateBundle                 act=[] uid=True params=(SaveBundleDto dto)
+  PUT    {id:guid}                                     ChangeBundle                 act=[] uid=True params=(Guid id, SaveBundleDto dto)
+  DELETE {id:guid}                                     DeleteBundle                 act=[] uid=True params=(Guid id)
+  POST   {id:guid}/publish                             PublishBundle                act=[] uid=True params=(Guid id)
+  POST   {id:guid}/archive                             ArchiveBundle                act=[] uid=True params=(Guid id)
+
+## CouponCreatingController  route=api/payment/coupons  class=['Authorize(Roles = "explorer")']
+  POST                                                 CreateCoupon                 act=[] uid=True params=(CreateCouponDto dto)
+  GET    {id:guid}                                     GetCoupon                    act=[] uid=True params=(Guid id)
+
+## DepositingController  route=api/payment/tourists  class=['Authorize(Roles = "administrator")']
+  GET                                                  GetTouristBalances           act=[] uid=True params=([FromQuery] string username)
+  POST   {touristId:guid}/deposits                     Deposit                      act=[] uid=True params=(Guid touristId, DepositDto dto)
+
+## DiscountEvaluatingController  route=api/payment/discounts  class=['Authorize(Roles = "explorer")']
+  GET    {id:guid}/results                             GetDiscountResults           act=[] uid=True params=(Guid id)
+
+## DiscountingController  route=api/payment/discounts  class=['Authorize(Roles = "explorer")']
+  GET                                                  GetMyDiscounts               act=[] uid=True params=()
+  GET    products                                      GetDiscountableProducts      act=[] uid=True params=()
+  POST                                                 CreateDiscount               act=[] uid=True params=(SaveDiscountDto dto)
+  PUT    {id:guid}                                     ChangeDiscount               act=[] uid=True params=(Guid id, SaveDiscountDto dto)
+  DELETE {id:guid}                                     DeleteDiscount               act=[] uid=True params=(Guid id)
+  POST   {id:guid}/end                                 EndDiscountEarly             act=[] uid=True params=(Guid id)
+
+## GiftCardPurchasingController  route=api/payment/gift-cards  class=['Authorize(Roles = "explorer")']
+  POST                                                 Purchase                     act=[] uid=True params=(PurchaseGiftCardDto dto)
+
+## GiftCardReadingController  route=api/payment/gift-cards  class=['Authorize(Roles = "explorer")']
+  GET    sent                                          GetSent                      act=[] uid=True params=(         [FromQuery] int page = 1,         [FromQuery] int pageSize = 20)
+  GET    received                                      GetReceived                  act=[] uid=True params=(         [FromQuery] int page = 1,         [FromQuery] int pageSize = 20)
+
+## ListingController  route=api/payment/products  class=['Authorize(Roles = "explorer")']
+  GET    mine                                          GetMyProducts                act=[] uid=True params=()
+
+## PurchasingController  route=api/payment/purchases  class=['Authorize(Roles = "explorer")']
+  GET                                                  GetMyPurchases               act=[] uid=True params=()
+  GET    bundles                                       GetMyPurchasedBundles        act=[] uid=True params=()
+
+## ReversingController  route=api/payment/tourists  class=['Authorize(Roles = "administrator")']
+  GET    {touristId:guid}/deposits                     GetTouristDeposits           act=[] uid=True params=(Guid touristId)
+  POST   {touristId:guid}/deposits/{depositId:guid}/reversal Reverse                      act=[] uid=True params=(Guid touristId, Guid depositId)
+
+## ShoppingController  route=api/payment  class=['Authorize']
+  GET    products/{entityId:guid}                      GetProduct                   act=[] uid=True params=(Guid entityId)
+  GET    cart                                          GetMyCart                    act=['Authorize(Roles = "explorer")'] uid=True params=()
+  GET    cart/checkout-preview                         GetCheckoutPreview           act=['Authorize(Roles = "explorer")'] uid=True params=(         [FromQuery] string? couponCode,         [FromQuery] Guid? giftCardId)
+  POST   cart/items                                    AddToCart                    act=['Authorize(Roles = "explorer")'] uid=True params=(AddToCartDto dto)
+  POST   cart/checkout                                 Checkout                     act=['Authorize(Roles = "explorer")'] uid=True params=(CheckoutBenefitsDto checkout)
+  GET    purchases/{id:guid}                           GetPurchase                  act=['Authorize(Roles = "explorer")'] uid=True params=(Guid id)
+  DELETE cart/items/{entityId:guid}                    RemoveFromCart               act=['Authorize(Roles = "explorer")'] uid=True params=(Guid entityId)
+
+## WalletReadingController  route=api/payment/wallets  class=['Authorize(Roles = "explorer")']
+  GET    mine                                          GetMine                      act=[] uid=True params=()
+
+## BlogAuthoringController  route=api/social/blogs  class=['Authorize(Roles = "explorer")']
+  POST                                                 Create                       act=[] uid=True params=(CreateBlogDto dto)
+  POST   {id:guid}/publish                             Publish                      act=[] uid=True params=(Guid id)
+  GET    mine                                          GetMine                      act=[] uid=True params=()
+  POST   /api/social/images                            UploadImage                  act=[] uid=True params=(IFormFile file)
+  DELETE /api/social/images/{id:guid}                  DeleteImage                  act=[] uid=True params=(Guid id)
+
+## BlogCommentingController  route=api/social/blogs  class=['Authorize']
+  POST   {id:guid}/comments                            AddComment                   act=[] uid=True params=(Guid id, CreateCommentDto dto)
+  PUT    {id:guid}/comments/{commentId:guid}           UpdateComment                act=[] uid=True params=(Guid id, Guid commentId, UpdateCommentDto dto)
+  DELETE {id:guid}/comments/{commentId:guid}           DeleteComment                act=[] uid=True params=(Guid id, Guid commentId)
+
+## BlogReadingController  route=api/social/blogs  class=['Authorize']
+  GET    published                                     GetPublished                 act=[] uid=False params=([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+  GET    {id:guid}                                     GetById                      act=[] uid=False params=(Guid id)
+  GET    /api/social/images/{id:guid}                  GetImageFile                 act=['AllowAnonymous'] uid=False params=(Guid id)
+
+## ClubAuthoringController  route=api/social/clubs  class=['Authorize']
+  POST                                                 Create                       act=[] uid=True params=(CreateClubDto dto)
+  PUT    {id:guid}                                     Update                       act=[] uid=True params=(Guid id, UpdateClubDto dto)
+  DELETE {id:guid}                                     Delete                       act=[] uid=True params=(Guid id)
+
+## ClubReadingController  route=api/social/clubs  class=['Authorize']
+  GET                                                  GetAll                       act=[] uid=False params=([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+  GET    {id:guid}                                     GetById                      act=[] uid=False params=(Guid id)
+
+## FollowerManagementController  route=api/social/followers  class=['Authorize(Roles = "explorer")']
+  GET                                                  GetFollowers                 act=[] uid=True params=()
+  POST   {followerId:guid}/accept                      AcceptRequest                act=[] uid=True params=(Guid followerId)
+  POST   {followerId:guid}/reject                      RejectRequest                act=[] uid=True params=(Guid followerId)
+  DELETE {followerId:guid}                             RemoveFollower               act=[] uid=True params=(Guid followerId)
+
+## FollowingController  route=api/social/following  class=['Authorize(Roles = "explorer")']
+  GET                                                  GetFollowing                 act=[] uid=True params=()
+  GET    users                                         SearchUsers                  act=[] uid=True params=([FromQuery] string username)
+  POST   {followeeId:guid}                             RequestFollow                act=[] uid=True params=(Guid followeeId)
+  DELETE {followeeId:guid}/request                     WithdrawRequest              act=[] uid=True params=(Guid followeeId)
+  DELETE {followeeId:guid}                             Unfollow                     act=[] uid=True params=(Guid followeeId)
+
+## JobsDemoController  route=api/platform/jobs-demo  class=['Authorize(Roles = "administrator")']
+  GET                                                  GetDemoJobs                  act=[] uid=False params=()
+  PUT    jobs/{subjectId:guid}                         ScheduleDemoJob              act=[] uid=False params=(Guid subjectId, DemoJobTimeDto dto)
+  DELETE jobs/{subjectId:guid}                         CancelDemoJob                act=[] uid=False params=(Guid subjectId)
+
+## JobsOverviewController  route=api/platform/jobs  class=['Authorize(Roles = "administrator")']
+  GET                                                  GetJobs                      act=[] uid=False params=([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+  GET    {id:guid}                                     GetJobDetails                act=[] uid=False params=(Guid id)
+  POST   {id:guid}/retry                               RetryJob                     act=[] uid=False params=(Guid id)
+
+## MailDemoController  route=api/platform/mail-demo  class=['Authorize(Roles = "administrator")']
+  GET    users                                         GetDemoUsers                 act=[] uid=False params=()
+  POST                                                 SendDemoMail                 act=[] uid=False params=(DemoMailDto dto)
