@@ -1,0 +1,74 @@
+diff --git a/backend/Modules/Games/Games.Tests/Integration/GoalSetting/GoalSettingCommandTests.cs b/backend/Modules/Games/Games.Tests/Integration/GoalSetting/GoalSettingCommandTests.cs
+index 57b0fbd..fb47a8a 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/GoalSetting/GoalSettingCommandTests.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/GoalSetting/GoalSettingCommandTests.cs
+@@ -6,6 +6,7 @@ using Games.Domain.PlayerProgresses;
+ using Games.Infrastructure.Persistence;
+ using Games.Tests.Integration.Seeds;
+ using Microsoft.Extensions.DependencyInjection;
++using Shared.Domain.Jobs;
+ using Shared.Jobs.Contracts;
+ using Shared.Tests;
+ using Xunit;
+@@ -156,4 +157,35 @@ public class GoalSettingCommandTests : BaseIntegrationTest
+         stored.Status.Should().Be(GoalStatus.Expired);
+         stored.ExpiredAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+     }
++
++    [Fact]
++    public async Task Explorer_sets_a_goal_and_its_expiry_is_scheduled_for_its_deadline()
++    {
++        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
++        var request = new GoalInputDto(GoalType.CollectXp, 100, FutureDeadline);
++
++        var response = await client.PostAsJsonAsync("/api/games/goals", request);
++
++        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
++        using var assertContext = Factory.CreateContext<GamesDbContext>();
++        var stored = assertContext.PlayerProgresses
++            .Single(progress => progress.UserId == WellKnownUsers.SecondExplorer)
++            .Goals.Single();
++        var job = Factory.GetScheduledJob(GoalExpiryJobHandler.GoalExpiryKind, stored.Id);
++        job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Scheduled, FutureDeadline));
++    }
++
++    [Fact]
++    public async Task Explorer_changes_the_deadline_of_a_goal_and_its_expiry_is_moved_to_the_new_deadline()
++    {
++        var seeded = PlayerProgressSeed.PlayerWithAnActiveGoalPastItsDeadline;
++        var goalId = seeded.Goals[0].Id;
++        var client = Factory.CreateClientFor(seeded.UserId, "explorer");
++
++        var response = await client.PutAsJsonAsync($"/api/games/goals/{goalId}", new GoalChangeDto(300, FutureDeadline));
++
++        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
++        var job = Factory.GetScheduledJob(GoalExpiryJobHandler.GoalExpiryKind, goalId);
++        job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Scheduled, FutureDeadline));
++    }
+ }
+diff --git a/backend/Modules/Games/Games.Tests/Integration/Seeds/GamesJobSeed.cs b/backend/Modules/Games/Games.Tests/Integration/Seeds/GamesJobSeed.cs
+index bd0f734..de6eea3 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/Seeds/GamesJobSeed.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/Seeds/GamesJobSeed.cs
+@@ -1,3 +1,4 @@
++using Games.Application.GoalSetting;
+ using Games.Application.TreasureHuntPlaying;
+ using Shared.Domain.Jobs;
+ 
+@@ -37,8 +38,16 @@ internal static class GamesJobSeed
+         TreasureHuntAttemptSeed.TouristOnOldTownWithAGalleriesAttemptInItsFirstChallenge.ExpiresAt,
+         "920005");
+ 
++    // Still scheduled for the goal's old deadline, because it has not run yet.
++    public static readonly ScheduledJob ActiveGoalPastItsDeadlineExpiry = new(
++        GoalExpiryJobHandler.GoalExpiryKind,
++        PlayerProgressSeed.PlayerWithAnActiveGoalPastItsDeadline.Goals[0].Id,
++        PlayerProgressSeed.PlayerWithAnActiveGoalPastItsDeadline.Goals[0].Deadline,
++        "920006");
++
+     public static ScheduledJob[] All =>
+     [
++        ActiveGoalPastItsDeadlineExpiry,
+         StartedCityCenterAttemptExpiry,
+         CityCenterAttemptPastItsDeadlineExpiry,
+         GalleriesAttemptInItsLastChallengeExpiry,

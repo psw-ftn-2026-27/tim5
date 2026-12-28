@@ -1,0 +1,218 @@
+diff --git a/backend/Modules/Games/Games.Tests/Integration/GoalSetting/GoalSettingCommandTests.cs b/backend/Modules/Games/Games.Tests/Integration/GoalSetting/GoalSettingCommandTests.cs
+index 57b0fbd..2b6f143 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/GoalSetting/GoalSettingCommandTests.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/GoalSetting/GoalSettingCommandTests.cs
+@@ -156,4 +156,50 @@ public class GoalSettingCommandTests : BaseIntegrationTest
+         stored.Status.Should().Be(GoalStatus.Expired);
+         stored.ExpiredAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+     }
++
++    [Fact]
++    public async Task A_set_goal_gets_an_expiry_job_at_its_deadline()
++    {
++        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
++
++        var response = await client.PostAsJsonAsync("/api/games/goals", new GoalInputDto(GoalType.CollectXp, 100, FutureDeadline));
++
++        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
++        using var assertContext = Factory.CreateContext<GamesDbContext>();
++        var goalId = assertContext.PlayerProgresses.Single(progress => progress.UserId == WellKnownUsers.SecondExplorer).Goals.Single().Id;
++        var job = Factory.GetScheduledJob(GoalExpiryJobHandler.GoalExpiryKind, goalId);
++        job.Should().NotBeNull();
++        job!.RunAt.Should().Be(FutureDeadline);
++    }
++
++    [Fact]
++    public async Task A_new_deadline_moves_the_expiry_job_of_the_goal()
++    {
++        var seeded = PlayerProgressSeed.PlayerWithAnActiveGoalPastItsDeadline;
++        var goalId = seeded.Goals[0].Id;
++        var client = Factory.CreateClientFor(seeded.UserId, "explorer");
++
++        var response = await client.PutAsJsonAsync($"/api/games/goals/{goalId}", new GoalChangeDto(300, FutureDeadline));
++
++        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
++        var job = Factory.GetScheduledJob(GoalExpiryJobHandler.GoalExpiryKind, goalId);
++        job.Should().NotBeNull();
++        job!.RunAt.Should().Be(FutureDeadline);
++    }
++
++    [Fact]
++    public async Task Explorer_removes_an_active_goal_and_it_is_no_longer_stored()
++    {
++        var seeded = PlayerProgressSeed.PlayerWithAnActiveGoalPastItsDeadline;
++        var goalId = seeded.Goals[0].Id;
++        var client = Factory.CreateClientFor(seeded.UserId, "explorer");
++
++        var response = await client.DeleteAsync($"/api/games/goals/{goalId}");
++
++        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
++        using var assertContext = Factory.CreateContext<GamesDbContext>();
++        assertContext.PlayerProgresses.Single(progress => progress.Id == seeded.Id).Goals.Should().BeEmpty();
++        var job = Factory.GetScheduledJob(GoalExpiryJobHandler.GoalExpiryKind, goalId);
++        job!.Status.Should().Be(global::Shared.Domain.Jobs.ScheduledJobStatus.Cancelled);
++    }
+ }
+diff --git a/backend/Modules/Games/Games.Tests/Integration/RaceRegistration/RaceRegistrationQueryTests.cs b/backend/Modules/Games/Games.Tests/Integration/RaceRegistration/RaceRegistrationQueryTests.cs
+index b8e1269..dfd43c0 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/RaceRegistration/RaceRegistrationQueryTests.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/RaceRegistration/RaceRegistrationQueryTests.cs
+@@ -29,4 +29,15 @@ public class RaceRegistrationQueryTests : BaseIntegrationTest
+             HuntRaceSeed.SpringGalleriesRace.Id,
+             HuntRaceSeed.MayGalleriesRace.Id);
+     }
++
++    [Fact]
++    public async Task Team_code_is_hidden_from_a_player_who_is_not_in_the_team()
++    {
++        var race = HuntRaceSeed.CityCenterRaceWithTheLionsTeam;
++        var client = Factory.CreateClientFor(global::Shared.Tests.WellKnownUsers.SecondExplorer, "explorer");
++
++        var result = await client.GetFromJsonAsync<OpenRaceDto>($"/api/games/open-races/{race.Id}", JsonOptions);
++
++        result!.Teams.Single(team => team.Id == race.Teams[0].Id).Code.Should().BeNull();
++    }
+ }
+diff --git a/backend/Modules/Games/Games.Tests/Integration/Seeds/GamesJobSeed.cs b/backend/Modules/Games/Games.Tests/Integration/Seeds/GamesJobSeed.cs
+index bd0f734..dff6d21 100644
+--- a/backend/Modules/Games/Games.Tests/Integration/Seeds/GamesJobSeed.cs
++++ b/backend/Modules/Games/Games.Tests/Integration/Seeds/GamesJobSeed.cs
+@@ -37,8 +37,15 @@ internal static class GamesJobSeed
+         TreasureHuntAttemptSeed.TouristOnOldTownWithAGalleriesAttemptInItsFirstChallenge.ExpiresAt,
+         "920005");
+ 
++    public static readonly ScheduledJob ActiveGoalPastItsDeadlineExpiry = new(
++        Games.Application.GoalSetting.GoalExpiryJobHandler.GoalExpiryKind,
++        PlayerProgressSeed.PlayerWithAnActiveGoalPastItsDeadline.Goals[0].Id,
++        PlayerProgressSeed.PlayerWithAnActiveGoalPastItsDeadline.Goals[0].Deadline,
++        "920006");
++
+     public static ScheduledJob[] All =>
+     [
++        ActiveGoalPastItsDeadlineExpiry,
+         StartedCityCenterAttemptExpiry,
+         CityCenterAttemptPastItsDeadlineExpiry,
+         GalleriesAttemptInItsLastChallengeExpiry,
+diff --git a/backend/Modules/Games/Games.Tests/Unit/HuntRaces/HuntRaceTests.cs b/backend/Modules/Games/Games.Tests/Unit/HuntRaces/HuntRaceTests.cs
+index 9353e50..9873001 100644
+--- a/backend/Modules/Games/Games.Tests/Unit/HuntRaces/HuntRaceTests.cs
++++ b/backend/Modules/Games/Games.Tests/Unit/HuntRaces/HuntRaceTests.cs
+@@ -260,4 +260,26 @@ public class HuntRaceTests
+ 
+         race.Teams.Should().BeEmpty();
+     }
++
++    [Fact]
++    public void Scheduled_race_cannot_be_moved_to_the_past()
++    {
++        var race = CreateScheduledRace();
++
++        var changing = () => race.Change("Trka tvrđave", new RaceSchedule(Now.AddHours(-1), 120), 6, Now);
++
++        changing.Should().Throw<DomainException>();
++        race.Schedule.StartsAt.Should().Be(Tomorrow);
++    }
++
++    [Fact]
++    public void Race_can_allow_exactly_as_many_teams_as_are_registered()
++    {
++        var race = CreateScheduledRaceWithATeam(Guid.NewGuid());
++        race.RegisterTeam(Guid.NewGuid(), "Orlovi", Now);
++
++        race.Change("Trka tvrđave", new RaceSchedule(Tomorrow, 120), 2, Now);
++
++        race.MaxTeams.Should().Be(2);
++    }
+ }
+diff --git a/backend/Modules/Games/Games.Tests/Unit/HuntRaces/RaceSchedulerTests.cs b/backend/Modules/Games/Games.Tests/Unit/HuntRaces/RaceSchedulerTests.cs
+index 1b71420..4fce66c 100644
+--- a/backend/Modules/Games/Games.Tests/Unit/HuntRaces/RaceSchedulerTests.cs
++++ b/backend/Modules/Games/Games.Tests/Unit/HuntRaces/RaceSchedulerTests.cs
+@@ -85,4 +85,31 @@ public class RaceSchedulerTests
+ 
+         race.Status.Should().Be(RaceStatus.Scheduled);
+     }
++
++    [Fact]
++    public void Race_moved_into_the_time_of_another_race_of_the_hunt_is_rejected()
++    {
++        var hunt = CreatePublishedHunt();
++        var morningRace = ScheduleMorningRace(hunt);
++        var afternoonRace = RaceScheduler.Schedule(
++            hunt, [morningRace], "Popodnevna trka", new RaceSchedule(Tomorrow.Date.AddHours(15), 120), 6, Now);
++
++        var rescheduling = () => RaceScheduler.Reschedule(
++            afternoonRace, [morningRace, afternoonRace], "Popodnevna trka", new RaceSchedule(Tomorrow.Date.AddHours(11), 120), 6, Now);
++
++        rescheduling.Should().Throw<DomainException>();
++        afternoonRace.Schedule.StartsAt.Should().Be(Tomorrow.Date.AddHours(15));
++    }
++
++    [Fact]
++    public void Race_ending_exactly_when_another_race_of_the_hunt_starts_is_scheduled()
++    {
++        var hunt = CreatePublishedHunt();
++        var morningRace = ScheduleMorningRace(hunt);
++
++        var race = RaceScheduler.Schedule(
++            hunt, [morningRace], "Ranojutarnja trka", new RaceSchedule(Tomorrow.Date.AddHours(8), 120), 6, Now);
++
++        race.Status.Should().Be(RaceStatus.Scheduled);
++    }
+ }
+diff --git a/backend/Modules/Games/Games.Tests/Unit/PlayerProgresses/PlayerProgressTests.cs b/backend/Modules/Games/Games.Tests/Unit/PlayerProgresses/PlayerProgressTests.cs
+index 21b5328..7e0ff85 100644
+--- a/backend/Modules/Games/Games.Tests/Unit/PlayerProgresses/PlayerProgressTests.cs
++++ b/backend/Modules/Games/Games.Tests/Unit/PlayerProgresses/PlayerProgressTests.cs
+@@ -281,4 +281,51 @@ public class PlayerProgressTests
+         });
+         statistics.AverageFulfillmentHours.Should().Be(3);
+     }
++
++    [Fact]
++    public void A_gain_that_reaches_exactly_the_threshold_records_the_title()
++    {
++        var progress = CreateProgressWith(60);
++
++        progress.EarnXp(Source, Guid.NewGuid(), 40, Now);
++
++        progress.AchievedTitles.Select(achieved => achieved.Title).Should().Equal(Title.Explorer);
++    }
++
++    [Fact]
++    public void A_gain_exactly_at_the_deadline_counts_toward_the_goal()
++    {
++        var progress = CreateProgressWithGoal(GoalType.CollectXp, 100);
++
++        progress.EarnXp(Source, Guid.NewGuid(), 30, Deadline);
++
++        progress.Goals.Single().Progress.Should().Be(30);
++    }
++
++    [Fact]
++    public void An_active_goal_before_its_deadline_does_not_expire()
++    {
++        var progress = CreateProgressWithGoal(GoalType.CollectXp, 100);
++        var goal = progress.Goals.Single();
++
++        progress.ExpireGoal(goal.Id, Deadline.AddMinutes(-1));
++
++        goal.Status.Should().Be(GoalStatus.Active);
++        goal.ExpiredAt.Should().BeNull();
++    }
++
++    [Theory]
++    [InlineData(0, 24)]
++    [InlineData(100, 0)]
++    public void An_active_goal_cannot_take_a_target_of_zero_or_a_deadline_not_in_the_future(int targetValue, int deadlineHoursFromNow)
++    {
++        var progress = CreateProgressWithGoal(GoalType.CollectXp, 50);
++        var goal = progress.Goals.Single();
++
++        var changing = () => progress.ChangeGoal(goal.Id, targetValue, Now.AddHours(deadlineHoursFromNow), Now);
++
++        changing.Should().Throw<DomainException>();
++        goal.TargetValue.Should().Be(50);
++        goal.Deadline.Should().Be(Deadline);
++    }
+ }
