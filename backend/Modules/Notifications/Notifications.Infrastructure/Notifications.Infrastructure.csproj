@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Notifications.Tests" />
+    <InternalsVisibleTo Include="Games.Tests" />
   </ItemGroup>
 
 </Project>
