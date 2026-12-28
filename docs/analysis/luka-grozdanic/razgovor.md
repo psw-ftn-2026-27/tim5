@@ -5,12 +5,14 @@
 - **Vrsta analize:** efektivnost automatskih testova da pronađu regresije
 - **Obim:** platformski kod, `backend/Shared/*` i `backend/Host.Tests`
 - **Problem u fokusu:** testovi koji nasumično padaju (pravljenje test baza pod gužvom)
-- **Rešenje:** commit `beed8ac` na grani `platforma/stabilnost-testova`
+- **Rešenje:** commit `beed8ac` na grani `platforma/stabilnost-testova`, spojen u `development`
+  preko PR #108, a zatim u `main` preko PR #109
 
 Razgovor je izvučen iz zapisa sesije sa agentom (Claude Code). Poruke studenta i agenta su
 prenete doslovno; svaki poziv alata je prikazan jednim redom sa njegovim opisom, bez izlaza.
 Raniji deo iste sesije, o postavljanju aplikacije na server, nije deo ove analize i izostavljen je.
-Rezultati merenja i skripte su u `prateci-materijal/`.
+Rezultati merenja i skripte su u `prateci-materijal/`. Kada razgovor kaže da commit nije poslat na
+GitHub, to opisuje stanje u tom trenutku; grana je kasnije poslata i spojena (PR #108 i #109).
 
 ---
 
