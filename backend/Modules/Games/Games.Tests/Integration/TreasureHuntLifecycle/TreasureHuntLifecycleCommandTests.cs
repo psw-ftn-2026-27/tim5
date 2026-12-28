@@ -3,9 +3,12 @@ using System.Net.Http.Json;
 using FluentAssertions;
 using Games.Application.TreasureHuntLifecycle;
 using Games.Domain.SocialChallenges;
+using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Notifications.Domain.Notifications;
+using Notifications.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
@@ -198,16 +201,54 @@ public class TreasureHuntLifecycleCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Published_hunt_is_not_archived_and_stays_published()
+    public async Task Administrator_archives_a_retired_hunt_and_each_player_on_its_podium_is_notified_of_their_badge_but_the_fourth_is_not()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var hunt = TreasureHuntSeed.RetiredMuseumHunt;
+        TreasureHuntAttempt[] podium =
+        [
+            TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInOneHour,
+            TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInTwoHours,
+            TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInThreeHours
+        ];
+        var fourth = TreasureHuntAttemptSeed.PlayerWhoCompletedTheMuseumHuntInFourHours;
+        using var arrangeContext = Factory.CreateContext<NotificationsDbContext>();
+        var notificationCountBefore = arrangeContext.Notifications.Count();
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{hunt.Id}/archive", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var gamesContext = Factory.CreateContext<GamesDbContext>();
+        var badgesByAttemptId = gamesContext.TreasureHuntAttempts
+            .Where(attempt => attempt.HuntId == hunt.Id && attempt.Badge != null)
+            .ToDictionary(attempt => attempt.Id, attempt => attempt.Badge!);
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        assertContext.Notifications.Count().Should().Be(notificationCountBefore + podium.Length);
+        foreach (var attempt in podium)
+        {
+            var notification = assertContext.Notifications.Single(row => row.RecipientId == attempt.UserId);
+            notification.Type.Should().Be(NotificationType.Challenge);
+            notification.Text.Should().Contain(badgesByAttemptId[attempt.Id].ComposeName(hunt.Name));
+            notification.Link.Should().Be("/games/progress");
+        }
+        assertContext.Notifications.Should().NotContain(notification => notification.RecipientId == fourth.UserId);
+    }
+
+    [Fact]
+    public async Task Published_hunt_is_not_archived_stays_published_and_no_one_is_notified()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
         var huntId = TreasureHuntSeed.PublishedCityCenterHunt.Id;
+        using var arrangeContext = Factory.CreateContext<NotificationsDbContext>();
+        var notificationCountBefore = arrangeContext.Notifications.Count();
 
         var response = await client.PostAsync($"/api/games/treasure-hunts/{huntId}/archive", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         assertContext.TreasureHunts.Single(hunt => hunt.Id == huntId).Status.Should().Be(ChallengeStatus.Published);
+        using var notificationsContext = Factory.CreateContext<NotificationsDbContext>();
+        notificationsContext.Notifications.Count().Should().Be(notificationCountBefore);
     }
 
     [Fact]

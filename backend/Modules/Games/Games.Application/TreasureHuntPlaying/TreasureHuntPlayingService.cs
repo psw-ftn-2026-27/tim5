@@ -6,6 +6,7 @@ using Games.Application.TreasureHunts;
 using Games.Domain.PlayerProgresses;
 using Games.Domain.Quizzes;
 using Games.Domain.TreasureHuntAttempts;
+using Notifications.Contracts;
 using Payment.Contracts;
 using Shared.Domain.Exceptions;
 using Shared.Jobs.Contracts;
@@ -22,6 +23,7 @@ public sealed class TreasureHuntPlayingService
     private readonly IExplorationApi _explorationApi;
     private readonly IPaymentApi _paymentApi;
     private readonly IJobScheduler _jobScheduler;
+    private readonly INotificationsApi _notificationsApi;
     private readonly IUnitOfWork _unitOfWork;
 
     public TreasureHuntPlayingService(
@@ -31,6 +33,7 @@ public sealed class TreasureHuntPlayingService
         IExplorationApi explorationApi,
         IPaymentApi paymentApi,
         IJobScheduler jobScheduler,
+        INotificationsApi notificationsApi,
         IUnitOfWork unitOfWork)
     {
         _attemptRepository = attemptRepository;
@@ -39,6 +42,7 @@ public sealed class TreasureHuntPlayingService
         _explorationApi = explorationApi;
         _paymentApi = paymentApi;
         _jobScheduler = jobScheduler;
+        _notificationsApi = notificationsApi;
         _unitOfWork = unitOfWork;
     }
 
@@ -105,6 +109,8 @@ public sealed class TreasureHuntPlayingService
     }
 
     // The expiry job is moved to the attempt's deadline after every check, and cancelled once the attempt is completed.
+    // Only a completed attempt can change the leaderboard, so only then are the other players' completed attempts
+    // loaded; the player it pushes off the podium is notified after the save, in Notifications' own transaction.
     public async Task<HuntLocationCheckResultDto> CheckHuntLocationAsync(Guid userId, Guid huntId)
     {
         var position = await _explorationApi.GetCurrentPositionAsync(userId);
@@ -143,9 +149,12 @@ public sealed class TreasureHuntPlayingService
         HuntLocationChecker.Check(hunt, attempt, progress, userPosition, extraMeters, DateTime.UtcNow);
 
         var isHuntCompleted = attempt.Status == AttemptStatus.Completed;
+        TreasureHuntAttempt? pushedOffPodium = null;
         if (isHuntCompleted)
         {
             await _jobScheduler.CancelJobAsync(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id);
+            var otherCompletedAttempts = await _attemptRepository.GetCompletedByOtherPlayersAsync(huntId, userId);
+            pushedOffPodium = TreasureHuntLeaderboard.FindPushedOffPodium(otherCompletedAttempts, attempt);
         }
         else
         {
@@ -162,6 +171,16 @@ public sealed class TreasureHuntPlayingService
             await _jobScheduler.CancelJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goalId);
         }
         await _unitOfWork.SaveChangesAsync();
+
+        if (pushedOffPodium is not null)
+        {
+            await _notificationsApi.SendAsync(
+                pushedOffPodium.UserId,
+                NotificationType.Challenge,
+                "You dropped out of the top three",
+                $"Another player completed the treasure hunt {hunt.Name} faster, so you are no longer in the first three places of its leaderboard.",
+                $"/games/hunts/{hunt.Id}/leaderboard");
+        }
         return new HuntLocationCheckResultDto(isHuntCompleted);
     }
 

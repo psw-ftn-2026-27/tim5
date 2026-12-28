@@ -54,7 +54,12 @@ public class ProgressViewingQueryTests : BaseIntegrationTest
 
         var badges = await client.GetFromJsonAsync<List<BadgeDto>>("/api/games/progress/badges", JsonOptions);
 
-        badges!.Select(badge => (badge.HuntId, badge.HuntName, badge.Place, badge.AwardedAt)).Should().Equal(
-            expected.Select(attempt => (attempt.HuntId, huntNamesById[attempt.HuntId], attempt.Badge!.Place, attempt.Badge.AwardedAt)));
+        badges!.Select(badge => (badge.HuntId, badge.HuntName, badge.Name, badge.Place, badge.AwardedAt)).Should().Equal(
+            expected.Select(attempt => (
+                attempt.HuntId,
+                huntNamesById[attempt.HuntId],
+                (string?)attempt.Badge!.ComposeName(huntNamesById[attempt.HuntId]),
+                attempt.Badge.Place,
+                attempt.Badge.AwardedAt)));
     }
 }
