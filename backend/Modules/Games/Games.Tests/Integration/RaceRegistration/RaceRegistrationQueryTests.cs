@@ -29,4 +29,18 @@ public class RaceRegistrationQueryTests : BaseIntegrationTest
             HuntRaceSeed.SpringGalleriesRace.Id,
             HuntRaceSeed.MayGalleriesRace.Id);
     }
+
+    // The tourist at the galleries is captain of the wolves in the running galleries race and in no team of the
+    // galleries race whose time is up.
+    [Fact]
+    public async Task Member_sees_the_running_race_of_their_team_and_not_a_race_they_are_not_in()
+    {
+        var member = TouristPositionSeed.TouristOnFortressAtGalleries;
+        var client = Factory.CreateClientFor(member.UserId, "explorer");
+
+        var result = await client.GetFromJsonAsync<List<MyRaceDto>>("/api/games/open-races/mine", JsonOptions);
+
+        result!.Select(race => race.Id).Should().Contain(HuntRaceSeed.RunningGalleriesRace.Id)
+            .And.NotContain(HuntRaceSeed.GalleriesRaceWhoseTimeIsUp.Id);
+    }
 }

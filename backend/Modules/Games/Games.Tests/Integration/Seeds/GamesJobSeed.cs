@@ -1,9 +1,11 @@
+using Games.Application.RacePlaying;
 using Games.Application.TreasureHuntPlaying;
 using Shared.Domain.Jobs;
 
 namespace Games.Tests.Integration.Seeds;
 
-// The expiry jobs of the seeded started attempts, each scheduled for the attempt's deadline.
+// The expiry jobs of the seeded started attempts, each scheduled for the attempt's deadline,
+// and the start and finish jobs of the races that tests cancel or finish.
 internal static class GamesJobSeed
 {
     public static readonly ScheduledJob StartedCityCenterAttemptExpiry = new(
@@ -37,12 +39,40 @@ internal static class GamesJobSeed
         TreasureHuntAttemptSeed.TouristOnOldTownWithAGalleriesAttemptInItsFirstChallenge.ExpiresAt,
         "920005");
 
+    public static readonly ScheduledJob ScheduledCityCenterRaceStart = new(
+        RaceStartJobHandler.RaceStartKind,
+        HuntRaceSeed.ScheduledCityCenterRace.Id,
+        HuntRaceSeed.ScheduledCityCenterRace.Schedule.StartsAt,
+        "920006");
+
+    public static readonly ScheduledJob ScheduledCityCenterRaceFinish = new(
+        RaceFinishJobHandler.RaceFinishKind,
+        HuntRaceSeed.ScheduledCityCenterRace.Id,
+        HuntRaceSeed.ScheduledCityCenterRace.Schedule.EndsAt,
+        "920007");
+
+    public static readonly ScheduledJob RunningGalleriesRaceFinish = new(
+        RaceFinishJobHandler.RaceFinishKind,
+        HuntRaceSeed.RunningGalleriesRace.Id,
+        HuntRaceSeed.RunningGalleriesRace.Schedule.EndsAt,
+        "920008");
+
+    public static readonly ScheduledJob GalleriesRaceWhoseTimeIsUpFinish = new(
+        RaceFinishJobHandler.RaceFinishKind,
+        HuntRaceSeed.GalleriesRaceWhoseTimeIsUp.Id,
+        HuntRaceSeed.GalleriesRaceWhoseTimeIsUp.Schedule.EndsAt,
+        "920009");
+
     public static ScheduledJob[] All =>
     [
         StartedCityCenterAttemptExpiry,
         CityCenterAttemptPastItsDeadlineExpiry,
         GalleriesAttemptInItsLastChallengeExpiry,
         GalleriesAttemptWithOneEntrancePointDiscoveredExpiry,
-        GalleriesAttemptInItsFirstChallengeExpiry
+        GalleriesAttemptInItsFirstChallengeExpiry,
+        ScheduledCityCenterRaceStart,
+        ScheduledCityCenterRaceFinish,
+        RunningGalleriesRaceFinish,
+        GalleriesRaceWhoseTimeIsUpFinish
     ];
 }

@@ -1,6 +1,6 @@
 using Games.Application.Quizzes;
 
-namespace Games.Application.TreasureHuntPlaying;
+namespace Games.Application.TreasureHunts;
 
 public sealed record ActiveHuntQuizDto(
     string Name,

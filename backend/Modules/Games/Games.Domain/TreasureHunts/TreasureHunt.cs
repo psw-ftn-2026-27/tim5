@@ -8,7 +8,8 @@ namespace Games.Domain.TreasureHunts;
 
 public sealed class TreasureHunt : AggregateRoot
 {
-    private const int StartDistanceInMeters = 50;
+    // Also the distance from which a race team's member may submit the quiz's answers.
+    public const int StartDistanceInMeters = 50;
 
     private readonly List<HuntLocationChallenge> _locationChallenges = [];
 

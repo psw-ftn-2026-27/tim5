@@ -1,0 +1,19 @@
+<ul class="stack teams">
+  @for (team of teams(); track team.teamId) {
+    <li>
+      <p>
+        <strong>{{ team.teamName }}</strong>
+        @if (team.isOwnTeam) {
+          <span class="badge">Your team</span>
+        }
+        @if (team.hasArrived) {
+          <span class="badge">Reached the treasure</span>
+        }
+      </p>
+      <progress [value]="team.solvedStepCount" [max]="stepCount()"></progress>
+      <p class="meta">{{ team.solvedStepCount }} of {{ stepCount() }} steps solved</p>
+    </li>
+  } @empty {
+    <li class="meta">No teams take part in this race.</li>
+  }
+</ul>

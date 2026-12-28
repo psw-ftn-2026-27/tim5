@@ -11,9 +11,9 @@ public static class HuntLocationChecker
 
     private const double DiscoveryDistanceInMeters = 5;
 
-    // Only the points of the active challenge can be discovered, in any order. The hunt's status is not checked,
-    // so an attempt started before the hunt was retired can still be finished. The location challenges earn no XP:
-    // the player's progress earns the hunt's XP once, at the moment the attempt is completed.
+    // The hunt's status is not checked, so an attempt started before the hunt was retired can still be finished.
+    // The location challenges earn no XP: the player's progress earns the hunt's XP once, at the moment the attempt
+    // is completed.
     public static void Check(
         TreasureHunt hunt,
         TreasureHuntAttempt attempt,
@@ -22,14 +22,33 @@ public static class HuntLocationChecker
         double extraMeters,
         DateTime now)
     {
-        var activeChallenge = hunt.LocationChallenges.FirstOrDefault(challenge => challenge.OrderNumber == attempt.SolvedChallengeCount);
+        var discovery = FindDiscovery(hunt, attempt.SolvedChallengeCount, attempt.DiscoveredPointIds, position, extraMeters);
+
+        attempt.DiscoverPoint(discovery.PointId, discovery.PointCount, discovery.NextAreaRadius, now);
+        if (attempt.Status == AttemptStatus.Completed)
+        {
+            progress.EarnXp(XpSource, hunt.Id, hunt.Xp, now);
+        }
+    }
+
+    // Shared by the solo attempt and a race team's run, which solve the hunt's steps by the same rules.
+    // Only the points of the active challenge can be discovered, in any order. The next area radius is empty
+    // when the active challenge is the last one.
+    internal static PointDiscovery FindDiscovery(
+        TreasureHunt hunt,
+        int solvedChallengeCount,
+        IReadOnlyList<Guid> discoveredPointIds,
+        Location position,
+        double extraMeters)
+    {
+        var activeChallenge = hunt.LocationChallenges.FirstOrDefault(challenge => challenge.OrderNumber == solvedChallengeCount);
         if (activeChallenge is null)
         {
             throw new DomainException("Solve the quiz of the treasure hunt before searching for its hidden points.");
         }
 
         var discoveredPoint = activeChallenge.HiddenPoints.FirstOrDefault(point =>
-            !attempt.DiscoveredPointIds.Contains(point.Id)
+            !discoveredPointIds.Contains(point.Id)
             && position.DistanceTo(point.Location) <= DiscoveryDistanceInMeters);
         if (discoveredPoint is null)
         {
@@ -40,10 +59,6 @@ public static class HuntLocationChecker
             ? null
             : hunt.AreaRadiusOf(activeChallenge.OrderNumber + 1, extraMeters);
 
-        attempt.DiscoverPoint(discoveredPoint.Id, activeChallenge.HiddenPoints.Count, nextAreaRadius, now);
-        if (attempt.Status == AttemptStatus.Completed)
-        {
-            progress.EarnXp(XpSource, hunt.Id, hunt.Xp, now);
-        }
+        return new PointDiscovery(discoveredPoint.Id, activeChallenge.HiddenPoints.Count, nextAreaRadius);
     }
 }

@@ -3,7 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormField, form, min, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { OpenRacesDto, RaceSortOrder } from '../../api/games-api-types';
+import { MyRaceDto, OpenRacesDto, RaceSortOrder } from '../../api/games-api-types';
 import { RaceRegistration } from '../race-registration';
 
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
@@ -17,6 +17,9 @@ const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 export class OpenRaceList {
   private readonly raceRegistration = inject(RaceRegistration);
   private readonly router = inject(Router);
+
+  // The races of the explorer's teams, so a race stays reachable once it runs and leaves the search.
+  protected readonly myRaces = httpResource<MyRaceDto[]>(() => '/api/games/open-races/mine');
 
   // The search starts with the races of the coming week within 10 km; the explorer narrows it from there.
   protected readonly filter = form(

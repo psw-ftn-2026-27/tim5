@@ -28,6 +28,13 @@ public sealed class RaceRegistrationController : ControllerBase
         return await _registrationQueries.SearchRacesAsync(User.GetUserId(), search);
     }
 
+    // A literal segment, so it never matches the {id:guid} route below.
+    [HttpGet("mine")]
+    public async Task<ActionResult<List<MyRaceDto>>> GetMyRaces()
+    {
+        return await _registrationQueries.GetMyRacesAsync(User.GetUserId());
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OpenRaceDto>> GetOpenRace(Guid id)
     {

@@ -3,6 +3,46 @@
 
   <h1>Races</h1>
 
+  <h2>My races</h2>
+  @if (myRaces.isLoading() && !myRaces.hasValue()) {
+    <p class="meta">Loading your races...</p>
+  } @else if (myRaces.error()) {
+    <p class="error">Could not load your races.</p>
+  } @else if (myRaces.value(); as mine) {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Treasure hunt</th>
+            <th scope="col">Name</th>
+            <th scope="col">Starts at</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (race of mine; track race.id) {
+            <tr>
+              <td>{{ race.huntName }}</td>
+              <td>{{ race.name }}</td>
+              <td>{{ formatTime(race.startsAt) }}</td>
+              <td>{{ race.status }}</td>
+              <td>
+                <a class="button" [routerLink]="['/games/open-races', race.id]">Open</a>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="meta">You are not in a team of any race yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <h2>Find a race</h2>
+
   <form class="toolbar" (submit)="join($event)">
     <div class="field">
       <label for="code">Join with code</label>

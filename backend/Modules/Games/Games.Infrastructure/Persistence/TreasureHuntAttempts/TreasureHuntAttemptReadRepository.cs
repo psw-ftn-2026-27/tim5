@@ -3,6 +3,7 @@ using Games.Application.ProgressViewing;
 using Games.Application.Quizzes;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntPlaying;
+using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
 using Games.Domain.TreasureHuntAttempts;
 using Microsoft.EntityFrameworkCore;

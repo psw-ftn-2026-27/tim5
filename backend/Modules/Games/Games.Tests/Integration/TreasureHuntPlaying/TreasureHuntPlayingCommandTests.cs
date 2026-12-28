@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Games.Application.TreasureHuntPlaying;
+using Games.Application.TreasureHunts;
 using Games.Domain.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;

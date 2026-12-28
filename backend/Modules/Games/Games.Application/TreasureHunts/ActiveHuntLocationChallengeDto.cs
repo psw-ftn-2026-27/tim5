@@ -1,6 +1,6 @@
 using Games.Application.Quizzes;
 
-namespace Games.Application.TreasureHuntPlaying;
+namespace Games.Application.TreasureHunts;
 
 // Carries the area and the photos, but not the hidden points' locations.
 // OrderNumber of ChallengeCount is the user's progress through the hunt's location challenges.

@@ -17,12 +17,14 @@ using Games.Application.PlayerProgresses;
 using Games.Application.ProgressViewing;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizLifecycle;
+using Games.Application.RacePlaying;
 using Games.Application.RaceRegistration;
 using Games.Application.RaceScheduling;
 using Games.Application.Quizzes;
 using Games.Application.SocialChallengeAuthoring;
 using Games.Application.SocialChallengeLifecycle;
 using Games.Application.SocialChallenges;
+using Games.Application.TeamRuns;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntAuthoring;
 using Games.Application.TreasureHuntBrowsing;
@@ -38,6 +40,7 @@ using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.PlayerProgresses;
 using Games.Infrastructure.Persistence.Quizzes;
 using Games.Infrastructure.Persistence.SocialChallenges;
+using Games.Infrastructure.Persistence.TeamRuns;
 using Games.Infrastructure.Persistence.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence.TreasureHunts;
 using Games.Infrastructure.Persistence.UploadedImages;
@@ -75,6 +78,8 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntAttemptReadRepository, TreasureHuntAttemptReadRepository>();
         services.AddScoped<IHuntRaceRepository, HuntRaceRepository>();
         services.AddScoped<IHuntRaceReadRepository, HuntRaceReadRepository>();
+        services.AddScoped<ITeamRunRepository, TeamRunRepository>();
+        services.AddScoped<ITeamRunReadRepository, TeamRunReadRepository>();
 
         services.AddScoped<SocialChallengeAuthoringService>();
         services.AddScoped<SocialChallengeAuthoringQueries>();
@@ -107,11 +112,15 @@ public static class GamesModuleExtensions
         services.AddScoped<RaceSchedulingQueries>();
         services.AddScoped<RaceRegistrationService>();
         services.AddScoped<RaceRegistrationQueries>();
+        services.AddScoped<RacePlayingService>();
+        services.AddScoped<RacePlayingQueries>();
 
         services.AddScoped<IGamesApi, GamesApi>();
 
         services.AddScoped<IJobHandler, GoalExpiryJobHandler>();
         services.AddScoped<IJobHandler, TreasureHuntAttemptExpiryJobHandler>();
+        services.AddScoped<IJobHandler, RaceStartJobHandler>();
+        services.AddScoped<IJobHandler, RaceFinishJobHandler>();
 
         return services;
     }

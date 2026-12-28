@@ -68,6 +68,12 @@ public sealed class RaceRegistrationQueries
         return race with { Teams = teams };
     }
 
+    // Scheduled, running and finished races of the player's teams, the latest start first.
+    public Task<List<MyRaceDto>> GetMyRacesAsync(Guid userId)
+    {
+        return _raceReadRepository.GetMineAsync(userId);
+    }
+
     private static OpenRaceSummaryDto ToOpenRace(JoinableRaceDto race, Location userLocation)
     {
         var startLocation = new Location(race.StartLocation.Latitude, race.StartLocation.Longitude);
