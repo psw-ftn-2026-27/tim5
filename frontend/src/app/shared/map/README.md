@@ -1,10 +1,10 @@
 # Mapa (`app-map`)
 
 Deljena prikazna komponenta platformskog tima. Prikazuje OpenStreetMap mapu sa pinovima i,
-po želji, putanju koja ih povezuje i jedan krug. U režimu biranja korisnik klikom bira jednu
-lokaciju. Ne zavisi ni od jednog modula i ne poziva server aplikacije. Stranica uvozi `MapView`
-(i tipove `MapPin` i `MapCircle`) iz `shared/map/map` i dodaje `MapView` u `imports` svoje
-komponente.
+po želji, putanju koja ih povezuje, jedan krug i putanje kretanja. U režimu biranja korisnik
+klikom bira jednu lokaciju. Ne zavisi ni od jednog modula i ne poziva server aplikacije.
+Stranica uvozi `MapView` (i tipove `MapPin`, `MapCircle` i `MapPoint`) iz `shared/map/map` i
+dodaje `MapView` u `imports` svoje komponente.
 
 ## Ulazi
 
@@ -15,8 +15,9 @@ komponente.
 | `picking`         | `boolean`           | `false`       | Da li je uključen režim biranja.                              |
 | `initialLocation` | `MapPin \| null`    | `null`        | Početna lokacija pina za biranje (izmena postojeće lokacije). |
 | `circle`          | `MapCircle \| null` | `null`        | Krug koji se crta na mapi, sa centrom i poluprečnikom.        |
+| `tracks`          | `MapPoint[][]`      | `[]`          | Putanje kretanja; svaka je niz tačaka redom kretanja.         |
 
-`MapPin` i `MapCircle` se izvoze iz `map.ts`:
+`MapPin`, `MapCircle` i `MapPoint` se izvoze iz `map.ts`:
 
 ```ts
 export interface MapPin {
@@ -30,6 +31,11 @@ export interface MapCircle {
   longitude: number; // dužina centra kruga, decimalni stepeni
   radiusInMeters: number; // poluprečnik kruga u metrima
 }
+
+export interface MapPoint {
+  latitude: number; // geografska širina, decimalni stepeni
+  longitude: number; // geografska dužina, decimalni stepeni
+}
 ```
 
 ## Izlazi
@@ -41,12 +47,19 @@ export interface MapCircle {
 
 ## Ponašanje
 
-- Pogled se podešava tako da se svi pinovi vide. Bez pinova (i bez kruga) mapa je centrirana
+- Pogled se podešava tako da se svi pinovi vide. Bez pinova (i bez kruga i putanja) mapa je centrirana
   na Novi Sad.
 - Sa `circle` na mapi je nacrtan jedan krug, a pogled obuhvata ceo krug zajedno sa pinovima.
   Kada se `circle` promeni, krug se ponovo crta i pogled ponovo podešava; sa `null` kruga
   nema. Krug ne reaguje na klik, pa u režimu biranja klik unutar njega bira lokaciju kao i
   svaki drugi klik.
+- Svaka putanja iz `tracks` je zasebna narandžasta isprekidana linija (boja tokena
+  `--color-accent` sa korena, nezavisno od akcenta modula), tačno kroz predate tačke, redom.
+  Delovi se međusobno ne spajaju, pa izvedba koja je prekinuta i nastavljena daje dve linije.
+  Deo sa manje od dve tačke se ne crta. Putanje se ne računaju po ulicama, ne utiču na
+  `routeLength` ni na dužinu ispod mape, i ne reaguju na klik.
+- Pogled obuhvata i sve tačke putanja, i kada pinova nema. Kada se `tracks` promeni, stare
+  linije nestaju, nove se crtaju i pogled se ponovo podešava.
 - U režimu biranja pogled obuhvata i `initialLocation`. Kada je ona jedina tačka, mapa je
   centrirana na nju, sa istim najvećim uvećanjem kao kod pinova. Van režima biranja
   `initialLocation` ne utiče na pogled.
@@ -118,6 +131,30 @@ protected readonly circle = signal<MapCircle | null>({
 
 ```html
 <app-map [circle]="circle()" />
+```
+
+## Primer sa putanjama kretanja
+
+Planirana ruta i stvarno kretanje mogu da stoje na istoj mapi: `showPath` crta rutu kroz
+pinove, a `tracks` linije kretanja. `tracks` neka bude stabilan niz, kao i `pins`: signal ili
+`computed` koji vraća nov niz samo kada se putanje zaista promene, jer svaki nov niz ponovo
+podešava pogled.
+
+```ts
+protected readonly tracks = signal<MapPoint[][]>([
+  [
+    { latitude: 45.2551, longitude: 19.8451 },
+    { latitude: 45.2556, longitude: 19.851 },
+  ],
+  [
+    { latitude: 45.2535, longitude: 19.856 },
+    { latitude: 45.2522, longitude: 19.8628 },
+  ],
+]);
+```
+
+```html
+<app-map [pins]="pins()" [showPath]="true" [tracks]="tracks()" />
 ```
 
 ## Primer biranja u formi
