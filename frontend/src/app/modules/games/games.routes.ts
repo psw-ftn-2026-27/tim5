@@ -13,6 +13,9 @@ import { PlayerProgress } from './progress-viewing/player-progress/player-progre
 import { CreateQuiz } from './quiz-authoring/create-quiz/create-quiz';
 import { EditQuiz } from './quiz-authoring/edit-quiz/edit-quiz';
 import { QuizList } from './quiz-authoring/quiz-list/quiz-list';
+import { CreateRace } from './race-scheduling/create-race/create-race';
+import { EditRace } from './race-scheduling/edit-race/edit-race';
+import { RaceList } from './race-scheduling/race-list/race-list';
 import { CreateSocialChallenge } from './social-challenge-authoring/create-social-challenge/create-social-challenge';
 import { SocialChallengeList } from './social-challenge-authoring/social-challenge-list/social-challenge-list';
 import { CreateTreasureHunt } from './treasure-hunt-authoring/create-treasure-hunt/create-treasure-hunt';
@@ -52,4 +55,7 @@ export const gamesRoutes: Routes = [
   { path: 'progress', component: PlayerProgress },
   { path: 'goals', component: GoalList },
   { path: 'goals/:id/edit', component: EditGoal },
+  { path: 'races', component: RaceList },
+  { path: 'races/create', component: CreateRace },
+  { path: 'races/:id/edit', component: EditRace },
 ];

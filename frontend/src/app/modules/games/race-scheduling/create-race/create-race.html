@@ -1,0 +1,77 @@
+<div class="card card--narrow stack">
+  <h1>Create race</h1>
+
+  <form class="stack" (submit)="submit($event)">
+    <div class="field">
+      <label for="hunt">Treasure hunt</label>
+      @if (hunts.isLoading()) {
+        <p class="meta">Loading treasure hunts...</p>
+      } @else if (hunts.error()) {
+        <p class="error">Could not load treasure hunts.</p>
+      } @else {
+        <select id="hunt" [formField]="form.huntId">
+          <option value="">Choose a published treasure hunt</option>
+          @for (hunt of hunts.value() ?? []; track hunt.id) {
+            <option [value]="hunt.id">{{ hunt.name }}</option>
+          }
+        </select>
+      }
+      @if (form.huntId().touched()) {
+        @for (message of form.huntId().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" type="text" [formField]="form.name" />
+      @if (form.name().touched()) {
+        @for (message of form.name().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+
+    <div class="field">
+      <label for="starts-at">Starts at</label>
+      <input id="starts-at" type="datetime-local" [formField]="form.startsAt" />
+      @if (form.startsAt().touched()) {
+        @for (message of form.startsAt().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+
+    <div class="field">
+      <label for="duration">Duration (minutes)</label>
+      <input id="duration" type="number" [formField]="form.durationInMinutes" />
+      @if (form.durationInMinutes().touched()) {
+        @for (message of form.durationInMinutes().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+
+    <div class="field">
+      <label for="max-teams">Max teams</label>
+      <input id="max-teams" type="number" [formField]="form.maxTeams" />
+      @if (form.maxTeams().touched()) {
+        @for (message of form.maxTeams().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      }
+    </div>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <div class="actions">
+      <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+        Save
+      </button>
+      <a class="button" routerLink="/games/races">Cancel</a>
+    </div>
+  </form>
+</div>

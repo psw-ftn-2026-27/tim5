@@ -1,0 +1,66 @@
+<div class="stack">
+  <p><a routerLink="/games">Back to games</a></p>
+
+  <h1>Races</h1>
+
+  <div class="toolbar">
+    <a class="button button--primary" routerLink="/games/races/create">Create</a>
+  </div>
+
+  @if (actionError()) {
+    <p class="error">{{ actionError() }}</p>
+  }
+
+  @if (races.isLoading()) {
+    <p class="meta">Loading races...</p>
+  } @else if (races.error()) {
+    <p class="error">Could not load races. Log in as an administrator and try again.</p>
+  } @else {
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Treasure hunt</th>
+            <th scope="col">Name</th>
+            <th scope="col">Starts at</th>
+            <th scope="col">Duration</th>
+            <th scope="col">Max teams</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (race of races.value() ?? []; track race.id) {
+            <tr>
+              <td>{{ race.huntName }}</td>
+              <td>{{ race.name }}</td>
+              <td>{{ formatTime(race.startsAt) }}</td>
+              <td>{{ race.durationInMinutes }} min</td>
+              <td>{{ race.maxTeams }}</td>
+              <td><span class="badge">{{ race.status }}</span></td>
+              <td>
+                @if (race.status === 'Scheduled') {
+                  <div class="actions">
+                    <a class="button" [routerLink]="['/games/races', race.id, 'edit']">Edit</a>
+                    <button
+                      class="button button--danger"
+                      type="button"
+                      [disabled]="actionPending()"
+                      (click)="cancel(race.id)"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="meta">No races to show.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

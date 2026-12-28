@@ -1,4 +1,5 @@
 using Games.Application.Quizzes;
+using Games.Application.RaceScheduling;
 using Games.Application.TreasureHuntAuthoring;
 using Games.Application.TreasureHuntBrowsing;
 using Games.Application.TreasureHunts;
@@ -138,6 +139,15 @@ internal sealed class TreasureHuntReadRepository : ITreasureHuntReadRepository
         return _dbContext.TreasureHunts
             .Where(hunt => huntIds.Contains(hunt.Id) && hunt.Quiz != null)
             .Select(hunt => new HuntStartLocation(hunt.Id, hunt.Quiz!.Location.Latitude, hunt.Quiz.Location.Longitude))
+            .ToListAsync();
+    }
+
+    public Task<List<SchedulableHuntDto>> GetSchedulableAsync()
+    {
+        return _dbContext.TreasureHunts
+            .Where(hunt => hunt.Status == ChallengeStatus.Published)
+            .OrderBy(hunt => hunt.Name)
+            .Select(hunt => new SchedulableHuntDto(hunt.Id, hunt.Name))
             .ToListAsync();
     }
 }
