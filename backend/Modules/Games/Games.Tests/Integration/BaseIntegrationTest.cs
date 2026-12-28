@@ -6,6 +6,7 @@ using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
 using Identity.Infrastructure;
 using Identity.Tests.Integration.Seeds;
+using Notifications.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
@@ -36,6 +37,8 @@ public abstract class BaseIntegrationTest
         Factory.Reseed<PaymentDbContext>([.. HuntProductSeed.All, .. HuntPurchaseSeed.All]);
         // Identity holds the usernames shown on a hunt's leaderboard.
         Factory.Reseed<IdentityModuleDbContext>(IdentitySeed.All);
+        // Notifications holds the notifications the hunt commands send; none is seeded, so no test sees another's.
+        Factory.Reseed<NotificationsDbContext>([]);
         Factory.ReseedJobs(GamesJobSeed.All);
     }
 }

@@ -7,6 +7,8 @@ using Games.Application.TreasureHunts;
 using Games.Domain.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Notifications.Domain.Notifications;
+using Notifications.Infrastructure.Persistence;
 using Shared.Domain.Jobs;
 using Shared.Tests;
 using Xunit;
@@ -257,6 +259,27 @@ public class TreasureHuntPlayingCommandTests : BaseIntegrationTest
             gain.Source == HuntLocationChecker.XpSource && gain.SourceId == hunt.Id && gain.Xp == hunt.Xp);
         var job = Factory.GetScheduledJob(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id);
         job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Cancelled, attempt.ExpiresAt));
+    }
+
+    [Fact]
+    public async Task Explorer_completes_the_hunt_in_the_shortest_time_and_only_the_player_who_was_third_is_notified_of_dropping_out_of_the_top_three()
+    {
+        var attempt = TreasureHuntAttemptSeed.TouristOnFortressWithAGalleriesAttemptInItsLastChallenge;
+        var hunt = TreasureHuntSeed.PublishedGalleriesHunt;
+        var formerThird = TreasureHuntAttemptSeed.PlayerWithTheThirdCompletedGalleriesAttempt;
+        var client = Factory.CreateClientFor(attempt.UserId, "explorer");
+        using var arrangeContext = Factory.CreateContext<NotificationsDbContext>();
+        var notificationCountBefore = arrangeContext.Notifications.Count();
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{hunt.Id}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        assertContext.Notifications.Count().Should().Be(notificationCountBefore + 1);
+        var notification = assertContext.Notifications.Single(row => row.RecipientId == formerThird.UserId);
+        notification.Type.Should().Be(NotificationType.Challenge);
+        notification.Text.Should().Contain(hunt.Name);
+        notification.Link.Should().Be($"/games/hunts/{hunt.Id}/leaderboard");
     }
 
     [Fact]

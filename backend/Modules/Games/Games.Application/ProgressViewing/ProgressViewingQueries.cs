@@ -1,6 +1,7 @@
 using Games.Application.PlayerProgresses;
 using Games.Application.TreasureHuntAttempts;
 using Games.Domain.PlayerProgresses;
+using Games.Domain.TreasureHuntAttempts;
 using Shared.Domain;
 
 namespace Games.Application.ProgressViewing;
@@ -46,6 +47,7 @@ public sealed class ProgressViewingQueries
     }
 
     // A badge's name and image are not stored but derived from its place, and the name also from the hunt's name.
+    // The name comes from the domain, so the notification about the badge shows the same one.
     // The images are the frontend's three predefined badge images.
     public async Task<List<BadgeDto>> GetBadgesAsync(Guid userId)
     {
@@ -54,20 +56,10 @@ public sealed class ProgressViewingQueries
         return badges
             .Select(badge => badge with
             {
-                Name = $"{PlaceName(badge.Place)} – {badge.HuntName}",
+                Name = new Badge(badge.Place, badge.AwardedAt).ComposeName(badge.HuntName),
                 Image = $"/images/games/badges/{PlaceImage(badge.Place)}.svg"
             })
             .ToList();
-    }
-
-    private static string PlaceName(int place)
-    {
-        return place switch
-        {
-            1 => "Zlatni tragač",
-            2 => "Srebrni tragač",
-            _ => "Bronzani tragač"
-        };
     }
 
     private static string PlaceImage(int place)

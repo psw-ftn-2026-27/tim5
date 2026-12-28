@@ -20,4 +20,16 @@ public sealed record Badge
         Place = place;
         AwardedAt = awardedAt;
     }
+
+    // The badge's name shown on the player's progress and in the notification about it.
+    public string ComposeName(string huntName)
+    {
+        var placeName = Place switch
+        {
+            1 => "Zlatni tragač",
+            2 => "Srebrni tragač",
+            _ => "Bronzani tragač"
+        };
+        return $"{placeName} – {huntName}";
+    }
 }
