@@ -397,3 +397,46 @@ export interface LeaderboardDto {
   huntName: string;
   entries: PageResult<LeaderboardEntryDto>;
 }
+
+export type RaceStatus = 'Scheduled' | 'Running' | 'Finished' | 'Cancelled';
+
+export interface RaceInputDto {
+  huntId: string;
+  name: string;
+  startsAt: string;
+  durationInMinutes: number;
+  maxTeams: number;
+}
+
+export interface RaceChangeDto {
+  name: string;
+  startsAt: string;
+  durationInMinutes: number;
+  maxTeams: number;
+}
+
+export interface RaceDto {
+  id: string;
+  huntId: string;
+  name: string;
+  startsAt: string;
+  durationInMinutes: number;
+  maxTeams: number;
+  status: RaceStatus;
+}
+
+export interface RaceSummaryDto {
+  id: string;
+  huntId: string;
+  huntName: string;
+  name: string;
+  startsAt: string;
+  durationInMinutes: number;
+  maxTeams: number;
+  status: RaceStatus;
+}
+
+export interface SchedulableHuntDto {
+  id: string;
+  name: string;
+}

@@ -1,3 +1,4 @@
+using Games.Application.RaceScheduling;
 using Games.Application.TreasureHuntAuthoring;
 using Games.Application.TreasureHuntBrowsing;
 using Games.Contracts;
@@ -13,4 +14,5 @@ public interface ITreasureHuntReadRepository
     Task<TreasureHuntOverviewDto?> GetOverviewAsync(Guid huntId, Guid userId);
     Task<List<Guid>> GetUnpublishedIdsAsync(IReadOnlyCollection<Guid> huntIds);
     Task<List<HuntStartLocation>> GetStartLocationsAsync(IReadOnlyCollection<Guid> huntIds);
+    Task<List<SchedulableHuntDto>> GetSchedulableAsync();
 }

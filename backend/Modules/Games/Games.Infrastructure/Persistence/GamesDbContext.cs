@@ -1,4 +1,5 @@
 using Games.Application;
+using Games.Domain.HuntRaces;
 using Games.Domain.LocationChallengeActivations;
 using Games.Domain.LocationChallenges;
 using Games.Domain.PlayerProgresses;
@@ -6,6 +7,7 @@ using Games.Domain.Quizzes;
 using Games.Domain.SocialChallenges;
 using Games.Domain.TreasureHuntAttempts;
 using Games.Domain.TreasureHunts;
+using Games.Infrastructure.Persistence.HuntRaces;
 using Games.Infrastructure.Persistence.LocationChallengeActivations;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.PlayerProgresses;
@@ -30,6 +32,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
     public DbSet<PlayerProgress> PlayerProgresses => Set<PlayerProgress>();
     public DbSet<TreasureHunt> TreasureHunts => Set<TreasureHunt>();
     public DbSet<TreasureHuntAttempt> TreasureHuntAttempts => Set<TreasureHuntAttempt>();
+    public DbSet<HuntRace> HuntRaces => Set<HuntRace>();
     public DbSet<UploadedImage> UploadedImages => Set<UploadedImage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -42,6 +45,7 @@ internal sealed class GamesDbContext : DbContext, IUnitOfWork
         builder.ConfigurePlayerProgresses();
         builder.ConfigureTreasureHunts();
         builder.ConfigureTreasureHuntAttempts();
+        builder.ConfigureHuntRaces();
         builder.ConfigureUploadedImages();
     }
 }

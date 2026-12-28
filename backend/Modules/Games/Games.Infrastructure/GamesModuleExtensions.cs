@@ -2,6 +2,7 @@ using Games.Application;
 using Games.Application.ChallengeOverview;
 using Games.Application.GoalSetting;
 using Games.Application.HiddenPointAuthoring;
+using Games.Application.HuntRaces;
 using Games.Application.HuntChallengeAuthoring;
 using Games.Application.HuntHiddenPointAuthoring;
 using Games.Application.ImageViewing;
@@ -16,6 +17,7 @@ using Games.Application.PlayerProgresses;
 using Games.Application.ProgressViewing;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizLifecycle;
+using Games.Application.RaceScheduling;
 using Games.Application.Quizzes;
 using Games.Application.SocialChallengeAuthoring;
 using Games.Application.SocialChallengeLifecycle;
@@ -29,6 +31,7 @@ using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
 using Games.Contracts;
 using Games.Infrastructure.Persistence;
+using Games.Infrastructure.Persistence.HuntRaces;
 using Games.Infrastructure.Persistence.LocationChallengeActivations;
 using Games.Infrastructure.Persistence.LocationChallenges;
 using Games.Infrastructure.Persistence.PlayerProgresses;
@@ -69,6 +72,8 @@ public static class GamesModuleExtensions
         services.AddScoped<ITreasureHuntReadRepository, TreasureHuntReadRepository>();
         services.AddScoped<ITreasureHuntAttemptRepository, TreasureHuntAttemptRepository>();
         services.AddScoped<ITreasureHuntAttemptReadRepository, TreasureHuntAttemptReadRepository>();
+        services.AddScoped<IHuntRaceRepository, HuntRaceRepository>();
+        services.AddScoped<IHuntRaceReadRepository, HuntRaceReadRepository>();
 
         services.AddScoped<SocialChallengeAuthoringService>();
         services.AddScoped<SocialChallengeAuthoringQueries>();
@@ -97,6 +102,8 @@ public static class GamesModuleExtensions
         services.AddScoped<LeaderboardViewingQueries>();
         services.AddScoped<GoalSettingService>();
         services.AddScoped<GoalSettingQueries>();
+        services.AddScoped<RaceSchedulingService>();
+        services.AddScoped<RaceSchedulingQueries>();
 
         services.AddScoped<IGamesApi, GamesApi>();
 

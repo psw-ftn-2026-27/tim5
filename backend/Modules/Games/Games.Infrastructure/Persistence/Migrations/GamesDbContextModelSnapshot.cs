@@ -18,10 +18,36 @@ namespace Games.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("games")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("Games.Domain.HuntRaces.HuntRace", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HuntId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("MaxTeams")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HuntRaces", "games");
+                });
 
             modelBuilder.Entity("Games.Domain.LocationChallengeActivations.LocationChallengeActivation", b =>
                 {
@@ -369,6 +395,31 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UploadedImages", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.HuntRaces.HuntRace", b =>
+                {
+                    b.OwnsOne("Games.Domain.HuntRaces.RaceSchedule", "Schedule", b1 =>
+                        {
+                            b1.Property<Guid>("HuntRaceId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("DurationInMinutes")
+                                .HasColumnType("integer");
+
+                            b1.Property<DateTime>("StartsAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.HasKey("HuntRaceId");
+
+                            b1.ToTable("HuntRaces", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("HuntRaceId");
+                        });
+
+                    b.Navigation("Schedule")
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Games.Domain.LocationChallengeActivations.LocationChallengeActivation", b =>
