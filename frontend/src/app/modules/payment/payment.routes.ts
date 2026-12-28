@@ -12,6 +12,8 @@ import { Discounts } from './discounting/discounts/discounts';
 import { Bundles } from './bundling/bundles/bundles';
 import { BundleOffer } from './bundle-browsing/bundle-offer/bundle-offer';
 import { PlatformCommission } from './commissioning/platform-commission/platform-commission';
+import { MyStatements } from './earnings-tracking/my-statements/my-statements';
+import { StatementDetails } from './earnings-tracking/statement-details/statement-details';
 
 export const paymentRoutes: Routes = [
   { path: '', component: PaymentHome },
@@ -27,4 +29,6 @@ export const paymentRoutes: Routes = [
   { path: 'offer', component: BundleOffer },
   { path: 'gift-cards', component: GiftCards },
   { path: 'commission', component: PlatformCommission },
+  { path: 'earnings', component: MyStatements },
+  { path: 'earnings/:statementId', component: StatementDetails },
 ];

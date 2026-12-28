@@ -1,0 +1,69 @@
+<div class="stack">
+  <p><a routerLink="/payment/earnings">Back to earnings</a></p>
+
+  @if (statement.isLoading()) {
+    <p class="meta">Loading the statement...</p>
+  } @else if (isNotFound()) {
+    <p class="error">The statement was not found.</p>
+  } @else if (statement.error()) {
+    <p class="error">Could not load the statement. Sign in as an explorer and try again.</p>
+  } @else if (statement.value(); as current) {
+    <h1>Statement for {{ period(current) }}</h1>
+
+    <p class="total">Total: {{ current.total }} EC</p>
+    <p>Status: <span class="badge">{{ current.status }}</span></p>
+
+    @if (current.status === 'Rejected' && current.rejectionReason) {
+      <p class="error">Rejected: {{ current.rejectionReason }}</p>
+    }
+
+    @if (success()) {
+      <p class="success">{{ success() }}</p>
+    }
+
+    @if (canRequestPayout(current)) {
+      <div class="actions">
+        <button class="button button--primary" type="button" [disabled]="pending()" (click)="requestPayout()">
+          {{ pending() ? 'Requesting...' : 'Request payout' }}
+        </button>
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
+      </div>
+    }
+
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Product</th>
+            <th scope="col">Purchased</th>
+            <th scope="col">Full price</th>
+            <th scope="col">Paid price</th>
+            <th scope="col">Commission</th>
+            <th scope="col">Your share</th>
+            <th scope="col">Platform share</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of current.entries; track entry.id) {
+            <tr>
+              <td>
+                {{ entry.productName }}
+                @if (entry.bundleId) {
+                  <span class="meta">(in a bundle)</span>
+                }
+              </td>
+              <td>{{ localTime(entry.purchasedAt) }}</td>
+              <td>{{ entry.fullPrice }} EC</td>
+              <td>{{ entry.paidPrice }} EC</td>
+              <td>{{ entry.commission }}%</td>
+              <td>{{ entry.authorShare }} EC</td>
+              <td>{{ entry.platformShare }} EC</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

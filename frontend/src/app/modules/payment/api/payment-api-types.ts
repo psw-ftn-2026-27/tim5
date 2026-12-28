@@ -260,3 +260,39 @@ export interface CommissionDto {
 export interface ChangeCommissionDto {
   rate: number;
 }
+
+export type EarningsStatementStatus = 'Calculated' | 'Requested' | 'Paid' | 'Rejected';
+
+export interface StatementSummaryDto {
+  id: string;
+  year: number;
+  month: number;
+  total: number;
+  status: EarningsStatementStatus;
+}
+
+export interface EarningEntryDto {
+  id: string;
+  purchaseId: string;
+  productId: string;
+  productName: string;
+  bundleId: string | null;
+  fullPrice: number;
+  paidPrice: number;
+  discountId: string | null;
+  couponId: string | null;
+  commission: number;
+  authorShare: number;
+  platformShare: number;
+  purchasedAt: string;
+}
+
+export interface StatementDto {
+  id: string;
+  year: number;
+  month: number;
+  total: number;
+  status: EarningsStatementStatus;
+  rejectionReason: string | null;
+  entries: EarningEntryDto[];
+}

@@ -3,8 +3,10 @@ using Exploration.Contracts;
 using Games.Contracts;
 using Payment.Application.Coupons;
 using Payment.Application.Discounts;
+using Payment.Application.EarningEntries;
 using Payment.Application.GiftCards;
 using Payment.Application.Products;
+using Payment.Application.PlatformCommissions;
 using Payment.Application.PurchasedBundles;
 using Payment.Application.Purchases;
 using Payment.Application.ShoppingCarts;
@@ -13,6 +15,8 @@ using Payment.Application.Wallets;
 using Payment.Domain.Bundles;
 using Payment.Domain.PurchasedBundles;
 using Payment.Domain.Discounts;
+using Payment.Domain.EarningEntries;
+using Payment.Domain.PlatformCommissions;
 using Payment.Domain.Products;
 using Payment.Domain.Purchases;
 using Payment.Domain.ShoppingCarts;
@@ -34,9 +38,12 @@ public sealed class ShoppingService
     private readonly IPurchaseRepository _purchaseRepository;
     private readonly IBundleRepository _bundleRepository;
     private readonly IPurchasedBundleRepository _purchasedBundleRepository;
+    private readonly IPlatformCommissionRepository _platformCommissionRepository;
+    private readonly IEarningEntryRepository _earningEntryRepository;
     private readonly IExplorationApi _explorationApi;
     private readonly IGamesApi _gamesApi;
     private readonly BenefitCalculator _benefitCalculator;
+    private readonly EarningsSplitter _earningsSplitter;
     private readonly IUnitOfWork _unitOfWork;
 
     public ShoppingService(
@@ -50,9 +57,12 @@ public sealed class ShoppingService
         IPurchaseRepository purchaseRepository,
         IBundleRepository bundleRepository,
         IPurchasedBundleRepository purchasedBundleRepository,
+        IPlatformCommissionRepository platformCommissionRepository,
+        IEarningEntryRepository earningEntryRepository,
         IExplorationApi explorationApi,
         IGamesApi gamesApi,
         BenefitCalculator benefitCalculator,
+        EarningsSplitter earningsSplitter,
         IUnitOfWork unitOfWork)
     {
         _shoppingCartRepository = shoppingCartRepository;
@@ -65,9 +75,12 @@ public sealed class ShoppingService
         _purchaseRepository = purchaseRepository;
         _bundleRepository = bundleRepository;
         _purchasedBundleRepository = purchasedBundleRepository;
+        _platformCommissionRepository = platformCommissionRepository;
+        _earningEntryRepository = earningEntryRepository;
         _explorationApi = explorationApi;
         _gamesApi = gamesApi;
         _benefitCalculator = benefitCalculator;
+        _earningsSplitter = earningsSplitter;
         _unitOfWork = unitOfWork;
     }
 
@@ -133,11 +146,16 @@ public sealed class ShoppingService
         var ownedProductIds = await GetOwnedProductIdsAsync(touristId, bundles);
         var unavailableEntityIds = await GetUnavailableEntityIdsAsync(
             entityIds.Concat(bundles.SelectMany(bundle => bundle.ProductIds)).Distinct().ToList());
+        var unlockedBundleProducts = new Dictionary<Guid, IReadOnlyList<BundleProduct>>();
         foreach (var bundle in bundles)
         {
             var bundleProducts = await GetBundleProductsAsync(bundle, unavailableEntityIds);
             bundle.EnsureCanBeBought(bundleProducts, ownedProductIds);
             currentPrices[bundle.Id] = new Price(bundle.PriceFor(bundleProducts, ownedProductIds).FinalPrice);
+            var productsToUnlock = bundle.ProductsToUnlock(ownedProductIds);
+            unlockedBundleProducts[bundle.Id] = bundleProducts
+                .Where(product => productsToUnlock.Contains(product.ProductId))
+                .ToList();
         }
 
         var couponCode = NormalizeCouponCode(checkout.CouponCode);
@@ -194,6 +212,22 @@ public sealed class ShoppingService
             now);
         _purchaseRepository.Add(purchase);
 
+        var commission = await _platformCommissionRepository.GetAsync() ?? PlatformCommission.CreateDefault();
+        var soldItems = checkedOutItems
+            .Select(item => new SoldItem(
+                item.EntityId,
+                products[item.EntityId].OwnerId,
+                products[item.EntityId].Price.Value,
+                item.Price.Value,
+                FindActiveDiscount(products[item.EntityId], discounts, DateOnly.FromDateTime(now))?.Id))
+            .ToList();
+        var earningEntries = _earningsSplitter.Split(
+            purchase.Id, soldItems, calculation, unlockedBundleProducts, commission, now);
+        foreach (var entry in earningEntries)
+        {
+            _earningEntryRepository.Add(entry);
+        }
+
         foreach (var item in checkedOutItems)
         {
             var bundle = bundles.FirstOrDefault(bundle => bundle.Id == item.EntityId);
@@ -241,8 +275,7 @@ public sealed class ShoppingService
 
     private static Price GetCurrentPrice(Product product, IEnumerable<Discount> discounts, DateOnly today)
     {
-        var activeDiscount = discounts.FirstOrDefault(discount =>
-            discount.ProductIds.Contains(product.EntityId) && discount.GetState(today) == DiscountState.Active);
+        var activeDiscount = FindActiveDiscount(product, discounts, today);
         if (activeDiscount is null)
         {
             return product.Price;
@@ -255,6 +288,12 @@ public sealed class ShoppingService
             activeDiscount.Period.EndDate,
             activeDiscount.EndedEarlyAt,
             today);
+    }
+
+    private static Discount? FindActiveDiscount(Product product, IEnumerable<Discount> discounts, DateOnly today)
+    {
+        return discounts.FirstOrDefault(discount =>
+            discount.ProductIds.Contains(product.EntityId) && discount.GetState(today) == DiscountState.Active);
     }
 
     // The products of a bundle with their current prices and availability; a bundle never contains another bundle.
