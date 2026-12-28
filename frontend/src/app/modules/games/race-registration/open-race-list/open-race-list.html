@@ -1,0 +1,102 @@
+<div class="stack">
+  <p><a routerLink="/games">Back to games</a></p>
+
+  <h1>Races</h1>
+
+  <form class="toolbar" (submit)="join($event)">
+    <div class="field">
+      <label for="code">Join with code</label>
+      <input id="code" type="text" [formField]="joinForm.code" />
+      @if (joinError()) {
+        <p class="error">{{ joinError() }}</p>
+      }
+    </div>
+    <button
+      class="button button--primary"
+      type="submit"
+      [disabled]="!joinForm().valid() || joinPending()"
+    >
+      Join
+    </button>
+  </form>
+
+  <div class="toolbar">
+    <div class="field">
+      <label for="starts-from">Starts from</label>
+      <input id="starts-from" type="datetime-local" [formField]="filter.startsFrom" />
+      @for (message of filter.startsFrom().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="starts-to">Starts to</label>
+      <input id="starts-to" type="datetime-local" [formField]="filter.startsTo" />
+      @for (message of filter.startsTo().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="max-distance">Max distance (m)</label>
+      <input id="max-distance" type="number" [formField]="filter.maxDistanceInMeters" />
+      @for (message of filter.maxDistanceInMeters().errors(); track $index) {
+        <p class="error">{{ message.message }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="sort-by">Sort by</label>
+      <select id="sort-by" [formField]="filter.sortBy">
+        <option value="Distance">Distance</option>
+        <option value="StartTime">Start time</option>
+      </select>
+    </div>
+  </div>
+
+  @if (races.isLoading() && !races.hasValue()) {
+    <p class="meta">Loading races...</p>
+  } @else if (races.error()) {
+    <p class="error">Could not load races. Sign in as an explorer and try again.</p>
+  } @else if (races.value(); as current) {
+    @if (current.position === null) {
+      <p class="meta">Your position is not set yet, so no distances can be shown.</p>
+      <p><a routerLink="/exploration/simulator">Set your position</a></p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col">Treasure hunt</th>
+              <th scope="col">Name</th>
+              <th scope="col">Starts at</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Max teams</th>
+              <th scope="col">Distance</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (race of current.races; track race.id) {
+              <tr>
+                <td>{{ race.huntName }}</td>
+                <td>{{ race.name }}</td>
+                <td>{{ formatTime(race.startsAt) }}</td>
+                <td>{{ race.durationInMinutes }} min</td>
+                <td>{{ race.maxTeams }}</td>
+                <td>{{ distance(race.distanceInMeters) }}</td>
+                <td>
+                  <a class="button" [routerLink]="['/games/open-races', race.id]">Open</a>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="meta">No races match the filters.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>

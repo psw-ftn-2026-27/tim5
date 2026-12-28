@@ -18,6 +18,11 @@ internal sealed class HuntRaceRepository : IHuntRaceRepository
         return _dbContext.HuntRaces.FirstOrDefaultAsync(race => race.Id == id);
     }
 
+    public Task<HuntRace?> GetByTeamCodeAsync(string code)
+    {
+        return _dbContext.HuntRaces.FirstOrDefaultAsync(race => race.Teams.Any(team => team.Code == code));
+    }
+
     public Task<List<HuntRace>> GetByHuntAsync(Guid huntId)
     {
         return _dbContext.HuntRaces

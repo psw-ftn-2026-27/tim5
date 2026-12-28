@@ -1,0 +1,81 @@
+<div class="stack">
+  <p><a routerLink="/games/open-races">Back to races</a></p>
+
+  @if (race.isLoading() && !race.hasValue()) {
+    <p class="meta">Loading race...</p>
+  } @else if (race.error()) {
+    <p class="error">Could not load the race. It may no longer exist.</p>
+  } @else if (race.value(); as current) {
+    <h1>{{ current.name }}</h1>
+
+    <section class="card stack">
+      <p>Treasure hunt: {{ current.huntName }}</p>
+      <p>Starts at: {{ formatTime(current.startsAt) }}</p>
+      <p>Duration: {{ current.durationInMinutes }} min</p>
+      <p>Teams: {{ current.teams.length }} / {{ current.maxTeams }}</p>
+      <p><span class="badge">{{ current.status }}</span></p>
+    </section>
+
+    <section class="card card--narrow stack">
+      <h2>Register a team</h2>
+
+      <form class="stack" (submit)="register($event)">
+        <div class="field">
+          <label for="name">Team name</label>
+          <input id="name" type="text" [formField]="form.name" />
+          @if (form.name().touched()) {
+            @for (message of form.name().errors(); track $index) {
+              <p class="error">{{ message.message }}</p>
+            }
+          }
+        </div>
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
+            Register team
+          </button>
+        </div>
+
+        @if (error()) {
+          <p class="error">{{ error() }}</p>
+        }
+      </form>
+    </section>
+
+    <h2>Teams</h2>
+
+    @if (actionError()) {
+      <p class="error">{{ actionError() }}</p>
+    }
+
+    <div class="grid">
+      @for (team of current.teams; track team.id) {
+        <div class="card stack">
+          <h3>{{ team.name }}</h3>
+          @if (isOwnTeam(team)) {
+            <p class="meta">Your team. Code: {{ team.code }}</p>
+          }
+          <ul>
+            @for (member of team.members; track member.userId) {
+              <li>
+                {{ memberName(member) }}
+                @if (member.userId === team.captainId) {
+                  <span class="badge">Captain</span>
+                }
+              </li>
+            }
+          </ul>
+          @if (isOwnTeam(team)) {
+            <div class="actions">
+              <button class="button" type="button" [disabled]="actionPending()" (click)="leave()">
+                Leave
+              </button>
+            </div>
+          }
+        </div>
+      } @empty {
+        <p class="meta">No teams have registered yet.</p>
+      }
+    </div>
+  }
+</div>

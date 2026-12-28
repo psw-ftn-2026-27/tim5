@@ -38,6 +38,8 @@ internal static class UploadedImageSeed
     public static readonly UploadedImage AdministratorsLinkedMuseumGardenPhoto;
     public static readonly UploadedImage AdministratorsLinkedBridgePillarPhoto;
     public static readonly UploadedImage AdministratorsLinkedBridgeTowerPhoto;
+    public static readonly UploadedImage AdministratorsLinkedKarlovciFountainPhoto;
+    public static readonly UploadedImage AdministratorsLinkedKarlovciChapelPhoto;
 
     static UploadedImageSeed()
     {
@@ -106,6 +108,12 @@ internal static class UploadedImageSeed
 
         AdministratorsLinkedBridgeTowerPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
         AdministratorsLinkedBridgeTowerPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedKarlovciFountainPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedKarlovciFountainPhoto.LinkTo(WellKnownUsers.Administrator);
+
+        AdministratorsLinkedKarlovciChapelPhoto = UploadQuota.CreateImage(WellKnownUsers.Administrator, 0, new ImageFile(OnePixelPng));
+        AdministratorsLinkedKarlovciChapelPhoto.LinkTo(WellKnownUsers.Administrator);
     }
 
     public static UploadedImage[] All =>
@@ -132,6 +140,8 @@ internal static class UploadedImageSeed
         AdministratorsLinkedMuseumHallPhoto,
         AdministratorsLinkedMuseumGardenPhoto,
         AdministratorsLinkedBridgePillarPhoto,
-        AdministratorsLinkedBridgeTowerPhoto
+        AdministratorsLinkedBridgeTowerPhoto,
+        AdministratorsLinkedKarlovciFountainPhoto,
+        AdministratorsLinkedKarlovciChapelPhoto
     ];
 }

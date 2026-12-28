@@ -25,6 +25,8 @@ internal static class TreasureHuntSeed
     // Free. Published here, then retired and archived in TreasureHuntAttemptSeed, where TreasureHuntArchiver awards
     // the badges of its two completed attempts.
     public static readonly TreasureHunt ArchivedBridgeHunt;
+    // Free. In Sremski Karlovci, about 8 km from the city center hunt, so a race search around the city center leaves it out.
+    public static readonly TreasureHunt PublishedKarlovciHunt;
 
     static TreasureHuntSeed()
     {
@@ -106,7 +108,20 @@ internal static class TreasureHuntSeed
         ArchivedBridgeHunt.AddHiddenPoint(ArchivedBridgeHunt.LocationChallenges[1].Id,
             UploadedImageSeed.AdministratorsLinkedBridgeTowerPhoto.Id, new Location(45.2479, 19.8655));
         ArchivedBridgeHunt.Publish();
+
+        PublishedKarlovciHunt = new("Blago Karlovaca", "Rešite kviz i pronađite skrivena mesta u Sremskim Karlovcima.", 160);
+        PublishedKarlovciHunt.AddQuiz("Tajne Karlovaca", "Odgovorite na pitanja pre polaska u potragu.", new Location(45.2025, 19.9344),
+            [
+                new Question("Koja česma stoji na glavnom trgu?", [new Answer("Četiri lava", true), new Answer("Tri vuka", false)])
+            ]);
+        PublishedKarlovciHunt.AddLocationChallenge("Česma četiri lava", new Location(45.2026, 19.9345));
+        PublishedKarlovciHunt.AddLocationChallenge("Kapela mira", new Location(45.2040, 19.9390));
+        PublishedKarlovciHunt.AddHiddenPoint(PublishedKarlovciHunt.LocationChallenges[0].Id,
+            UploadedImageSeed.AdministratorsLinkedKarlovciFountainPhoto.Id, new Location(45.2027, 19.9346));
+        PublishedKarlovciHunt.AddHiddenPoint(PublishedKarlovciHunt.LocationChallenges[1].Id,
+            UploadedImageSeed.AdministratorsLinkedKarlovciChapelPhoto.Id, new Location(45.2041, 19.9391));
+        PublishedKarlovciHunt.Publish();
     }
 
-    public static TreasureHunt[] All => [DraftDanubeHuntWithoutChallenges, DraftFortressHuntWithQuizAndTwoChallenges, DraftRiversideHuntReadyForPublishing, PublishedCityCenterHunt, PublishedGalleriesHunt, RetiredMuseumHunt, ArchivedBridgeHunt];
+    public static TreasureHunt[] All => [DraftDanubeHuntWithoutChallenges, DraftFortressHuntWithQuizAndTwoChallenges, DraftRiversideHuntReadyForPublishing, PublishedCityCenterHunt, PublishedGalleriesHunt, RetiredMuseumHunt, ArchivedBridgeHunt, PublishedKarlovciHunt];
 }

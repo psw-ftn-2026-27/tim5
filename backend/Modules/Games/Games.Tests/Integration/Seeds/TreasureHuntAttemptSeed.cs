@@ -37,6 +37,9 @@ internal static class TreasureHuntAttemptSeed
     // Completed at 12:15, 2 h 15 min after it was started.
     public static readonly TreasureHuntAttempt PlayerWithACompletedGalleriesAttempt;
 
+    // The city center hunt's treasure reached by the player at the Danube park, who also has a started galleries attempt.
+    public static readonly TreasureHuntAttempt TouristOnOldTownWithACompletedCityCenterAttempt;
+
     // Completed at 11:30, 1 h 30 min after it was started, so it is faster than the attempt above. Its player is a
     // seeded Identity user, so the leaderboard shows a username for it.
     public static readonly TreasureHuntAttempt PlayerWithAFasterCompletedGalleriesAttempt;
@@ -98,6 +101,20 @@ internal static class TreasureHuntAttemptSeed
             entrance.HiddenPoints[1].Id, entrance.HiddenPoints.Count, hunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 25, 11, 30, 0, DateTimeKind.Utc));
         PlayerWithACompletedGalleriesAttempt.DiscoverPoint(
             exit.HiddenPoints[0].Id, exit.HiddenPoints.Count, null, new DateTime(2026, 11, 25, 12, 15, 0, DateTimeKind.Utc));
+
+        var cityCenterHunt = TreasureHuntSeed.PublishedCityCenterHunt;
+        TouristOnOldTownWithACompletedCityCenterAttempt = cityCenterHunt.Start(
+            TouristPositionSeed.TouristOnOldTownAtDanubePark.UserId,
+            cityCenterHunt.Quiz!.Location,
+            new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Utc));
+        TouristOnOldTownWithACompletedCityCenterAttempt.SolveQuiz(
+            cityCenterHunt.AreaRadiusOf(1, 20), new DateTime(2026, 11, 20, 10, 15, 0, DateTimeKind.Utc));
+        TouristOnOldTownWithACompletedCityCenterAttempt.DiscoverPoint(
+            cityCenterHunt.LocationChallenges[0].HiddenPoints[0].Id, cityCenterHunt.LocationChallenges[0].HiddenPoints.Count,
+            cityCenterHunt.AreaRadiusOf(2, 20), new DateTime(2026, 11, 20, 10, 45, 0, DateTimeKind.Utc));
+        TouristOnOldTownWithACompletedCityCenterAttempt.DiscoverPoint(
+            cityCenterHunt.LocationChallenges[1].HiddenPoints[0].Id, cityCenterHunt.LocationChallenges[1].HiddenPoints.Count,
+            null, new DateTime(2026, 11, 20, 11, 30, 0, DateTimeKind.Utc));
 
         PlayerWithAFasterCompletedGalleriesAttempt = hunt.Start(
             UserSeed.ExplorerWithDeposit.Id,
@@ -204,6 +221,7 @@ internal static class TreasureHuntAttemptSeed
         FortressBuyerWithAGalleriesAttemptWithOneEntrancePointDiscovered,
         TouristOnOldTownWithAGalleriesAttemptInItsFirstChallenge,
         PlayerWithACompletedGalleriesAttempt,
+        TouristOnOldTownWithACompletedCityCenterAttempt,
         PlayerWithAFasterCompletedGalleriesAttempt,
         PlayerWithAnInterruptedGalleriesAttempt,
         PlayerWhoCompletedTheMuseumHuntInThreeHours,

@@ -440,3 +440,64 @@ export interface SchedulableHuntDto {
   id: string;
   name: string;
 }
+
+export type RaceSortOrder = 'Distance' | 'StartTime';
+
+export interface RaceSearchDto {
+  startsFrom: string;
+  startsTo: string;
+  maxDistanceInMeters: number;
+  sortBy: RaceSortOrder;
+}
+
+export interface OpenRaceSummaryDto {
+  id: string;
+  huntName: string;
+  name: string;
+  startsAt: string;
+  durationInMinutes: number;
+  maxTeams: number;
+  distanceInMeters: number;
+}
+
+export interface OpenRacesDto {
+  position: LocationDto | null;
+  races: OpenRaceSummaryDto[];
+}
+
+export interface TeamMemberDto {
+  userId: string;
+  username: string | null;
+  joinedAt: string;
+}
+
+export interface RaceTeamDto {
+  id: string;
+  name: string;
+  code: string | null;
+  captainId: string;
+  members: TeamMemberDto[];
+}
+
+export interface OpenRaceDto {
+  id: string;
+  huntName: string;
+  name: string;
+  startsAt: string;
+  durationInMinutes: number;
+  maxTeams: number;
+  status: RaceStatus;
+  teams: RaceTeamDto[];
+}
+
+export interface TeamInputDto {
+  name: string;
+}
+
+export interface TeamCodeDto {
+  code: string;
+}
+
+export interface JoinedRaceDto {
+  raceId: string;
+}
