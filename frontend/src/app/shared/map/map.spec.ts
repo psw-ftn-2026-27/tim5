@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import * as L from 'leaflet';
-import { MapPin, MapView } from './map';
+import { MapPin, MapPoint, MapView } from './map';
 import { WalkingRoute, walkingRouter } from './walking-router';
 
 const PINS: MapPin[] = [
@@ -20,6 +20,25 @@ const ROUTE: WalkingRoute = {
   ],
   lengthKm: 2.5,
 };
+
+// Two parts of one interrupted execution: the second does not start where the first ends.
+const TRACKS: MapPoint[][] = [
+  [
+    { latitude: 45.2551, longitude: 19.8451 },
+    { latitude: 45.2553, longitude: 19.848 },
+    { latitude: 45.2556, longitude: 19.851 },
+  ],
+  [
+    { latitude: 45.2535, longitude: 19.856 },
+    { latitude: 45.2522, longitude: 19.8628 },
+  ],
+];
+
+// A track far from Novi Sad, so a view that ignores it cannot contain it by accident.
+const BELGRADE_TRACK: MapPoint[] = [
+  { latitude: 44.8176, longitude: 20.4569 },
+  { latitude: 44.8125, longitude: 20.4612 },
+];
 
 describe('MapView', () => {
   let fixture: ComponentFixture<MapView>;
@@ -50,6 +69,25 @@ describe('MapView', () => {
 
   function lines(): L.Polyline[] {
     return fixture.componentInstance['routeLayer'].getLayers() as L.Polyline[];
+  }
+
+  async function showTracks(tracks: MapPoint[][]) {
+    fixture.componentRef.setInput('tracks', tracks);
+    await fixture.whenStable();
+  }
+
+  function trackLines(): L.Polyline[] {
+    return fixture.componentInstance['trackLayer'].getLayers() as L.Polyline[];
+  }
+
+  function trackCoordinates(): number[][][] {
+    return trackLines().map((line) =>
+      (line.getLatLngs() as L.LatLng[]).map((point) => [point.lat, point.lng]),
+    );
+  }
+
+  function coordinatesOf(tracks: MapPoint[][]): number[][][] {
+    return tracks.map((track) => track.map((point) => [point.latitude, point.longitude]));
   }
 
   function pickedMarkers(): L.Marker[] {
@@ -269,5 +307,79 @@ describe('MapView', () => {
 
     expect(view().getCenter()).toEqual(center);
     expect(view().getZoom()).toBe(zoom);
+  });
+
+  it('draws each track as its own line through exactly the given points', async () => {
+    await showTracks(TRACKS);
+
+    expect(trackLines()).toHaveLength(2);
+    expect(trackCoordinates()).toEqual(coordinatesOf(TRACKS));
+  });
+
+  it('does not ask for a walking route or report a length for the tracks', async () => {
+    const findRoute = vi.spyOn(walkingRouter, 'findRoute');
+
+    await showTracks(TRACKS);
+
+    expect(findRoute).not.toHaveBeenCalled();
+    expect(lines()).toHaveLength(0);
+    expect(lengths).toEqual([]);
+  });
+
+  it('asks for the route through the pins only and reports its length when tracks are shown too', async () => {
+    const findRoute = vi.spyOn(walkingRouter, 'findRoute').mockResolvedValue(ROUTE);
+    fixture.componentRef.setInput('tracks', TRACKS);
+
+    await show(PINS, true);
+
+    expect(findRoute).toHaveBeenCalledExactlyOnceWith(PINS);
+    expect(lines()).toHaveLength(1);
+    expect(trackLines()).toHaveLength(2);
+    expect(lengths).toEqual([2.5]);
+    expect(text()).toContain('Pešačka ruta po ulicama: 2.50 km');
+  });
+
+  it('removes the old lines when the tracks change', async () => {
+    await showTracks(TRACKS);
+
+    await showTracks([BELGRADE_TRACK]);
+
+    expect(trackCoordinates()).toEqual(coordinatesOf([BELGRADE_TRACK]));
+
+    await showTracks([]);
+
+    expect(trackLines()).toHaveLength(0);
+  });
+
+  it('keeps the tracks in view when there are no pins', async () => {
+    giveMapASize();
+
+    await showTracks([BELGRADE_TRACK]);
+
+    for (const point of BELGRADE_TRACK) {
+      expect(inView(point)).toBe(true);
+    }
+  });
+
+  it('keeps every pin and a far track in view', async () => {
+    giveMapASize();
+    fixture.componentRef.setInput('tracks', [BELGRADE_TRACK]);
+
+    await show(PINS, false);
+
+    for (const point of [...PINS, ...BELGRADE_TRACK]) {
+      expect(inView(point)).toBe(true);
+    }
+  });
+
+  it('draws no track lines and centres on Novi Sad without tracks or pins', async () => {
+    giveMapASize();
+
+    await show([], false);
+
+    expect(trackLines()).toHaveLength(0);
+    expect(view().getCenter().lat).toBeCloseTo(45.2551);
+    expect(view().getCenter().lng).toBeCloseTo(19.8451);
+    expect(view().getZoom()).toBe(13);
   });
 });

@@ -14,6 +14,11 @@ export interface MapCircle {
   radiusInMeters: number;
 }
 
+export interface MapPoint {
+  latitude: number;
+  longitude: number;
+}
+
 const NOVI_SAD: L.LatLngTuple = [45.2551, 19.8451];
 const DEFAULT_ZOOM = 13;
 
@@ -45,6 +50,7 @@ export class MapView {
   readonly picking = input(false);
   readonly initialLocation = input<MapPin | null>(null);
   readonly circle = input<MapCircle | null>(null);
+  readonly tracks = input<MapPoint[][]>([]);
   readonly routeLength = output<number>();
   readonly locationPicked = output<MapPin>();
 
@@ -58,6 +64,7 @@ export class MapView {
   private readonly routeLayer = L.layerGroup();
   private readonly pickedLayer = L.layerGroup();
   private readonly circleLayer = L.layerGroup();
+  private readonly trackLayer = L.layerGroup();
   private routeRequest = 0;
   // Plain fields, not signals: the first click must not itself re-run the view effect.
   private clicked = false;
@@ -85,6 +92,7 @@ export class MapView {
         this.routeLayer.addTo(map);
         this.pickedLayer.addTo(map);
         this.circleLayer.addTo(map);
+        this.trackLayer.addTo(map);
         onCleanup(() => map.remove());
       }
     });
@@ -95,11 +103,13 @@ export class MapView {
         this.map(),
         this.picking() ? this.initialLocation() : null,
         this.circle(),
+        this.tracks(),
       ),
     );
     effect(() => this.drawPicked(this.picking() ? this.initialLocation() : null));
     effect(() => this.drawRoute(this.pins(), this.showPath()));
     effect(() => this.drawCircle(this.circle()));
+    effect(() => this.drawTracks(this.tracks()));
   }
 
   private drawPins(pins: MapPin[], picking: boolean) {
@@ -115,14 +125,15 @@ export class MapView {
     }
   }
 
-  // The view fits the pins, the circle and, in picking mode, the initial location. After
-  // the user's first click the view follows only the pins: a new initial location (usually
-  // the page saving that click) must not move what the user is looking at.
+  // The view fits the pins, the circle, the tracks and, in picking mode, the initial
+  // location. After the user's first click the view follows only the pins: a new initial
+  // location (usually the page saving that click) must not move what the user is looking at.
   private fitView(
     pins: MapPin[],
     map: L.Map | null,
     initialLocation: MapPin | null,
     circle: MapCircle | null,
+    tracks: MapPoint[][],
   ) {
     if (this.clicked) {
       if (pins === this.fittedPins) {
@@ -132,7 +143,10 @@ export class MapView {
     }
     this.fittedPins = pins;
 
-    const points = initialLocation ? [...pins, initialLocation] : pins;
+    const points: MapPoint[] = [...pins, ...tracks.flat()];
+    if (initialLocation) {
+      points.push(initialLocation);
+    }
     if (points.length === 0 && circle === null) {
       map?.setView(NOVI_SAD, DEFAULT_ZOOM);
     } else {
@@ -182,6 +196,29 @@ export class MapView {
         radius: circle.radiusInMeters,
         interactive: false,
       }).addTo(this.circleLayer);
+    }
+  }
+
+  // Each track is its own line, straight through its points: no walking route, and the
+  // tracks are never joined to each other.
+  private drawTracks(tracks: MapPoint[][]) {
+    this.trackLayer.clearLayers();
+    // Leaflet writes the colour into an SVG attribute, which does not understand var(),
+    // so the token's value is read here. It is read from the root on purpose: a module's
+    // accent on its page would turn the line into a colour close to the route's.
+    const color = getComputedStyle(document.documentElement)
+      .getPropertyValue('--color-accent')
+      .trim();
+    for (const track of tracks) {
+      // A line needs at least two points.
+      if (track.length < 2) {
+        continue;
+      }
+      // In picking mode a click on the line must reach the map, so the line ignores it.
+      L.polyline(
+        track.map((point) => [point.latitude, point.longitude]),
+        { color, dashArray: '8 8', interactive: false },
+      ).addTo(this.trackLayer);
     }
   }
 
