@@ -11,6 +11,7 @@ import { GiftCards } from './gift-card-purchasing/gift-cards/gift-cards';
 import { Discounts } from './discounting/discounts/discounts';
 import { Bundles } from './bundling/bundles/bundles';
 import { BundleOffer } from './bundle-browsing/bundle-offer/bundle-offer';
+import { PlatformCommission } from './commissioning/platform-commission/platform-commission';
 
 export const paymentRoutes: Routes = [
   { path: '', component: PaymentHome },
@@ -25,4 +26,5 @@ export const paymentRoutes: Routes = [
   { path: 'bundles', component: Bundles },
   { path: 'offer', component: BundleOffer },
   { path: 'gift-cards', component: GiftCards },
+  { path: 'commission', component: PlatformCommission },
 ];

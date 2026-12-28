@@ -10,6 +10,7 @@ using Payment.Domain.ShoppingCarts;
 using Payment.Domain.PurchaseTokens;
 using Payment.Domain.Wallets;
 using Payment.Domain.Purchases;
+using Payment.Domain.PlatformCommissions;
 using Payment.Infrastructure.Persistence.Bundles;
 using Payment.Infrastructure.Persistence.PurchasedBundles;
 using Payment.Infrastructure.Persistence.Purchases;
@@ -20,6 +21,7 @@ using Payment.Infrastructure.Persistence.GiftCards;
 using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.PurchaseTokens;
 using Payment.Infrastructure.Persistence.Wallets;
+using Payment.Infrastructure.Persistence.PlatformCommissions;
 
 namespace Payment.Infrastructure.Persistence;
 
@@ -37,6 +39,7 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
     public DbSet<Discount> Discounts => Set<Discount>();
     public DbSet<Bundle> Bundles => Set<Bundle>();
     public DbSet<PurchasedBundle> PurchasedBundles => Set<PurchasedBundle>();
+    public DbSet<PlatformCommission> PlatformCommissions => Set<PlatformCommission>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -51,5 +54,6 @@ internal sealed class PaymentDbContext : DbContext, IUnitOfWork
         builder.ConfigureDiscounts();
         builder.ConfigureBundles();
         builder.ConfigurePurchasedBundles();
+        builder.ConfigurePlatformCommissions();
     }
 }

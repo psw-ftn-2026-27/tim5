@@ -4,6 +4,7 @@ using Payment.Application;
 using Payment.Application.BundleBrowsing;
 using Payment.Application.Bundles;
 using Payment.Application.Bundling;
+using Payment.Application.Commissioning;
 using Payment.Application.Depositing;
 using Payment.Application.CouponCreating;
 using Payment.Application.DiscountEvaluating;
@@ -24,6 +25,7 @@ using Payment.Application.PurchaseTokens;
 using Payment.Application.WalletReading;
 using Payment.Application.Wallets;
 using Payment.Application.Purchases;
+using Payment.Application.PlatformCommissions;
 using Payment.Contracts;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Bundles;
@@ -36,6 +38,7 @@ using Payment.Infrastructure.Persistence.ShoppingCarts;
 using Payment.Infrastructure.Persistence.PurchaseTokens;
 using Payment.Infrastructure.Persistence.Wallets;
 using Payment.Infrastructure.Persistence.Purchases;
+using Payment.Infrastructure.Persistence.PlatformCommissions;
 using Shared.Infrastructure;
 using Shared.Jobs.Contracts;
 
@@ -70,6 +73,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IBundleReadRepository, BundleReadRepository>();
         services.AddScoped<IPurchasedBundleRepository, PurchasedBundleRepository>();
         services.AddScoped<IPurchasedBundleReadRepository, PurchasedBundleReadRepository>();
+        services.AddScoped<IPlatformCommissionRepository, PlatformCommissionRepository>();
 
         services.AddScoped<WalletReadingQueries>();
         services.AddScoped<GiftCardPurchasingService>();
@@ -94,6 +98,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<BundlingQueries>();
         services.AddScoped<BundleBrowsingQueries>();
         services.AddScoped<Payment.Domain.Discounts.DiscountComparisonPeriods>();
+        services.AddScoped<CommissioningService>();
+        services.AddScoped<CommissioningQueries>();
 
         services.AddScoped<IJobHandler, DiscountStartJobHandler>();
         services.AddScoped<IJobHandler, DiscountEndJobHandler>();
