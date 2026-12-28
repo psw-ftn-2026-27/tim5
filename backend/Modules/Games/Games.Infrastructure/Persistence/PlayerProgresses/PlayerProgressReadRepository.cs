@@ -1,3 +1,4 @@
+using Games.Application.DeadlineTracking;
 using Games.Application.GoalSetting;
 using Games.Application.PlayerProgresses;
 using Games.Application.ProgressViewing;
@@ -93,6 +94,21 @@ internal sealed class PlayerProgressReadRepository : IPlayerProgressReadReposito
                 goal.FulfilledAt,
                 goal.ExpiredAt))
             .FirstOrDefaultAsync();
+    }
+
+    // An active goal whose deadline has passed waits only for its expiry job, so it is left out.
+    public Task<List<GoalDeadlineDto>> GetActiveGoalDeadlinesAsync(Guid userId, DateTime now)
+    {
+        return GoalsOf(userId)
+            .Where(goal => goal.Status == GoalStatus.Active && goal.Deadline > now)
+            .Select(goal => new GoalDeadlineDto(
+                goal.Id,
+                goal.Type,
+                goal.TargetValue,
+                goal.Progress,
+                goal.SetAt,
+                goal.Deadline))
+            .ToListAsync();
     }
 
     private IQueryable<Goal> GoalsOf(Guid userId)

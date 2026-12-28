@@ -1,3 +1,4 @@
+using Games.Application.DeadlineTracking;
 using Games.Application.LeaderboardViewing;
 using Games.Application.ProgressViewing;
 using Games.Application.Quizzes;
@@ -134,6 +135,31 @@ internal sealed class TreasureHuntAttemptReadRepository : ITreasureHuntAttemptRe
             .ToList();
 
         return new LeaderboardDto(huntName, new PageResult<LeaderboardEntryDto>(items, totalCount));
+    }
+
+    // A started attempt whose deadline has passed waits only for its expiry job, so it is left out. While the quiz
+    // is active no location challenge has the order number 0, so the active challenge has no points.
+    public Task<List<HuntAttemptDeadlineDto>> GetStartedAttemptDeadlinesAsync(Guid userId, DateTime now)
+    {
+        return _dbContext.TreasureHuntAttempts
+            .Where(attempt => attempt.UserId == userId && attempt.Status == AttemptStatus.Started && attempt.ExpiresAt > now)
+            .Join(
+                _dbContext.TreasureHunts,
+                attempt => attempt.HuntId,
+                hunt => hunt.Id,
+                (attempt, hunt) => new HuntAttemptDeadlineDto(
+                    attempt.Id,
+                    hunt.Id,
+                    hunt.Name,
+                    attempt.ExpiresAt,
+                    attempt.SolvedChallengeCount,
+                    hunt.LocationChallenges.Count,
+                    attempt.DiscoveredPointIds.Count,
+                    hunt.LocationChallenges
+                        .Where(challenge => challenge.OrderNumber == attempt.SolvedChallengeCount)
+                        .Select(challenge => challenge.HiddenPoints.Count)
+                        .FirstOrDefault()))
+            .ToListAsync();
     }
 
     // The most recently awarded first. The name and the image are left empty here; ProgressViewingQueries derives them.

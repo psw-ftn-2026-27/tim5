@@ -23,6 +23,9 @@ internal static class PlayerProgressSeed
     // One active XP goal, one fulfilled XP goal and one expired location challenge goal.
     public static readonly PlayerProgress PlayerWithActiveFulfilledAndExpiredGoals = new(Guid.Parse("00000000-0000-0000-0006-000000000003"));
 
+    // An active XP goal due after their started Karlovci attempt, and an XP goal that a location challenge fulfilled.
+    public static readonly PlayerProgress PlayerWithAnActiveAndAFulfilledGoalAndAStartedHunt = new(TreasureHuntAttemptSeed.PlayerWithAStartedKarlovciAttempt.UserId);
+
     // 110 XP from two location challenges, which crossed the Istraživač threshold, and then the galleries hunt's XP
     // at the moment their attempt was completed, which crossed the Tragač threshold.
     public static readonly PlayerProgress PlayerWhoCompletedTheGalleriesHunt = new(TreasureHuntAttemptSeed.PlayerWithACompletedGalleriesAttempt.UserId);
@@ -81,6 +84,22 @@ internal static class PlayerProgressSeed
             1000,
             new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc),
             new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithAnActiveAndAFulfilledGoalAndAStartedHunt.SetGoal(
+            GoalType.CollectXp,
+            200,
+            new DateTime(2030, 1, 20, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithAnActiveAndAFulfilledGoalAndAStartedHunt.SetGoal(
+            GoalType.CollectXp,
+            10,
+            new DateTime(2030, 1, 5, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+        PlayerWithAnActiveAndAFulfilledGoalAndAStartedHunt.EarnXp(
+            LocationChecker.XpSource,
+            LocationChallengeSeed.PublishedDanubeQuayHuntWithOnePoint.Id,
+            LocationChallengeSeed.PublishedDanubeQuayHuntWithOnePoint.Xp,
+            new DateTime(2026, 11, 24, 12, 0, 0, DateTimeKind.Utc));
+
         PlayerWhoCompletedTheGalleriesHunt.EarnXp(
             LocationChecker.XpSource,
             LocationChallengeSeed.PublishedFortressGalleriesHuntWithTwoPoints.Id,
@@ -105,6 +124,7 @@ internal static class PlayerProgressSeed
         PlayerWithAnActiveGoalPastItsDeadline,
         PlayerWithFiveActiveGoals,
         PlayerWithActiveFulfilledAndExpiredGoals,
+        PlayerWithAnActiveAndAFulfilledGoalAndAStartedHunt,
         PlayerWhoCompletedTheGalleriesHunt
     ];
 }

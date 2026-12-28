@@ -1,0 +1,40 @@
+<div class="stack">
+  <p><a routerLink="/games">Back to games</a></p>
+
+  <h1>My deadlines</h1>
+
+  <div class="field">
+    <label>
+      <input type="checkbox" [formField]="form.atRiskOnly" />
+      At risk only
+    </label>
+  </div>
+
+  @if (errorAboveList()) {
+    <p class="error">{{ errorAboveList() }}</p>
+  }
+
+  @if (deadlines.isLoading() && !deadlines.hasValue()) {
+    <p class="meta">Loading deadlines...</p>
+  } @else if (deadlines.error()) {
+    <p class="error">Your deadlines could not be loaded.</p>
+  } @else if (deadlines.value()?.length === 0) {
+    <p class="meta">You have no active deadlines.</p>
+    <p class="links">
+      <a routerLink="/games/goals">Set a goal</a>
+      <a routerLink="/games/hunts">Start a treasure hunt</a>
+    </p>
+  } @else {
+    @for (deadline of shownDeadlines(); track deadline.deadlineId) {
+      <app-deadline-card
+        [deadline]="deadline"
+        [pending]="pending()"
+        [error]="errorFor(deadline)"
+        (setReminder)="setReminder(deadline, $event)"
+        (removeReminder)="removeReminder(deadline)"
+      />
+    } @empty {
+      <p class="meta">None of your deadlines is at risk.</p>
+    }
+  }
+</div>
