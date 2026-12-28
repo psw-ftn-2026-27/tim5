@@ -49,6 +49,35 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.ToTable("HuntRaces", "games");
                 });
 
+            modelBuilder.Entity("Games.Domain.HuntRaces.RaceTeam", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CaptainId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("HuntRaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("HuntRaceId");
+
+                    b.ToTable("RaceTeams", "games");
+                });
+
             modelBuilder.Entity("Games.Domain.LocationChallengeActivations.LocationChallengeActivation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -420,6 +449,40 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Schedule")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.HuntRaces.RaceTeam", b =>
+                {
+                    b.HasOne("Games.Domain.HuntRaces.HuntRace", null)
+                        .WithMany("Teams")
+                        .HasForeignKey("HuntRaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("Games.Domain.HuntRaces.TeamMember", "Members", b1 =>
+                        {
+                            b1.Property<Guid>("RaceTeamId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("JoinedAt");
+
+                            b1.Property<Guid>("UserId");
+
+                            b1.HasKey("RaceTeamId", "__synthesizedOrdinal");
+
+                            b1.ToTable("RaceTeams", "games");
+
+                            b1
+                                .ToJson("Members")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("RaceTeamId");
+                        });
+
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("Games.Domain.LocationChallengeActivations.LocationChallengeActivation", b =>
@@ -881,6 +944,11 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Navigation("File")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.HuntRaces.HuntRace", b =>
+                {
+                    b.Navigation("Teams");
                 });
 
             modelBuilder.Entity("Games.Domain.LocationChallenges.LocationChallenge", b =>

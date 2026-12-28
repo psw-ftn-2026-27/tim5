@@ -17,6 +17,7 @@ using Games.Application.PlayerProgresses;
 using Games.Application.ProgressViewing;
 using Games.Application.QuizAuthoring;
 using Games.Application.QuizLifecycle;
+using Games.Application.RaceRegistration;
 using Games.Application.RaceScheduling;
 using Games.Application.Quizzes;
 using Games.Application.SocialChallengeAuthoring;
@@ -104,6 +105,8 @@ public static class GamesModuleExtensions
         services.AddScoped<GoalSettingQueries>();
         services.AddScoped<RaceSchedulingService>();
         services.AddScoped<RaceSchedulingQueries>();
+        services.AddScoped<RaceRegistrationService>();
+        services.AddScoped<RaceRegistrationQueries>();
 
         services.AddScoped<IGamesApi, GamesApi>();
 

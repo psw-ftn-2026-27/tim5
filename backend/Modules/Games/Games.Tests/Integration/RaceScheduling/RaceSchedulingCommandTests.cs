@@ -35,7 +35,7 @@ public class RaceSchedulingCommandTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         using var assertContext = Factory.CreateContext<GamesDbContext>();
         assertContext.HuntRaces.Count().Should().Be(raceCountBefore + 1);
-        var stored = assertContext.HuntRaces.Single(race => race.HuntId == request.HuntId);
+        var stored = assertContext.HuntRaces.Single(race => race.HuntId == request.HuntId && race.Name == request.Name);
         stored.Status.Should().Be(RaceStatus.Scheduled);
         stored.Name.Should().Be(request.Name);
         stored.Schedule.StartsAt.Should().Be(request.StartsAt);

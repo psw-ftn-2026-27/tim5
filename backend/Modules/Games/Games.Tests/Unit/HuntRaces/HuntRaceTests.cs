@@ -38,6 +38,13 @@ public class HuntRaceTests
         return race;
     }
 
+    private static HuntRace CreateScheduledRaceWithATeam(Guid captainId)
+    {
+        var race = CreateScheduledRace();
+        race.RegisterTeam(captainId, "Lavovi", Now);
+        return race;
+    }
+
     [Theory]
     [InlineData(59, 6)]
     [InlineData(181, 6)]
@@ -114,5 +121,143 @@ public class HuntRaceTests
         var cancelling = () => race.Cancel();
 
         cancelling.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Race_cannot_allow_fewer_teams_than_are_registered()
+    {
+        var race = RaceScheduler.Schedule(CreatePublishedHunt(), [], "Trka tvrđave", new RaceSchedule(Tomorrow, 120), 3, Now);
+        race.RegisterTeam(Guid.NewGuid(), "Lavovi", Now);
+        race.RegisterTeam(Guid.NewGuid(), "Orlovi", Now);
+        race.RegisterTeam(Guid.NewGuid(), "Vukovi", Now);
+
+        var changing = () => race.Change("Trka tvrđave", new RaceSchedule(Tomorrow, 120), 2, Now);
+
+        changing.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Team_cannot_be_registered_in_a_race_that_is_not_scheduled()
+    {
+        var race = CreateCancelledRace();
+
+        var registering = () => race.RegisterTeam(Guid.NewGuid(), "Lavovi", Now);
+
+        registering.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Team_cannot_be_joined_in_a_race_that_is_not_scheduled()
+    {
+        var race = CreateScheduledRaceWithATeam(Guid.NewGuid());
+        var code = race.Teams[0].Code;
+        race.Cancel();
+
+        var joining = () => race.JoinTeam(code, Guid.NewGuid(), Now);
+
+        joining.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Team_cannot_be_left_in_a_race_that_is_not_scheduled()
+    {
+        var captainId = Guid.NewGuid();
+        var race = CreateScheduledRaceWithATeam(captainId);
+        race.Cancel();
+
+        var leaving = () => race.LeaveTeam(captainId);
+
+        leaving.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData("Lavovi")]
+    [InlineData("LAVOVI")]
+    public void Second_team_with_the_same_name_in_the_race_is_rejected(string name)
+    {
+        var race = CreateScheduledRaceWithATeam(Guid.NewGuid());
+
+        var registering = () => race.RegisterTeam(Guid.NewGuid(), name, Now);
+
+        registering.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Team_beyond_the_race_team_limit_is_rejected()
+    {
+        var race = RaceScheduler.Schedule(CreatePublishedHunt(), [], "Trka tvrđave", new RaceSchedule(Tomorrow, 120), 2, Now);
+        race.RegisterTeam(Guid.NewGuid(), "Lavovi", Now);
+        race.RegisterTeam(Guid.NewGuid(), "Orlovi", Now);
+
+        var registering = () => race.RegisterTeam(Guid.NewGuid(), "Vukovi", Now);
+
+        registering.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Fifth_member_of_a_team_is_rejected()
+    {
+        var race = CreateScheduledRaceWithATeam(Guid.NewGuid());
+        var code = race.Teams[0].Code;
+        race.JoinTeam(code, Guid.NewGuid(), Now);
+        race.JoinTeam(code, Guid.NewGuid(), Now);
+        race.JoinTeam(code, Guid.NewGuid(), Now);
+
+        var joining = () => race.JoinTeam(code, Guid.NewGuid(), Now);
+
+        joining.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Player_in_a_team_cannot_register_another_team_in_the_same_race()
+    {
+        var captainId = Guid.NewGuid();
+        var race = CreateScheduledRaceWithATeam(captainId);
+
+        var registering = () => race.RegisterTeam(captainId, "Orlovi", Now);
+
+        registering.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Player_in_a_team_cannot_join_another_team_in_the_same_race()
+    {
+        var captainId = Guid.NewGuid();
+        var race = CreateScheduledRaceWithATeam(captainId);
+        race.RegisterTeam(Guid.NewGuid(), "Orlovi", Now);
+        var otherCode = race.Teams[1].Code;
+
+        var joining = () => race.JoinTeam(otherCode, captainId, Now);
+
+        joining.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Member_who_joined_the_earliest_becomes_captain_when_the_captain_leaves_and_the_code_stays()
+    {
+        var captainId = Guid.NewGuid();
+        var earliestMemberId = Guid.NewGuid();
+        var race = CreateScheduledRaceWithATeam(captainId);
+        var team = race.Teams[0];
+        var code = team.Code;
+        race.JoinTeam(code, earliestMemberId, Now.AddMinutes(10));
+        race.JoinTeam(code, Guid.NewGuid(), Now.AddMinutes(20));
+
+        race.LeaveTeam(captainId);
+
+        team.CaptainId.Should().Be(earliestMemberId);
+        team.Code.Should().Be(code);
+        team.Members.Should().NotContain(member => member.UserId == captainId);
+    }
+
+    [Fact]
+    public void Team_that_its_last_member_leaves_is_removed_from_the_race()
+    {
+        var captainId = Guid.NewGuid();
+        var race = CreateScheduledRaceWithATeam(captainId);
+
+        race.LeaveTeam(captainId);
+
+        race.Teams.Should().BeEmpty();
     }
 }
