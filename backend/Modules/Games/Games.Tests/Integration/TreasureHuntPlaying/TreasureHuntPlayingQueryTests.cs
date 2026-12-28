@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
 using Games.Application.TreasureHuntPlaying;
+using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
 using Games.Tests.Integration.Seeds;
 using Xunit;

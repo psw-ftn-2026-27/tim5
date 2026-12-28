@@ -9,4 +9,5 @@ public interface IHuntRaceReadRepository
     Task<RaceDto?> GetByIdAsync(Guid id);
     Task<OpenRaceDto?> GetOpenAsync(Guid id, Guid userId);
     Task<List<JoinableRaceDto>> GetJoinableAsync(Guid userId, DateTime startsFrom, DateTime startsTo);
+    Task<List<MyRaceDto>> GetMineAsync(Guid userId);
 }

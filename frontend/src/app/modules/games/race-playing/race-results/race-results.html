@@ -1,0 +1,57 @@
+<div class="stack">
+  <p><a [routerLink]="['/games/open-races', id()]">Back to the race</a></p>
+
+  @if (results.isLoading() && !results.hasValue()) {
+    <p class="meta">Loading the results...</p>
+  } @else if (results.error()) {
+    <p class="error">Could not load the results. The race may not have finished yet.</p>
+  } @else if (results.value(); as current) {
+    <h1>Results: {{ current.raceName }}</h1>
+
+    <p class="meta">Treasure hunt: {{ current.huntName }}</p>
+
+    @if (current.fastestStep; as fastest) {
+      <p>
+        Fastest step: {{ stepName(fastest.stepNumber) }}, solved by
+        {{ memberName(fastest) }} ({{ fastest.teamName }}) in {{ minutes(fastest.durationInMinutes) }}.
+      </p>
+    }
+
+    <div class="table-wrapper">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Place</th>
+            <th>Team</th>
+            <th>Arrived at</th>
+            <th>Solved steps</th>
+            <th>Average per step</th>
+            <th>Behind the winner</th>
+            <th>Steps per member</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (team of current.teams; track team.teamId) {
+            <tr>
+              <td>{{ team.place }}</td>
+              <td>{{ team.teamName }}</td>
+              <td>{{ team.arrivedAt ? localTime(team.arrivedAt) : '-' }}</td>
+              <td>{{ team.solvedStepCount }}</td>
+              <td>{{ team.averageStepMinutes !== null ? minutes(team.averageStepMinutes) : '-' }}</td>
+              <td>{{ team.gapToWinnerMinutes !== null ? minutes(team.gapToWinnerMinutes) : '-' }}</td>
+              <td>
+                @for (member of team.members; track member.userId) {
+                  <div>{{ memberName(member) }}: {{ member.solvedStepCount }}</div>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="meta">No teams took part in this race.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

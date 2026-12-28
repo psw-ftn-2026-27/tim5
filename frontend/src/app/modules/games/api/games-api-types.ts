@@ -460,6 +460,14 @@ export interface OpenRaceSummaryDto {
   distanceInMeters: number;
 }
 
+export interface MyRaceDto {
+  id: string;
+  huntName: string;
+  name: string;
+  startsAt: string;
+  status: RaceStatus;
+}
+
 export interface OpenRacesDto {
   position: LocationDto | null;
   races: OpenRaceSummaryDto[];
@@ -476,6 +484,7 @@ export interface RaceTeamDto {
   name: string;
   code: string | null;
   captainId: string;
+  isExcluded: boolean;
   members: TeamMemberDto[];
 }
 
@@ -500,4 +509,61 @@ export interface TeamCodeDto {
 
 export interface JoinedRaceDto {
   raceId: string;
+}
+
+export interface TeamProgressDto {
+  teamId: string;
+  teamName: string;
+  solvedStepCount: number;
+  hasArrived: boolean;
+  isOwnTeam: boolean;
+}
+
+export interface RacePlayDto {
+  raceId: string;
+  raceName: string;
+  huntName: string;
+  status: RaceStatus;
+  startsAt: string;
+  durationInMinutes: number;
+  stepCount: number;
+  teams: TeamProgressDto[];
+  quiz: ActiveHuntQuizDto | null;
+  locationChallenge: ActiveHuntLocationChallengeDto | null;
+  arrivedAt: string | null;
+  place: number | null;
+}
+
+export interface MemberStepsDto {
+  userId: string;
+  username: string | null;
+  solvedStepCount: number;
+}
+
+export interface TeamResultDto {
+  teamId: string;
+  teamName: string;
+  place: number;
+  arrivedAt: string | null;
+  solvedStepCount: number;
+  averageStepMinutes: number | null;
+  gapToWinnerMinutes: number | null;
+  members: MemberStepsDto[];
+}
+
+export interface FastestStepDto {
+  teamId: string;
+  teamName: string;
+  userId: string;
+  username: string | null;
+  stepNumber: number;
+  durationInMinutes: number;
+}
+
+export interface RaceResultsDto {
+  raceId: string;
+  raceName: string;
+  huntName: string;
+  teams: TeamResultDto[];
+  fastestStep: FastestStepDto | null;
 }

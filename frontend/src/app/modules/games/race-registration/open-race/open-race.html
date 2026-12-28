@@ -16,6 +16,19 @@
       <p><span class="badge">{{ current.status }}</span></p>
     </section>
 
+    @if (canPlay(current)) {
+      <div class="actions">
+        <a class="button button--primary" [routerLink]="['/games/open-races', id(), 'play']">Play</a>
+      </div>
+    }
+    @if (current.status === 'Finished') {
+      <div class="actions">
+        <a class="button button--primary" [routerLink]="['/games/open-races', id(), 'results']">
+          Results
+        </a>
+      </div>
+    }
+
     <section class="card card--narrow stack">
       <h2>Register a team</h2>
 

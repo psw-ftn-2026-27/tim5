@@ -23,6 +23,13 @@ internal sealed class PlayerProgressRepository : IPlayerProgressRepository
         return _dbContext.PlayerProgresses.FirstOrDefaultAsync(progress => progress.Goals.Any(goal => goal.Id == goalId));
     }
 
+    public Task<List<PlayerProgress>> GetByUsersAsync(List<Guid> userIds)
+    {
+        return _dbContext.PlayerProgresses
+            .Where(progress => userIds.Contains(progress.UserId))
+            .ToListAsync();
+    }
+
     public void Add(PlayerProgress progress)
     {
         _dbContext.PlayerProgresses.Add(progress);

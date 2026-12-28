@@ -58,6 +58,14 @@ export class OpenRace {
     }
   }
 
+  // The caller's team plays only while the race runs and if the start did not exclude it.
+  protected canPlay(race: OpenRaceDto): boolean {
+    return (
+      race.status === 'Running' &&
+      race.teams.some((team) => this.isOwnTeam(team) && !team.isExcluded)
+    );
+  }
+
   // The server sends the code only for the team of the explorer asking.
   protected isOwnTeam(team: RaceTeamDto): boolean {
     return team.code !== null;

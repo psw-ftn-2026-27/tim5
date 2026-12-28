@@ -1,4 +1,5 @@
 using Games.Application.TreasureHuntPlaying;
+using Games.Application.TreasureHunts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shared.Api;

@@ -1,3 +1,5 @@
+using Games.Application.TreasureHunts;
+
 namespace Games.Application.TreasureHuntPlaying;
 
 // Exactly one of Quiz and LocationChallenge is set: the attempt's active challenge.

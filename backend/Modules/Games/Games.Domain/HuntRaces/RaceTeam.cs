@@ -15,6 +15,8 @@ public sealed class RaceTeam : Entity
     public string Code { get; private set; }
     public Guid CaptainId { get; private set; }
     public IReadOnlyList<TeamMember> Members => _members;
+    // Set when the race starts for a team with too few members; such a team does not take part in the race.
+    public bool IsExcluded { get; private set; }
 
     private RaceTeam()
     {
@@ -50,6 +52,11 @@ public sealed class RaceTeam : Entity
         }
 
         _members.Add(new TeamMember(userId, now));
+    }
+
+    internal void Exclude()
+    {
+        IsExcluded = true;
     }
 
     // The member who joined the earliest becomes captain when the captain leaves; the code stays the same.

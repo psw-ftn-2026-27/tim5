@@ -1,0 +1,146 @@
+<div class="stack">
+  <p><a [routerLink]="['/games/open-races', id()]">Back to the race</a></p>
+
+  @if (play.isLoading() && !play.hasValue()) {
+    <p class="meta">Loading the race...</p>
+  } @else if (play.error()) {
+    <p class="error">Could not load the race. Your team may not take part in it.</p>
+  } @else if (play.value(); as current) {
+    <h1>{{ current.raceName }}</h1>
+
+    <p class="meta">
+      Treasure hunt: {{ current.huntName }} · Starts at {{ localTime(current.startsAt) }} ·
+      {{ current.durationInMinutes }} min
+    </p>
+    <p><span class="badge">{{ current.status }}</span></p>
+
+    @if (current.status === 'Scheduled') {
+      <p class="meta">The race has not started yet.</p>
+    } @else if (current.status === 'Cancelled') {
+      <p class="meta">The race was cancelled.</p>
+    } @else if (current.status === 'Finished') {
+      <div class="actions">
+        <a class="button button--primary" [routerLink]="['/games/open-races', id(), 'results']">
+          Results
+        </a>
+      </div>
+    }
+
+    <section class="card stack">
+      <h2>Teams</h2>
+      <app-team-progress-bars [teams]="current.teams" [stepCount]="current.stepCount" />
+    </section>
+
+    @if (current.arrivedAt) {
+      <p class="success">
+        Your team reached the treasure at {{ localTime(current.arrivedAt) }}.
+        @if (current.place !== null) {
+          Your place: {{ current.place }}.
+        }
+      </p>
+    }
+
+    @if (quizResult(); as result) {
+      @if (result.isSolved) {
+        <p class="success">
+          You answered {{ result.correctCount }} of {{ result.questionCount }} questions correctly.
+          The quiz is solved!
+        </p>
+      }
+    }
+
+    @if (current.quiz; as quiz) {
+      <h2>Active step: {{ quiz.name }}</h2>
+
+      <p>{{ quiz.instructions }}</p>
+
+      <form class="stack" (submit)="submitAnswers($event)">
+        @for (question of quiz.questions; track $index; let questionIndex = $index) {
+          <div class="card stack">
+            <p><strong>{{ questionIndex + 1 }}. {{ question.text }}</strong></p>
+
+            @for (answer of question.answers; track $index; let answerIndex = $index) {
+              <div class="field">
+                <label>
+                  <input
+                    type="radio"
+                    [name]="'question-' + questionIndex"
+                    [checked]="isSelected(questionIndex, answerIndex)"
+                    (change)="select(questionIndex, answerIndex)"
+                  />
+                  {{ answer }}
+                </label>
+              </div>
+            }
+          </div>
+        }
+
+        @if (quizResult(); as result) {
+          @if (!result.isSolved) {
+            <p>
+              You answered {{ result.correctCount }} of {{ result.questionCount }} questions correctly.
+              The quiz is not solved yet, so try again.
+            </p>
+          }
+        }
+
+        @if (quizError()) {
+          <p class="error">{{ quizError() }}</p>
+        }
+
+        <div class="actions">
+          <button class="button button--primary" type="submit" [disabled]="!allAnswered() || pending()">
+            Submit answers
+          </button>
+        </div>
+      </form>
+    } @else if (current.locationChallenge; as challenge) {
+      <h2>Active step: {{ challenge.name }}</h2>
+
+      <p class="meta">Challenge {{ challenge.orderNumber }} of {{ challenge.challengeCount }}</p>
+
+      <p class="meta">The hidden points are somewhere inside the circle.</p>
+
+      <ul class="grid photos">
+        @for (photo of challenge.photos; track $index) {
+          <li class="card">
+            <img [src]="photo.photoUrl" alt="Hidden point {{ $index + 1 }}" />
+            @if (photo.isDiscovered) {
+              <p><span class="badge">Discovered</span></p>
+            } @else {
+              <p class="meta">Not discovered yet</p>
+            }
+          </li>
+        } @empty {
+          <li class="meta">This challenge has no hidden points.</li>
+        }
+      </ul>
+    }
+
+    @if (current.quiz || current.locationChallenge) {
+      <app-map [pins]="pins()" [circle]="circle()" />
+    }
+
+    @if (current.locationChallenge) {
+      <div class="actions">
+        <button
+          class="button button--primary"
+          type="button"
+          [disabled]="pending()"
+          (click)="checkLocation()"
+        >
+          Check location
+        </button>
+        <a routerLink="/exploration/simulator">Set your position</a>
+      </div>
+    }
+
+    <!-- Outside the location challenge block, so the message stays after the team moves on. -->
+    @if (checkError()) {
+      <p class="error">{{ checkError() }}</p>
+    }
+    @if (checkSuccess()) {
+      <p class="success">{{ checkSuccess() }}</p>
+    }
+  }
+</div>

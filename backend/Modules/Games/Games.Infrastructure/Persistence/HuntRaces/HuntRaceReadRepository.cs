@@ -74,6 +74,7 @@ internal sealed class HuntRaceReadRepository : IHuntRaceReadRepository
                         team.Name,
                         team.Members.Any(member => member.UserId == userId) ? team.Code : null,
                         team.CaptainId,
+                        team.IsExcluded,
                         team.Members
                             .OrderBy(member => member.JoinedAt)
                             .Select(member => new TeamMemberDto(member.UserId, null, member.JoinedAt))
@@ -106,6 +107,25 @@ internal sealed class HuntRaceReadRepository : IHuntRaceReadRepository
                     race.Schedule.DurationInMinutes,
                     race.MaxTeams,
                     new LocationDto(hunt.Quiz!.Location.Latitude, hunt.Quiz.Location.Longitude)))
+            .ToListAsync();
+    }
+
+    // The races of the teams the player is in, so a member can find a race again once it is running.
+    public Task<List<MyRaceDto>> GetMineAsync(Guid userId)
+    {
+        return _dbContext.HuntRaces
+            .Where(race => race.Status != RaceStatus.Cancelled
+                && race.Teams.Any(team => team.Members.Any(member => member.UserId == userId)))
+            .OrderByDescending(race => race.Schedule.StartsAt)
+            .Select(race => new MyRaceDto(
+                race.Id,
+                _dbContext.TreasureHunts
+                    .Where(hunt => hunt.Id == race.HuntId)
+                    .Select(hunt => hunt.Name)
+                    .FirstOrDefault()!,
+                race.Name,
+                race.Schedule.StartsAt,
+                race.Status))
             .ToListAsync();
     }
 }

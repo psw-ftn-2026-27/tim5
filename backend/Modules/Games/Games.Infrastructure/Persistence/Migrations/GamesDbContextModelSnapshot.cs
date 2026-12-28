@@ -64,6 +64,9 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("HuntRaceId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsExcluded")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -267,6 +270,51 @@ namespace Games.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("SocialChallenges", "games");
+                });
+
+            modelBuilder.Entity("Games.Domain.TeamRuns.TeamRun", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("AreaRadius")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime?>("ArrivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<Guid[]>("DiscoveredPointIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<Guid>("HuntId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("MemberIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<int?>("Place")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("RaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SolvedChallengeCount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RaceId");
+
+                    b.HasIndex("TeamId")
+                        .IsUnique();
+
+                    b.ToTable("TeamRuns", "games");
                 });
 
             modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>
@@ -748,6 +796,61 @@ namespace Games.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Window")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Games.Domain.TeamRuns.TeamRun", b =>
+                {
+                    b.OwnsOne("Games.Domain.TeamRuns.RaceBadge", "Badge", b1 =>
+                        {
+                            b1.Property<Guid>("TeamRunId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTime>("AwardedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<string>("HuntName")
+                                .IsRequired()
+                                .HasColumnType("text");
+
+                            b1.Property<int>("Place")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("TeamRunId");
+
+                            b1.ToTable("TeamRuns", "games");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TeamRunId");
+                        });
+
+                    b.OwnsMany("Games.Domain.TeamRuns.SolvedStep", "Steps", b1 =>
+                        {
+                            b1.Property<Guid>("TeamRunId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("SolvedAt");
+
+                            b1.Property<int>("StepNumber");
+
+                            b1.Property<Guid>("UserId");
+
+                            b1.HasKey("TeamRunId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TeamRuns", "games");
+
+                            b1
+                                .ToJson("Steps")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TeamRunId");
+                        });
+
+                    b.Navigation("Badge");
+
+                    b.Navigation("Steps");
                 });
 
             modelBuilder.Entity("Games.Domain.TreasureHuntAttempts.TreasureHuntAttempt", b =>

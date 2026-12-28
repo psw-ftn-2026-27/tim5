@@ -10,6 +10,7 @@ public sealed class HuntRace : AggregateRoot
 {
     private const int MinTeams = 2;
     private const int MaxTeamsLimit = 10;
+    private const int MinMembersToTakePart = 2;
 
     private readonly List<RaceTeam> _teams = [];
 
@@ -68,6 +69,50 @@ public sealed class HuntRace : AggregateRoot
         }
 
         Status = RaceStatus.Cancelled;
+    }
+
+    // The start and finish jobs may run late or more than once, so RaceStarter and RaceFinisher ask these first.
+    public bool IsDueToStart(DateTime now)
+    {
+        return Status == RaceStatus.Scheduled && now >= Schedule.StartsAt;
+    }
+
+    public bool IsDueToFinish(DateTime now)
+    {
+        return Status == RaceStatus.Running && now >= Schedule.EndsAt;
+    }
+
+    // Called by RaceStarter, which checks the hunt. A team with fewer than 2 members does not take part,
+    // and a race in which fewer than 2 teams take part is cancelled.
+    public void Start(DateTime now)
+    {
+        if (!IsDueToStart(now))
+        {
+            throw new DomainException("Only a scheduled race whose start has come can be started.");
+        }
+
+        foreach (var team in _teams.Where(team => team.Members.Count < MinMembersToTakePart))
+        {
+            team.Exclude();
+        }
+        if (_teams.Count(team => !team.IsExcluded) < MinTeams)
+        {
+            Status = RaceStatus.Cancelled;
+            return;
+        }
+
+        Status = RaceStatus.Running;
+    }
+
+    // Called by RaceFinisher, which ranks the teams. A race finishes only once its duration has passed.
+    public void Finish(DateTime now)
+    {
+        if (!IsDueToFinish(now))
+        {
+            throw new DomainException("Only a running race whose time is up can be finished.");
+        }
+
+        Status = RaceStatus.Finished;
     }
 
     // Called by RaceEntry, which checks the player's solo attempts of the hunt.

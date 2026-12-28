@@ -13,6 +13,8 @@ import { PlayerProgress } from './progress-viewing/player-progress/player-progre
 import { CreateQuiz } from './quiz-authoring/create-quiz/create-quiz';
 import { EditQuiz } from './quiz-authoring/edit-quiz/edit-quiz';
 import { QuizList } from './quiz-authoring/quiz-list/quiz-list';
+import { RacePlay } from './race-playing/race-play/race-play';
+import { RaceResults } from './race-playing/race-results/race-results';
 import { OpenRace } from './race-registration/open-race/open-race';
 import { OpenRaceList } from './race-registration/open-race-list/open-race-list';
 import { CreateRace } from './race-scheduling/create-race/create-race';
@@ -62,4 +64,6 @@ export const gamesRoutes: Routes = [
   { path: 'races/:id/edit', component: EditRace },
   { path: 'open-races', component: OpenRaceList },
   { path: 'open-races/:id', component: OpenRace },
+  { path: 'open-races/:id/play', component: RacePlay },
+  { path: 'open-races/:id/results', component: RaceResults },
 ];
