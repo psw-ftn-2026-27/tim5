@@ -251,3 +251,12 @@ export interface OfferedBundleDto {
   price: number;
   products: BundleProductDto[];
 }
+
+export interface CommissionDto {
+  rate: number;
+  effectiveFrom: string | null;
+}
+
+export interface ChangeCommissionDto {
+  rate: number;
+}
