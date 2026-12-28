@@ -46,6 +46,10 @@ public sealed class BenefitCalculator
             }
         }
 
+        var pricesBeforeGiftCard = items
+            .Select((item, index) => new { item.EntityId, price = adjustedPrices[index] })
+            .ToDictionary(line => line.EntityId, line => line.price);
+
         var giftCardDiscount = 0;
         Guid? appliedGiftCardId = null;
         string? giftCardMessage = null;
@@ -82,6 +86,7 @@ public sealed class BenefitCalculator
             giftCardDiscount,
             total,
             walletItems,
+            pricesBeforeGiftCard,
             couponMessage,
             giftCardMessage);
     }

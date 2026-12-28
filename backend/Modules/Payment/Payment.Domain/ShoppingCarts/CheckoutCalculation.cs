@@ -8,5 +8,6 @@ public sealed record CheckoutCalculation(
     int GiftCardDiscount,
     int Total,
     IReadOnlyList<Payment.Domain.Wallets.PurchaseItem> WalletItems,
+    IReadOnlyDictionary<Guid, int> PricesBeforeGiftCard,
     string? CouponMessage,
     string? GiftCardMessage);

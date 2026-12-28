@@ -26,6 +26,10 @@ using Payment.Application.WalletReading;
 using Payment.Application.Wallets;
 using Payment.Application.Purchases;
 using Payment.Application.PlatformCommissions;
+using Payment.Application.EarningEntries;
+using Payment.Application.EarningsStatements;
+using Payment.Application.EarningsTracking;
+using Payment.Application.StatementIssuing;
 using Payment.Contracts;
 using Payment.Infrastructure.Persistence;
 using Payment.Infrastructure.Persistence.Bundles;
@@ -39,6 +43,8 @@ using Payment.Infrastructure.Persistence.PurchaseTokens;
 using Payment.Infrastructure.Persistence.Wallets;
 using Payment.Infrastructure.Persistence.Purchases;
 using Payment.Infrastructure.Persistence.PlatformCommissions;
+using Payment.Infrastructure.Persistence.EarningEntries;
+using Payment.Infrastructure.Persistence.EarningsStatements;
 using Shared.Infrastructure;
 using Shared.Jobs.Contracts;
 
@@ -74,6 +80,9 @@ public static class PaymentModuleExtensions
         services.AddScoped<IPurchasedBundleRepository, PurchasedBundleRepository>();
         services.AddScoped<IPurchasedBundleReadRepository, PurchasedBundleReadRepository>();
         services.AddScoped<IPlatformCommissionRepository, PlatformCommissionRepository>();
+        services.AddScoped<IEarningEntryRepository, EarningEntryRepository>();
+        services.AddScoped<IEarningsStatementRepository, EarningsStatementRepository>();
+        services.AddScoped<IEarningsStatementReadRepository, EarningsStatementReadRepository>();
 
         services.AddScoped<WalletReadingQueries>();
         services.AddScoped<GiftCardPurchasingService>();
@@ -100,9 +109,14 @@ public static class PaymentModuleExtensions
         services.AddScoped<Payment.Domain.Discounts.DiscountComparisonPeriods>();
         services.AddScoped<CommissioningService>();
         services.AddScoped<CommissioningQueries>();
+        services.AddScoped<Payment.Domain.EarningEntries.EarningsSplitter>();
+        services.AddScoped<Payment.Domain.EarningsStatements.StatementIssuer>();
+        services.AddScoped<EarningsTrackingService>();
+        services.AddScoped<EarningsTrackingQueries>();
 
         services.AddScoped<IJobHandler, DiscountStartJobHandler>();
         services.AddScoped<IJobHandler, DiscountEndJobHandler>();
+        services.AddScoped<IPeriodicJobHandler, StatementIssuingJobHandler>();
 
         services.AddScoped<IPaymentApi, PaymentApi>();
 

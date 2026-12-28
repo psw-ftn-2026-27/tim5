@@ -3,7 +3,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Payment.Application.StatementIssuing;
 using Payment.Domain.Products;
+using Shared.Jobs.Contracts;
 
 namespace Payment.Infrastructure.Persistence;
 
@@ -28,6 +30,9 @@ internal sealed class PaymentModuleInitializer : IHostedService
 
         var dbContext = scope.ServiceProvider.GetRequiredService<PaymentDbContext>();
         await dbContext.Database.MigrateAsync();
+
+        var jobScheduler = scope.ServiceProvider.GetRequiredService<IJobScheduler>();
+        jobScheduler.DefinePeriodicJob(StatementIssuingJobHandler.JobKind, StatementIssuingJobHandler.Interval);
 
         if (SeedsDemoContent())
         {

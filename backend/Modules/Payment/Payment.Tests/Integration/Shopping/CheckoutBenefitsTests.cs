@@ -76,6 +76,30 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Paying_with_a_gift_card_stores_each_earning_entry_at_its_price_before_the_gift_card_with_a_commission_of_twenty()
+    {
+        var cart = ShoppingCartSeed.BuyersCartWithEnoughEC;
+        var card = GiftCardSeed.CheckoutCardForBuyer;
+        var discountedPrice = DiscountSeed.ActiveDiscountOfExplorer.Percentage.ApplyTo(ProductSeed.SecondPaidTour.Price).Value;
+        var client = Factory.CreateClientFor(cart.TouristId, "explorer");
+
+        var response = await client.PostAsJsonAsync(
+            "/api/payment/cart/checkout",
+            new CheckoutBenefitsDto(null, card.Id, CurrentTotalOfBuyersCart));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var purchaseId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
+        using var assertContext = Factory.CreateContext<PaymentDbContext>();
+        assertContext.EarningEntries
+            .Where(entry => entry.PurchaseId == purchaseId)
+            .Select(entry => new { entry.ProductId, entry.PaidPrice, Commission = entry.Commission.Value, entry.AuthorShare })
+            .ToList()
+            .Should().BeEquivalentTo([
+                new { ProductId = ProductSeed.PaidTour.EntityId, PaidPrice = 150, Commission = 20, AuthorShare = 120 },
+                new { ProductId = ProductSeed.SecondPaidTour.EntityId, PaidPrice = discountedPrice, Commission = 20, AuthorShare = discountedPrice * 80 / 100 }]);
+    }
+
+    [Fact]
     public async Task Buyer_checks_out_for_zero_EC_without_a_wallet_transaction()
     {
         var cart = ShoppingCartSeed.BuyersCartWithEnoughEC;
