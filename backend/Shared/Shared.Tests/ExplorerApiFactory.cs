@@ -157,6 +157,10 @@ public abstract class ExplorerApiFactory : WebApplicationFactory<Program>
         connection.Open();
 
         using var command = connection.CreateCommand();
+        // dotnet test starts every test assembly at once, and PostgreSQL runs their DROP and CREATE
+        // DATABASE one after another. A longer timeout (in seconds) than Npgsql's 30 lets an assembly
+        // wait its turn instead of failing all its integration tests.
+        command.CommandTimeout = 120;
         command.CommandText = $"DROP DATABASE IF EXISTS \"{_connection.Database}\" WITH (FORCE)";
         command.ExecuteNonQuery();
         command.CommandText = $"CREATE DATABASE \"{_connection.Database}\"";

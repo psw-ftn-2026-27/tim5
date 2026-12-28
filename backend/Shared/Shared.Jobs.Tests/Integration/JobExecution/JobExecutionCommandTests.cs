@@ -46,6 +46,23 @@ public class JobExecutionCommandTests : BaseIntegrationTest
         stored.ExecutedAt.Should().Be(seeded.ExecutedAt);
     }
 
+    // Hangfire retries a job whose handler threw, so the job must still be scheduled for the retry to run.
+    [Fact]
+    public async Task Job_whose_handler_fails_stays_scheduled_so_it_can_run_again()
+    {
+        var seeded = ScheduledJobSeed.ScheduledFailingRecordingJob;
+        using var scope = Factory.Services.CreateScope();
+        var executionService = scope.ServiceProvider.GetRequiredService<JobExecutionService>();
+
+        var executing = () => executionService.ExecuteJobAsync(seeded.Kind, seeded.SubjectId);
+
+        await executing.Should().ThrowAsync<InvalidOperationException>();
+        using var assertContext = Factory.CreateContext<JobsDbContext>();
+        var stored = assertContext.ScheduledJobs.Single(job => job.Id == seeded.Id);
+        stored.Status.Should().Be(ScheduledJobStatus.Scheduled);
+        stored.ExecutedAt.Should().BeNull();
+    }
+
     // FailJob has no HTTP entry point either; Hangfire calls it once a job has used up its retries.
     [Fact]
     public async Task Recording_a_failure_turns_a_scheduled_job_into_a_failed_job()

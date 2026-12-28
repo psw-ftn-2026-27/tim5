@@ -37,6 +37,12 @@ internal static class ScheduledJobSeed
         new DateTime(2026, 11, 22, 9, 0, 0, DateTimeKind.Utc),
         "900005");
 
+    public static readonly ScheduledJob ScheduledFailingRecordingJob = new(
+        RecordingJobHandler.RecordingKind,
+        RecordingJobHandler.FailingSubjectId,
+        new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc),
+        "900006");
+
     static ScheduledJobSeed()
     {
         ExecutedDemoJob.MarkExecuted(new DateTime(2026, 11, 20, 9, 0, 5, DateTimeKind.Utc));
@@ -44,5 +50,5 @@ internal static class ScheduledJobSeed
         FailedDemoJob.MarkFailed();
     }
 
-    public static ScheduledJob[] All => [ScheduledDemoJob, ExecutedDemoJob, ScheduledRecordingJob, ExecutedRecordingJob, FailedDemoJob];
+    public static ScheduledJob[] All => [ScheduledDemoJob, ExecutedDemoJob, ScheduledRecordingJob, ExecutedRecordingJob, FailedDemoJob, ScheduledFailingRecordingJob];
 }
