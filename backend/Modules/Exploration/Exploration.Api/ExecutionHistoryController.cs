@@ -26,6 +26,12 @@ public sealed class ExecutionHistoryController : ControllerBase
         return await _historyQueries.GetHistoryAsync(User.GetUserId(), page, pageSize);
     }
 
+    [HttpGet("statistics")]
+    public async Task<ActionResult<ExplorationStatisticsDto>> GetExplorationStatistics()
+    {
+        return await _historyQueries.GetExplorationStatisticsAsync(User.GetUserId());
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ExecutionDetailsDto>> GetExecution(Guid id)
     {

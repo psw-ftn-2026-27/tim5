@@ -186,6 +186,67 @@ public class ExecutionHistoryQueryTests : BaseIntegrationTest
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    // The tourist has a completed, an abandoned and an active execution, and other tourists have executions on the same tours.
+    [Fact]
+    public async Task Statistics_cover_only_the_executions_of_the_tourist()
+    {
+        var touristId = TourExecutionSeed.CompletedFortressOfTouristWhoFinished.TouristId;
+        var client = Factory.CreateClientFor(touristId, "explorer");
+
+        var statistics = await client.GetFromJsonAsync<ExplorationStatisticsDto>("/api/exploration/executions/statistics", JsonOptions);
+
+        var now = DateTime.UtcNow;
+        var executions = TourExecutionSeed.All.Where(execution => execution.TouristId == touristId).ToList();
+        var completed = executions.Where(execution => execution.Status == TourExecutionStatus.Completed).ToList();
+        var abandoned = executions.Count(execution => execution.IsAbandonedAt(now));
+        statistics!.Completed.Should().Be(completed.Count);
+        statistics.Abandoned.Should().Be(abandoned);
+        statistics.CompletionPercentage.Should().BeApproximately(completed.Count * 100.0 / (completed.Count + abandoned), 0.001);
+        statistics.DistanceCoveredInKilometers.Should().BeApproximately(
+            executions.Sum(execution => execution.DistanceCovered() ?? 0) / 1000, 0.000001);
+        statistics.AverageDurationInMinutes.Should().BeApproximately(
+            completed.Average(execution => execution.Duration().TotalMinutes), 0.001);
+        statistics.FavouriteTags.Should().BeEquivalentTo(TourSeed.All
+            .Where(tour => completed.Any(execution => execution.TourId == tour.Id))
+            .SelectMany(tour => tour.Tags)
+            .Distinct());
+    }
+
+    [Fact]
+    public async Task Tourist_without_executions_sees_zeros_without_an_average_duration_or_favourite_tags()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var statistics = await client.GetFromJsonAsync<ExplorationStatisticsDto>("/api/exploration/executions/statistics", JsonOptions);
+
+        statistics!.Completed.Should().Be(0);
+        statistics.Abandoned.Should().Be(0);
+        statistics.CompletionPercentage.Should().Be(0);
+        statistics.DistanceCoveredInKilometers.Should().Be(0);
+        statistics.AverageDurationInMinutes.Should().BeNull();
+        statistics.FavouriteTags.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_see_exploration_statistics()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/exploration/executions/statistics");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_see_exploration_statistics()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync("/api/exploration/executions/statistics");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
     private static LocationDto ToDto(Domain.Tours.Location location)
     {
         return new LocationDto(location.Latitude, location.Longitude);

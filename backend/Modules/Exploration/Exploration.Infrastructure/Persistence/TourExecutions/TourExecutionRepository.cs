@@ -29,6 +29,11 @@ internal sealed class TourExecutionRepository : ITourExecutionRepository
         return _dbContext.TourExecutions.Where(execution => execution.TourId == tourId).ToListAsync();
     }
 
+    public Task<List<TourExecution>> GetByTouristAsync(Guid touristId)
+    {
+        return _dbContext.TourExecutions.Where(execution => execution.TouristId == touristId).ToListAsync();
+    }
+
     public Task<List<TourExecution>> GetByTouristAndTourAsync(Guid touristId, Guid tourId)
     {
         return _dbContext.TourExecutions

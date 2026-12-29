@@ -3,6 +3,43 @@
 
   <h1>Tour history</h1>
 
+  <section class="stack">
+    <h2>Your statistics</h2>
+
+    @if (statistics.isLoading() && !statistics.hasValue()) {
+      <p class="meta">Loading your statistics...</p>
+    } @else if (statistics.error()) {
+      <p class="error">Could not load your statistics.</p>
+    } @else if (statistics.value(); as summary) {
+      <dl class="summary">
+        <div>
+          <dt>Completed</dt>
+          <dd>{{ summary.completed }}</dd>
+        </div>
+        <div>
+          <dt>Abandoned</dt>
+          <dd>{{ summary.abandoned }}</dd>
+        </div>
+        <div>
+          <dt>Completion</dt>
+          <dd>{{ percent(summary.completionPercentage) }}</dd>
+        </div>
+        <div>
+          <dt>Distance covered</dt>
+          <dd>{{ kilometres(summary.distanceCoveredInKilometers) }}</dd>
+        </div>
+        <div>
+          <dt>Average duration</dt>
+          <dd>{{ averageMinutes(summary.averageDurationInMinutes) }}</dd>
+        </div>
+        <div>
+          <dt>Favourite tags</dt>
+          <dd>{{ tags(summary.favouriteTags) }}</dd>
+        </div>
+      </dl>
+    }
+  </section>
+
   @if (executions.isLoading() && !executions.hasValue()) {
     <p class="meta">Loading your tour history...</p>
   } @else if (executions.error()) {

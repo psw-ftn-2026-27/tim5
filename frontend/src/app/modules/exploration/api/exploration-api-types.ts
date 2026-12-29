@@ -314,6 +314,17 @@ export interface ExecutionHistoryItemDto {
   canBeContinued: boolean;
 }
 
+// Covers all of the explorer's executions, whatever page of the history is shown. Without a
+// completed execution there is no average duration and no favourite tag.
+export interface ExplorationStatisticsDto {
+  completed: number;
+  abandoned: number;
+  completionPercentage: number;
+  distanceCoveredInKilometers: number;
+  averageDurationInMinutes: number | null;
+  favouriteTags: string[];
+}
+
 export interface ReachedKeyPointDto {
   keyPointId: string;
   name: string;
