@@ -25,7 +25,7 @@ const pageSize = 20;
 export class TourList {
   protected readonly auth = inject(Auth);
 
-  private readonly isExplorer = computed(() => this.auth.user()?.roles.includes('explorer') ?? false);
+  protected readonly isExplorer = computed(() => this.auth.user()?.roles.includes('explorer') ?? false);
 
   // Only an explorer can have an active tour. Any error, including 404 (no active tour), hides the link.
   protected readonly activeExecution = httpResource<ActiveTourExecutionDto>(() =>

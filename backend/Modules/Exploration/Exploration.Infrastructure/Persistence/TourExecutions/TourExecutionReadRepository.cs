@@ -1,8 +1,10 @@
+using Exploration.Application.ExecutionHistory;
 using Exploration.Application.TourExecution;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.Tours;
 using Exploration.Domain.TourExecutions;
 using Microsoft.EntityFrameworkCore;
+using Shared.Domain;
 
 namespace Exploration.Infrastructure.Persistence.TourExecutions;
 
@@ -50,5 +52,48 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                             executionTour.Tour.KeyPoints.First(keyPoint => keyPoint.Id == completed.KeyPointId).Secret))
                         .ToList()))
             .FirstOrDefaultAsync();
+    }
+
+    // The status and the duration repeat TourExecution.IsAbandonedAt and TourExecution.Duration,
+    // because a list is projected rather than loaded as aggregates.
+    public async Task<PageResult<ExecutionHistoryItemDto>> GetHistoryAsync(Guid touristId, int page, int pageSize, DateTime now)
+    {
+        var inactiveBefore = now - TourExecution.InactivityLimit;
+        var executions = _dbContext.TourExecutions.Where(execution => execution.TouristId == touristId);
+
+        var totalCount = await executions.CountAsync();
+        var rows = await executions
+            .Join(
+                _dbContext.Tours,
+                execution => execution.TourId,
+                tour => tour.Id,
+                (execution, tour) => new
+                {
+                    execution.Id,
+                    execution.TourId,
+                    TourName = tour.Name,
+                    Status = execution.Status == TourExecutionStatus.Active && execution.LastActivity < inactiveBefore
+                        ? TourExecutionStatus.Abandoned
+                        : execution.Status,
+                    execution.StartedAt,
+                    execution.LastActivity,
+                    execution.CompletionPercentage
+                })
+            .OrderByDescending(row => row.StartedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        var items = rows
+            .Select(row => new ExecutionHistoryItemDto(
+                row.Id,
+                row.TourId,
+                row.TourName,
+                row.Status,
+                row.StartedAt,
+                (row.LastActivity - row.StartedAt).TotalMinutes,
+                row.CompletionPercentage))
+            .ToList();
+        return new PageResult<ExecutionHistoryItemDto>(items, totalCount);
     }
 }

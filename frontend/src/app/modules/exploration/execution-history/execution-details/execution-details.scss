@@ -1,0 +1,40 @@
+// Pages of the Exploration module use the module's own accent.
+:host {
+  --color-accent: var(--color-accent-exploration);
+  --color-accent-text: var(--color-accent-exploration-text);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.summary dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.summary dd {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+.key-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card h3,
+.card p {
+  margin: 0;
+}
+
+.card > * + * {
+  margin-top: var(--space-2);
+}

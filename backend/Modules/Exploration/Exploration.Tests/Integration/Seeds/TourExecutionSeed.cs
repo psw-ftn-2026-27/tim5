@@ -15,6 +15,7 @@ internal static class TourExecutionSeed
     public static readonly Domain.TourExecutions.TourExecution ActiveFortressWithClockTowerCompletedOfTouristOnFortress;
     public static readonly Domain.TourExecutions.TourExecution AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned;
     public static readonly Domain.TourExecutions.TourExecution CompletedFortressOfTouristWhoFinished;
+    public static readonly Domain.TourExecutions.TourExecution AbandonedOldTownOfTouristWhoFinished;
 
     // Reviewing depends on how recent the last activity is, so these two executions are seeded relative to now.
     public static readonly Domain.TourExecutions.TourExecution RecentHalfOfOldTownOfReviewerWithoutReview;
@@ -27,6 +28,9 @@ internal static class TourExecutionSeed
             TourSeed.PublishedFortressWithSecrets.Id,
             new Location(45.2517, 19.8620),
             new DateTime(2026, 11, 17, 9, 0, 0, DateTimeKind.Utc));
+        ActiveFortressWithClockTowerCompletedOfTouristOnFortress.RecordPosition(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Location,
+            new DateTime(2026, 11, 17, 9, 1, 0, DateTimeKind.Utc));
         ActiveFortressWithClockTowerCompletedOfTouristOnFortress.CompleteKeyPoint(
             TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Id,
             new DateTime(2026, 11, 17, 9, 1, 0, DateTimeKind.Utc),
@@ -38,40 +42,68 @@ internal static class TourExecutionSeed
             TourSeed.PublishedFortressWithSecrets.Id,
             new Location(45.2517, 19.8620),
             new DateTime(2026, 11, 16, 13, 0, 0, DateTimeKind.Utc));
+        AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned.RecordPosition(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Location,
+            new DateTime(2026, 11, 16, 13, 1, 0, DateTimeKind.Utc));
         AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned.CompleteKeyPoint(
             TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Id,
             new DateTime(2026, 11, 16, 13, 1, 0, DateTimeKind.Utc),
             false,
             TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
-        AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned.Abandon(new DateTime(2026, 11, 16, 13, 30, 0, DateTimeKind.Utc));
+        AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned.RecordPosition(
+            new Location(45.2524, 19.8628),
+            new DateTime(2026, 11, 16, 13, 20, 0, DateTimeKind.Utc));
+        AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned.Abandon();
 
         CompletedFortressOfTouristWhoFinished = new(
             Guid.Parse("00000000-0000-0000-0008-000000000008"),
             TourSeed.PublishedFortressWithSecrets.Id,
             new Location(45.2517, 19.8620),
             new DateTime(2026, 11, 15, 10, 0, 0, DateTimeKind.Utc));
+        CompletedFortressOfTouristWhoFinished.RecordPosition(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Location,
+            new DateTime(2026, 11, 15, 10, 5, 0, DateTimeKind.Utc));
         CompletedFortressOfTouristWhoFinished.CompleteKeyPoint(
             TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Id,
             new DateTime(2026, 11, 15, 10, 5, 0, DateTimeKind.Utc),
             false,
             TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
+        CompletedFortressOfTouristWhoFinished.RecordPosition(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[1].Location,
+            new DateTime(2026, 11, 15, 10, 30, 0, DateTimeKind.Utc));
         CompletedFortressOfTouristWhoFinished.CompleteKeyPoint(
             TourSeed.PublishedFortressWithSecrets.KeyPoints[1].Id,
             new DateTime(2026, 11, 15, 10, 30, 0, DateTimeKind.Utc),
             false,
             TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
+        CompletedFortressOfTouristWhoFinished.RecordPosition(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[2].Location,
+            new DateTime(2026, 11, 15, 11, 0, 0, DateTimeKind.Utc));
         CompletedFortressOfTouristWhoFinished.CompleteKeyPoint(
             TourSeed.PublishedFortressWithSecrets.KeyPoints[2].Id,
             new DateTime(2026, 11, 15, 11, 0, 0, DateTimeKind.Utc),
             true,
             TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
 
+        // Started after the completed fortress execution of the same tourist, so it is the newer one.
+        AbandonedOldTownOfTouristWhoFinished = new(
+            CompletedFortressOfTouristWhoFinished.TouristId,
+            TourSeed.PublishedOldTown.Id,
+            new Location(45.2540, 19.8470),
+            new DateTime(2026, 11, 20, 10, 0, 0, DateTimeKind.Utc));
+        AbandonedOldTownOfTouristWhoFinished.RecordPosition(
+            new Location(45.2545, 19.8460),
+            new DateTime(2026, 11, 20, 10, 10, 0, DateTimeKind.Utc));
+        AbandonedOldTownOfTouristWhoFinished.Abandon();
+
         RecentHalfOfOldTownOfReviewerWithoutReview = new(
             TourPurchaseSeed.OldTownBoughtByReviewerWithoutReview.TouristId,
             TourSeed.PublishedOldTown.Id,
             new Location(45.2551, 19.8451),
             DateTime.UtcNow.AddHours(-2));
-        RecentHalfOfOldTownOfReviewerWithoutReview.RecordActivity(DateTime.UtcNow.AddHours(-1));
+        RecentHalfOfOldTownOfReviewerWithoutReview.RecordPosition(
+            TourSeed.PublishedOldTown.KeyPoints[0].Location,
+            DateTime.UtcNow.AddHours(-1));
         RecentHalfOfOldTownOfReviewerWithoutReview.CompleteKeyPoint(
             TourSeed.PublishedOldTown.KeyPoints[0].Id,
             DateTime.UtcNow.AddHours(-1),
@@ -83,7 +115,9 @@ internal static class TourExecutionSeed
             TourSeed.PublishedOldTown.Id,
             new Location(45.2551, 19.8451),
             DateTime.UtcNow.AddHours(-2));
-        RecentHalfOfOldTownOfReviewerWithReview.RecordActivity(DateTime.UtcNow.AddHours(-1));
+        RecentHalfOfOldTownOfReviewerWithReview.RecordPosition(
+            TourSeed.PublishedOldTown.KeyPoints[0].Location,
+            DateTime.UtcNow.AddHours(-1));
         RecentHalfOfOldTownOfReviewerWithReview.CompleteKeyPoint(
             TourSeed.PublishedOldTown.KeyPoints[0].Id,
             DateTime.UtcNow.AddHours(-1),
@@ -94,6 +128,7 @@ internal static class TourExecutionSeed
     public static Domain.TourExecutions.TourExecution[] All =>
         [ActiveOldTownOfTouristOnOldTown, ActiveFortressWithClockTowerCompletedOfTouristOnFortress,
             AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned, CompletedFortressOfTouristWhoFinished,
+            AbandonedOldTownOfTouristWhoFinished,
             RecentHalfOfOldTownOfReviewerWithoutReview,
             RecentHalfOfOldTownOfReviewerWithReview];
 }

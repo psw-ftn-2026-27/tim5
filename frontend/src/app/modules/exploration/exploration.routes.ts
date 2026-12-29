@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { ExecutionDetails } from './execution-history/execution-details/execution-details';
+import { ExecutionList } from './execution-history/execution-list/execution-list';
 import { CreateTour } from './tour-authoring/create-tour/create-tour';
 import { MyTours } from './tour-authoring/my-tours/my-tours';
 import { Simulator } from './position-simulator/simulator/simulator';
@@ -16,5 +18,7 @@ export const explorationRoutes: Routes = [
   { path: 'create', component: CreateTour },
   { path: 'simulator', component: Simulator },
   { path: 'execution', component: ActiveTour },
+  { path: 'history', component: ExecutionList },
+  { path: 'history/:id', component: ExecutionDetails },
   { path: ':id', component: TourPreview },
 ];

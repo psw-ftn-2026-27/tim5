@@ -65,6 +65,7 @@ public class TourProgressTests
 
         execution.CompletedKeyPoints.Should().BeEmpty();
         execution.LastActivity.Should().Be(CheckedAt);
+        execution.RecordedPositions[^1].Should().Be(new RecordedPosition(hundredMetersFromClockTower, CheckedAt));
     }
 
     [Fact]
@@ -91,5 +92,67 @@ public class TourProgressTests
         execution.Status.Should().Be(TourExecutionStatus.Completed);
         execution.EndedAt.Should().Be(CheckedAt);
         execution.CompletedKeyPoints.Select(completed => completed.KeyPointId).Should().Equal(tour.KeyPoints.Select(keyPoint => keyPoint.Id));
+    }
+
+    [Fact]
+    public void Abandoned_execution_missed_every_key_point_after_the_last_reached_one()
+    {
+        var tour = CreatePublishedTourWithThreeKeyPoints();
+        var execution = CreateActiveExecution(tour);
+        execution.CompleteKeyPoint(tour.KeyPoints[0].Id, StartedAt.AddMinutes(5), false, tour.KeyPoints.Count);
+        execution.Abandon();
+
+        var missed = TourProgress.MissedKeyPoints(execution, tour, CheckedAt);
+
+        missed.Should().Equal(tour.KeyPoints[1], tour.KeyPoints[2]);
+    }
+
+    [Fact]
+    public void Execution_abandoned_before_the_first_key_point_missed_every_key_point()
+    {
+        var tour = CreatePublishedTourWithThreeKeyPoints();
+        var execution = CreateActiveExecution(tour);
+        execution.Abandon();
+
+        var missed = TourProgress.MissedKeyPoints(execution, tour, CheckedAt);
+
+        missed.Should().Equal(tour.KeyPoints[0], tour.KeyPoints[1], tour.KeyPoints[2]);
+    }
+
+    [Fact]
+    public void Active_execution_without_activity_for_more_than_a_day_missed_the_key_points_after_the_last_reached_one()
+    {
+        var tour = CreatePublishedTourWithThreeKeyPoints();
+        var execution = CreateActiveExecution(tour);
+        execution.CompleteKeyPoint(tour.KeyPoints[0].Id, StartedAt.AddMinutes(5), false, tour.KeyPoints.Count);
+
+        var missed = TourProgress.MissedKeyPoints(execution, tour, StartedAt.AddHours(25));
+
+        missed.Should().Equal(tour.KeyPoints[1], tour.KeyPoints[2]);
+    }
+
+    [Fact]
+    public void Recently_active_execution_has_no_missed_key_points()
+    {
+        var tour = CreatePublishedTourWithThreeKeyPoints();
+        var execution = CreateActiveExecution(tour);
+
+        var missed = TourProgress.MissedKeyPoints(execution, tour, CheckedAt);
+
+        missed.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Completed_execution_has_no_missed_key_points()
+    {
+        var tour = CreatePublishedTourWithThreeKeyPoints();
+        var execution = CreateActiveExecution(tour);
+        execution.CompleteKeyPoint(tour.KeyPoints[0].Id, StartedAt.AddMinutes(5), false, tour.KeyPoints.Count);
+        execution.CompleteKeyPoint(tour.KeyPoints[1].Id, StartedAt.AddMinutes(15), false, tour.KeyPoints.Count);
+        execution.CompleteKeyPoint(tour.KeyPoints[2].Id, StartedAt.AddMinutes(25), true, tour.KeyPoints.Count);
+
+        var missed = TourProgress.MissedKeyPoints(execution, tour, StartedAt.AddHours(25));
+
+        missed.Should().BeEmpty();
     }
 }
