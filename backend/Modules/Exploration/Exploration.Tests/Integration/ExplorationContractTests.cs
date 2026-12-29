@@ -106,4 +106,33 @@ public class ExplorationContractTests : BaseIntegrationTest
 
         startLocations.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task Every_tourist_who_started_a_requested_tour_shows_whether_they_completed_it_and_their_rating()
+    {
+        var tourId = TourSeed.PublishedFortressWithSecrets.Id;
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var usage = await explorationApi.GetTourUsageAsync([tourId, Guid.NewGuid()]);
+
+        usage.Should().BeEquivalentTo(
+        [
+            new TourUsageDto(tourId, TourExecutionSeed.CompletedFortressOfTouristWhoFinished.TouristId, true, 5),
+            new TourUsageDto(tourId, TourExecutionSeed.ActiveFortressWithClockTowerCompletedOfTouristOnFortress.TouristId, false, 2),
+            new TourUsageDto(tourId, TourExecutionSeed.AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned.TouristId, false, null),
+            new TourUsageDto(tourId, TourExecutionSeed.RecentFortressWithClockTowerCompletedOfTouristOnRecentFortress.TouristId, false, null)
+        ]);
+    }
+
+    [Fact]
+    public async Task No_requested_tours_have_no_usage()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var usage = await explorationApi.GetTourUsageAsync([]);
+
+        usage.Should().BeEmpty();
+    }
 }

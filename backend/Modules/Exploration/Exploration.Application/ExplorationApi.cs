@@ -1,3 +1,4 @@
+using Exploration.Application.TourExecutions;
 using Exploration.Application.TouristPositions;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
@@ -8,11 +9,16 @@ public sealed class ExplorationApi : IExplorationApi
 {
     private readonly ITouristPositionReadRepository _positionReadRepository;
     private readonly ITourReadRepository _tourReadRepository;
+    private readonly ITourExecutionReadRepository _executionReadRepository;
 
-    public ExplorationApi(ITouristPositionReadRepository positionReadRepository, ITourReadRepository tourReadRepository)
+    public ExplorationApi(
+        ITouristPositionReadRepository positionReadRepository,
+        ITourReadRepository tourReadRepository,
+        ITourExecutionReadRepository executionReadRepository)
     {
         _positionReadRepository = positionReadRepository;
         _tourReadRepository = tourReadRepository;
+        _executionReadRepository = executionReadRepository;
     }
 
     public async Task<UserPositionDto?> GetCurrentPositionAsync(Guid userId)
@@ -55,5 +61,15 @@ public sealed class ExplorationApi : IExplorationApi
 
         var startLocations = await _tourReadRepository.GetStartLocationsAsync(tourIds);
         return startLocations.ToDictionary(startLocation => startLocation.TourId);
+    }
+
+    public async Task<IReadOnlyList<TourUsageDto>> GetTourUsageAsync(IReadOnlyCollection<Guid> tourIds)
+    {
+        if (tourIds.Count == 0)
+        {
+            return [];
+        }
+
+        return await _executionReadRepository.GetUsageAsync(tourIds);
     }
 }
