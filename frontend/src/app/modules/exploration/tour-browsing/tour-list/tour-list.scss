@@ -18,3 +18,10 @@ legend {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
+
+// The location fieldset holds the map at full width, so it stacks its parts instead of
+// laying them out in a row like the checkbox fieldsets.
+.location {
+  display: block;
+  padding: var(--space-3);
+}

@@ -24,6 +24,39 @@ namespace Exploration.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Exploration.Domain.LocationSearches.LocationSearch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<string[]>("Difficulties")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<Guid>("ExplorerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ResultCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("SearchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<List<string>>("Tags")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("UsedTitle")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExplorerId");
+
+                    b.ToTable("LocationSearches", "exploration");
+                });
+
             modelBuilder.Entity("Exploration.Domain.TourExecutions.TourExecution", b =>
                 {
                     b.Property<Guid>("Id")
@@ -220,6 +253,71 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("UploadedImages", "exploration");
+                });
+
+            modelBuilder.Entity("Exploration.Domain.LocationSearches.LocationSearch", b =>
+                {
+                    b.OwnsOne("Exploration.Domain.LocationSearches.PriceRange", "PriceRange", b1 =>
+                        {
+                            b1.Property<Guid>("LocationSearchId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int?>("Max")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("Min")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("LocationSearchId");
+
+                            b1.ToTable("LocationSearches", "exploration");
+
+                            b1.WithOwner()
+                                .HasForeignKey("LocationSearchId");
+                        });
+
+                    b.OwnsOne("Exploration.Domain.LocationSearches.SearchArea", "Area", b1 =>
+                        {
+                            b1.Property<Guid>("LocationSearchId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<double>("RadiusInKm")
+                                .HasColumnType("double precision");
+
+                            b1.HasKey("LocationSearchId");
+
+                            b1.ToTable("LocationSearches", "exploration");
+
+                            b1.WithOwner()
+                                .HasForeignKey("LocationSearchId");
+
+                            b1.OwnsOne("Exploration.Domain.Tours.Location", "Center", b2 =>
+                                {
+                                    b2.Property<Guid>("SearchAreaLocationSearchId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<double>("Latitude")
+                                        .HasColumnType("double precision");
+
+                                    b2.Property<double>("Longitude")
+                                        .HasColumnType("double precision");
+
+                                    b2.HasKey("SearchAreaLocationSearchId");
+
+                                    b2.ToTable("LocationSearches", "exploration");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("SearchAreaLocationSearchId");
+                                });
+
+                            b1.Navigation("Center")
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Area")
+                        .IsRequired();
+
+                    b.Navigation("PriceRange");
                 });
 
             modelBuilder.Entity("Exploration.Domain.TourExecutions.TourExecution", b =>
