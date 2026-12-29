@@ -20,6 +20,11 @@ public sealed record SalesPeriod
             throw new DomainException("A sales period cannot start after it ends.");
         }
 
+        if (to > today)
+        {
+            throw new DomainException("A sales period cannot end after today.");
+        }
+
         From = from;
         To = to;
     }
