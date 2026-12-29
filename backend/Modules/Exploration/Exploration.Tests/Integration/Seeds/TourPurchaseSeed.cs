@@ -46,9 +46,26 @@ internal static class TourPurchaseSeed
         TourSeed.PublishedOldTown.Id,
         new DateTime(2026, 11, 15, 14, 0, 0, DateTimeKind.Utc));
 
+    public static readonly PurchaseToken OldTownBoughtByOldTownAbandoner = new(
+        TouristPositionSeed.OldTownAbandonerAtLibertySquare.UserId,
+        TourSeed.PublishedOldTown.Id,
+        new DateTime(2026, 11, 15, 15, 0, 0, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken OldTownBoughtByOldTownAbandonerWithoutPosition = new(
+        Guid.Parse("00000000-0000-0000-0008-000000000012"),
+        TourSeed.PublishedOldTown.Id,
+        new DateTime(2026, 11, 15, 15, 5, 0, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken OldTownBoughtByLongAgoOldTownAbandoner = new(
+        TouristPositionSeed.LongAgoOldTownAbandonerAtLibertySquare.UserId,
+        TourSeed.PublishedOldTown.Id,
+        new DateTime(2026, 11, 15, 15, 10, 0, DateTimeKind.Utc));
+
     public static PurchaseToken[] All =>
         [OldTownBoughtByBuyerWithPosition, ArchivedSalasiBoughtByBuyerWithPosition,
             OldTownBoughtByBuyerWithoutPosition, OldTownBoughtByTouristOnOldTown,
             FortressBoughtByTouristOnFortress, FortressBoughtByBuyerWhoAbandoned,
-            OldTownBoughtByReviewerWithoutReview, OldTownBoughtByReviewerWithReview];
+            OldTownBoughtByReviewerWithoutReview, OldTownBoughtByReviewerWithReview,
+            OldTownBoughtByOldTownAbandoner, OldTownBoughtByOldTownAbandonerWithoutPosition,
+            OldTownBoughtByLongAgoOldTownAbandoner];
 }

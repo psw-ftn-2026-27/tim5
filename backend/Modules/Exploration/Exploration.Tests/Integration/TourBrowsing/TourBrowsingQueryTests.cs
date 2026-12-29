@@ -324,6 +324,24 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
         preview!.CompletedKeyPoints.Should().Equal(new CompletedKeyPointSecretDto(clockTower.Id, clockTower.Name, clockTower.Secret));
     }
 
+    public static TheoryData<Guid, bool> ActiveExecutionsByActivity => new()
+    {
+        { TourExecutionSeed.ActiveOldTownOfTouristOnOldTown.Id, false },
+        { TourExecutionSeed.RecentOldTownOfTouristOnRecentOldTown.Id, true }
+    };
+
+    [Theory]
+    [MemberData(nameof(ActiveExecutionsByActivity))]
+    public async Task Preview_counts_an_execution_as_active_only_within_a_day_of_its_last_activity(Guid executionId, bool hasActiveExecution)
+    {
+        var seeded = TourExecutionSeed.All.Single(execution => execution.Id == executionId);
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var preview = await client.GetFromJsonAsync<TourPreviewDto>($"/api/exploration/tours/published/{seeded.TourId}", JsonOptions);
+
+        preview!.HasActiveExecution.Should().Be(hasActiveExecution);
+    }
+
     [Fact]
     public async Task Anonymous_user_cannot_preview_a_tour()
     {

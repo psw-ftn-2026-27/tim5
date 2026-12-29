@@ -28,6 +28,20 @@ public sealed class TourExecutionController : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("tours/{tourId:guid}/resume")]
+    public async Task<ActionResult> Resume(Guid tourId)
+    {
+        await _executionService.ResumeAsync(User.GetUserId(), tourId);
+        return NoContent();
+    }
+
+    // Without an offer the response is empty.
+    [HttpGet("tours/{tourId:guid}/resume-offer")]
+    public async Task<ActionResult<ResumeOfferDto?>> GetResumeOffer(Guid tourId)
+    {
+        return await _executionQueries.GetResumeOfferAsync(User.GetUserId(), tourId);
+    }
+
     [HttpGet("active")]
     public async Task<ActionResult<ActiveTourExecutionDto>> GetActive()
     {

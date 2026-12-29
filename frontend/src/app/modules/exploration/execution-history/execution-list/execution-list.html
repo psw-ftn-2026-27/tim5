@@ -27,7 +27,12 @@
             @for (execution of current.items; track execution.id) {
               <tr>
                 <td>{{ execution.tourName }}</td>
-                <td><span class="badge">{{ execution.status }}</span></td>
+                <td>
+                  <span class="badge">{{ execution.status }}</span>
+                  @if (execution.canBeContinued) {
+                    <span class="badge">Can be continued</span>
+                  }
+                </td>
                 <td>{{ localDate(execution.startedAt) }}</td>
                 <td>{{ minutes(execution.durationInMinutes) }}</td>
                 <td>{{ percent(execution.completionPercentage) }}</td>

@@ -202,6 +202,13 @@ export interface ActiveTourExecutionDto {
   completedKeyPoints: CompletedKeyPointDto[];
 }
 
+// The server answers with an empty body when the explorer cannot continue an execution of the tour now.
+export interface ResumeOfferDto {
+  completedKeyPointCount: number;
+  keyPointCount: number;
+  resumableUntil: string;
+}
+
 // The place before the first key point has no key point, so its key point fields are null.
 export interface PlaceStatisticsDto {
   keyPointId: string | null;
@@ -304,6 +311,7 @@ export interface ExecutionHistoryItemDto {
   startedAt: string;
   durationInMinutes: number;
   completionPercentage: number;
+  canBeContinued: boolean;
 }
 
 export interface ReachedKeyPointDto {
@@ -320,6 +328,7 @@ export interface MissedKeyPointDto {
 }
 
 // The planned path and the missed key points are empty whenever the rules do not allow showing them.
+// The actual path is split into parts, a new one after every pause.
 export interface ExecutionDetailsDto {
   id: string;
   tourId: string;
@@ -328,7 +337,8 @@ export interface ExecutionDetailsDto {
   startedAt: string;
   durationInMinutes: number;
   completionPercentage: number;
-  actualPath: LocationDto[];
+  canBeContinued: boolean;
+  actualPath: LocationDto[][];
   distanceCoveredInMeters: number | null;
   reachedKeyPoints: ReachedKeyPointDto[];
   plannedPath: LocationDto[];

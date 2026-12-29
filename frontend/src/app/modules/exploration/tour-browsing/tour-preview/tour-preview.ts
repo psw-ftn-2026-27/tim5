@@ -8,6 +8,7 @@ import { MapPin, MapView } from '../../../../shared/map/map';
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   MyTourReviewDto,
+  ResumeOfferDto,
   TourPreviewDto,
   TourReviewDto,
   TourReviewSortOrder,
@@ -40,6 +41,12 @@ export class TourPreview {
   // Only an explorer writes reviews, so only an explorer loads the "Your review" section.
   protected readonly isExplorer = computed(
     () => this.auth.user()?.roles.includes('explorer') ?? false,
+  );
+
+  // Only an explorer runs tours, so only an explorer loads the offer to continue one. The server
+  // answers with an empty body when there is no offer, so the value is then null.
+  protected readonly resumeOffer = httpResource<ResumeOfferDto | null>(() =>
+    this.isExplorer() ? `/api/exploration/executions/tours/${this.id()}/resume-offer` : undefined,
   );
 
   protected readonly myReview = httpResource<MyTourReviewDto>(() =>
@@ -76,7 +83,7 @@ export class TourPreview {
 
   protected readonly pending = signal(false);
   protected readonly error = signal<string | null>(null);
-  // A 404 from starting means the explorer has not set a position yet, so the page links to the simulator.
+  // A 404 from starting or continuing means the explorer has not set a position yet, so the page links to the simulator.
   protected readonly needsPosition = signal(false);
 
   // The review form is open for a new review whenever the explorer has none; for an
@@ -112,6 +119,25 @@ export class TourPreview {
     } catch (failure) {
       this.needsPosition.set(failure instanceof HttpErrorResponse && failure.status === 404);
       this.error.set(serverMessage(failure, 'Could not start the tour.'));
+    } finally {
+      this.pending.set(false);
+    }
+  }
+
+  // After a failure both the tour and the offer are reloaded, because the offer is a query of
+  // its own and the old one would otherwise stay on the screen.
+  protected async resume(tourId: string): Promise<void> {
+    this.pending.set(true);
+    this.error.set(null);
+    this.needsPosition.set(false);
+    try {
+      await this.tourBrowsing.resumeTour(tourId);
+      await this.router.navigate(['/exploration/execution']);
+    } catch (failure) {
+      this.needsPosition.set(failure instanceof HttpErrorResponse && failure.status === 404);
+      this.error.set(serverMessage(failure, 'Could not continue the tour.'));
+      this.tour.reload();
+      this.resumeOffer.reload();
     } finally {
       this.pending.set(false);
     }

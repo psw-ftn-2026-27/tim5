@@ -45,11 +45,36 @@ public sealed class TourExecutionService
         }
 
         var isPurchased = await _paymentApi.HasPurchasedAsync(touristId, tourId);
-        var hasActiveExecution = await _executionRepository.GetActiveByTouristAsync(touristId) is not null;
+        var activeExecution = await _executionRepository.GetActiveByTouristAsync(touristId);
         var startPosition = new Location(position.Latitude, position.Longitude);
 
-        var execution = TourExecutionStarter.Start(touristId, tour, isPurchased, hasActiveExecution, startPosition, DateTime.UtcNow);
+        var execution = TourExecutionStarter.Start(touristId, tour, isPurchased, activeExecution, startPosition, DateTime.UtcNow);
         _executionRepository.Add(execution);
+        await _unitOfWork.SaveChangesAsync();
+    }
+
+    // Continues the tourist's last execution of the tour; another execution left without activity
+    // is closed in the same save.
+    public async Task ResumeAsync(Guid touristId, Guid tourId)
+    {
+        var tour = await _tourRepository.GetByIdAsync(tourId);
+        if (tour is null)
+        {
+            throw new NotFoundException($"Tour {tourId} does not exist.");
+        }
+
+        var position = await _positionReadRepository.GetByUserAsync(touristId);
+        if (position is null)
+        {
+            throw new NotFoundException("Set your position in the position simulator before continuing a tour.");
+        }
+
+        var isPurchased = await _paymentApi.HasPurchasedAsync(touristId, tourId);
+        var executions = await _executionRepository.GetByTouristAndTourAsync(touristId, tourId);
+        var activeExecution = await _executionRepository.GetActiveByTouristAsync(touristId);
+        var resumePosition = new Location(position.Latitude, position.Longitude);
+
+        TourExecutionStarter.Resume(tour, isPurchased, executions, activeExecution, resumePosition, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
     }
 

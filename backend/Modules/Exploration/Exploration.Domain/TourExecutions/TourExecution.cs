@@ -7,9 +7,11 @@ namespace Exploration.Domain.TourExecutions;
 public sealed class TourExecution : AggregateRoot
 {
     public static readonly TimeSpan InactivityLimit = TimeSpan.FromHours(24);
+    public static readonly TimeSpan ResumeLimit = TimeSpan.FromDays(7);
 
     private readonly List<CompletedKeyPoint> _completedKeyPoints = [];
     private readonly List<RecordedPosition> _recordedPositions = [];
+    private readonly List<Pause> _pauses = [];
 
     public Guid TouristId { get; private set; }
     public Guid TourId { get; private set; }
@@ -24,6 +26,9 @@ public sealed class TourExecution : AggregateRoot
     // In the order the tourist moved, starting from the start position. Empty for an execution
     // started before positions were recorded.
     public IReadOnlyList<RecordedPosition> RecordedPositions => _recordedPositions;
+
+    // One for every time the execution was continued, in order.
+    public IReadOnlyList<Pause> Pauses => _pauses;
 
     private TourExecution()
     {
@@ -48,13 +53,41 @@ public sealed class TourExecution : AggregateRoot
         _recordedPositions.Add(new RecordedPosition(startPosition, startedAt));
     }
 
-    // Called by TourProgress on every position check.
+    // Called by TourProgress on every position check. An execution left without activity for longer
+    // than the limit is not brought back by a position check; the tourist has to continue it.
     public void RecordPosition(Location position, DateTime at)
     {
         EnsureActive();
+        if (IsAbandonedAt(at))
+        {
+            throw new DomainException("This tour has been without activity for too long. Continue it from the tour preview.");
+        }
 
-        _recordedPositions.Add(new RecordedPosition(position, at));
-        LastActivity = at;
+        AddPosition(position, at);
+    }
+
+    // Called by TourExecutionStarter, which checks the rules spanning the tour and other executions.
+    // The position starts a new part of the path, and the time since the last activity becomes a pause.
+    public void Resume(Location position, DateTime at)
+    {
+        if (!IsAbandonedAt(at))
+        {
+            throw new DomainException("Only an abandoned tour execution can be continued.");
+        }
+        if (at > ResumableUntil())
+        {
+            throw new DomainException("This tour can no longer be continued.");
+        }
+
+        _pauses.Add(new Pause(LastActivity, at));
+        Status = TourExecutionStatus.Active;
+        EndedAt = null;
+        AddPosition(position, at);
+    }
+
+    public DateTime ResumableUntil()
+    {
+        return LastActivity + ResumeLimit;
     }
 
     // Called by TourProgress, which decides from the tour which key point is reached, whether it is
@@ -72,7 +105,8 @@ public sealed class TourExecution : AggregateRoot
         }
     }
 
-    // The execution ends at its last activity, not when the tourist abandons it.
+    // The execution ends at its last activity, not when the tourist abandons it. Also called by
+    // TourExecutionStarter to close an execution left without activity.
     public void Abandon()
     {
         if (Status != TourExecutionStatus.Active)
@@ -85,13 +119,47 @@ public sealed class TourExecution : AggregateRoot
     }
 
     // Measured to the last activity in every state, so an execution left without activity
-    // does not keep growing.
+    // does not keep growing; the pauses do not count.
     public TimeSpan Duration()
     {
-        return LastActivity - StartedAt;
+        return TimeWithoutPauses(StartedAt, LastActivity);
     }
 
-    // The sum of the distances between consecutive recorded positions; null without recorded positions.
+    // The time between the two moments, without the parts of the pauses that fall between them.
+    public TimeSpan TimeWithoutPauses(DateTime from, DateTime to)
+    {
+        var time = to - from;
+        foreach (var pause in _pauses)
+        {
+            var pausedFrom = pause.From > from ? pause.From : from;
+            var pausedTo = pause.To < to ? pause.To : to;
+            if (pausedTo > pausedFrom)
+            {
+                time -= pausedTo - pausedFrom;
+            }
+        }
+        return time;
+    }
+
+    // The recorded positions split into parts; a new part starts after every pause.
+    public List<List<RecordedPosition>> PathParts()
+    {
+        var parts = new List<List<RecordedPosition>>();
+        RecordedPosition? previous = null;
+        foreach (var recorded in _recordedPositions)
+        {
+            if (previous is null || IsPausedBetween(previous.RecordedAt, recorded.RecordedAt))
+            {
+                parts.Add([]);
+            }
+            parts[^1].Add(recorded);
+            previous = recorded;
+        }
+        return parts;
+    }
+
+    // The sum of the distances between consecutive recorded positions of each part, without the
+    // distance from the end of one part to the start of the next; null without recorded positions.
     public double? DistanceCovered()
     {
         if (_recordedPositions.Count == 0)
@@ -100,9 +168,12 @@ public sealed class TourExecution : AggregateRoot
         }
 
         double distance = 0;
-        for (var index = 1; index < _recordedPositions.Count; index++)
+        foreach (var part in PathParts())
         {
-            distance += _recordedPositions[index - 1].Location.DistanceTo(_recordedPositions[index].Location);
+            for (var index = 1; index < part.Count; index++)
+            {
+                distance += part[index - 1].Location.DistanceTo(part[index].Location);
+            }
         }
         return distance;
     }
@@ -124,6 +195,17 @@ public sealed class TourExecution : AggregateRoot
     public Guid? AbandonedAfterKeyPointId()
     {
         return _completedKeyPoints.Count == 0 ? null : _completedKeyPoints[^1].KeyPointId;
+    }
+
+    private void AddPosition(Location position, DateTime at)
+    {
+        _recordedPositions.Add(new RecordedPosition(position, at));
+        LastActivity = at;
+    }
+
+    private bool IsPausedBetween(DateTime from, DateTime to)
+    {
+        return _pauses.Any(pause => pause.From >= from && pause.To <= to);
     }
 
     private void EnsureActive()

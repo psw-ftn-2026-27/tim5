@@ -9,4 +9,5 @@ public sealed record ExecutionHistoryItemDto(
     TourExecutionStatus Status,
     DateTime StartedAt,
     double DurationInMinutes,
-    decimal CompletionPercentage);
+    decimal CompletionPercentage,
+    bool CanBeContinued);

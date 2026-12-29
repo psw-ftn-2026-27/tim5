@@ -17,8 +17,11 @@ internal sealed class TourPreviewReadRepository : ITourPreviewReadRepository
     }
 
     // A secret is shown only for a key point the user completed in any of their executions of this tour.
-    public Task<TourPreviewDto?> GetPreviewAsync(Guid tourId, Guid userId, bool isPurchased)
+    // The active execution repeats TourExecution.IsAbandonedAt, because the preview is projected.
+    public Task<TourPreviewDto?> GetPreviewAsync(Guid tourId, Guid userId, bool isPurchased, DateTime now)
     {
+        var inactiveBefore = now - TourExecution.InactivityLimit;
+
         return _dbContext.Tours
             .Where(tour => tour.Id == tourId)
             .Where(tour => tour.Status == TourStatus.Published || (isPurchased && tour.Status == TourStatus.Archived))
@@ -44,7 +47,9 @@ internal sealed class TourPreviewReadRepository : ITourPreviewReadRepository
                     .ToList(),
                 isPurchased,
                 _dbContext.TourExecutions.Any(execution =>
-                    execution.TouristId == userId && execution.Status == TourExecutionStatus.Active),
+                    execution.TouristId == userId
+                    && execution.Status == TourExecutionStatus.Active
+                    && execution.LastActivity >= inactiveBefore),
                 tour.KeyPoints
                     .Where(keyPoint => _dbContext.TourExecutions.Any(execution =>
                         execution.TouristId == userId

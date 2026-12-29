@@ -48,9 +48,30 @@ public class TourExecutionStatisticsTests
     {
         var execution = CreateExecution(tour);
         var keyPoints = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).ToList();
+        execution.RecordPosition(keyPoints[0].Location, StartedAt.AddMinutes(1));
         execution.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(1), false, keyPoints.Count);
+        execution.RecordPosition(keyPoints[1].Location, StartedAt.AddMinutes(2));
         execution.CompleteKeyPoint(keyPoints[1].Id, StartedAt.AddMinutes(2), false, keyPoints.Count);
+        execution.RecordPosition(keyPoints[2].Location, StartedAt.AddMinutes(minutesToFinish));
         execution.CompleteKeyPoint(keyPoints[2].Id, StartedAt.AddMinutes(minutesToFinish), true, keyPoints.Count);
+        return execution;
+    }
+
+    // Reaches the first key point after 10 minutes, pauses for two days, then reaches the second one
+    // 20 minutes and the last one 30 minutes after being continued.
+    private static TourExecution CreateCompletedExecutionWithAPause(Tour tour)
+    {
+        var execution = CreateExecution(tour);
+        var keyPoints = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).ToList();
+        var resumedAt = StartedAt.AddDays(2);
+        execution.RecordPosition(keyPoints[0].Location, StartedAt.AddMinutes(10));
+        execution.CompleteKeyPoint(keyPoints[0].Id, StartedAt.AddMinutes(10), false, keyPoints.Count);
+        execution.Abandon();
+        execution.Resume(keyPoints[0].Location, resumedAt);
+        execution.RecordPosition(keyPoints[1].Location, resumedAt.AddMinutes(20));
+        execution.CompleteKeyPoint(keyPoints[1].Id, resumedAt.AddMinutes(20), false, keyPoints.Count);
+        execution.RecordPosition(keyPoints[2].Location, resumedAt.AddMinutes(30));
+        execution.CompleteKeyPoint(keyPoints[2].Id, resumedAt.AddMinutes(30), true, keyPoints.Count);
         return execution;
     }
 
@@ -59,7 +80,7 @@ public class TourExecutionStatisticsTests
     {
         var tour = CreatePublishedTour();
         var inactive = CreateExecution(tour);
-        var recentlyActive = CreateExecution(tour);
+        var recentlyActive = new TourExecution(WellKnownUsers.SecondExplorer, tour.Id, new Location(45.25, 19.84), Now.AddHours(-2));
         recentlyActive.RecordPosition(new Location(45.25, 19.84), Now.AddHours(-1));
         List<TourExecution> executions =
         [
@@ -103,6 +124,19 @@ public class TourExecutionStatisticsTests
         places.Select(place => place.ReachedPercentage).Should().Equal(75, 50, 25);
         places.Select(place => place.AverageTimeFromPrevious).Should().Equal(
             TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(25), TimeSpan.FromMinutes(20));
+    }
+
+    [Fact]
+    public void Pause_counts_neither_in_the_average_duration_nor_in_the_time_between_key_points()
+    {
+        var tour = CreatePublishedTour();
+        List<TourExecution> executions = [CreateCompletedExecutionWithAPause(tour)];
+
+        var summary = TourExecutionStatistics.Calculate(tour, executions, Now);
+
+        summary.AverageDuration.Should().Be(TimeSpan.FromMinutes(40));
+        summary.Places.Skip(1).Select(place => place.AverageTimeFromPrevious).Should().Equal(
+            TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(10));
     }
 
     [Fact]
