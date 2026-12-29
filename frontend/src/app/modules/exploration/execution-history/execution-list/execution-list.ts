@@ -3,7 +3,10 @@ import { Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageResult } from '../../../../shared/api/page-result';
 import { serverMessage } from '../../../../shared/util/server-message';
-import { ExecutionHistoryItemDto } from '../../api/exploration-api-types';
+import {
+  ExecutionHistoryItemDto,
+  ExplorationStatisticsDto,
+} from '../../api/exploration-api-types';
 
 const pageSize = 20;
 
@@ -23,6 +26,12 @@ export class ExecutionList {
 
   protected readonly loadError = computed(() =>
     serverMessage(this.executions.error(), 'Could not load your tour history.'),
+  );
+
+  // Read apart from the table: it covers all executions, so paging does not reload it,
+  // and its failure leaves the table working.
+  protected readonly statistics = httpResource<ExplorationStatisticsDto>(
+    () => '/api/exploration/executions/statistics',
   );
 
   protected isLastPage(totalCount: number): boolean {
@@ -47,5 +56,18 @@ export class ExecutionList {
 
   protected percent(value: number): string {
     return `${Math.round(value)}%`;
+  }
+
+  // Null means there is no completed execution to average.
+  protected averageMinutes(value: number | null): string {
+    return value === null ? '—' : this.minutes(value);
+  }
+
+  protected kilometres(value: number): string {
+    return `${value.toFixed(2)} km`;
+  }
+
+  protected tags(tags: string[]): string {
+    return tags.length === 0 ? '—' : tags.join(', ');
   }
 }

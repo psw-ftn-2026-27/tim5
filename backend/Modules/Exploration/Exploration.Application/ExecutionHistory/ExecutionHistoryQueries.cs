@@ -80,6 +80,28 @@ public sealed class ExecutionHistoryQueries
             missedKeyPoints);
     }
 
+    // Only the tours of the completed executions are loaded, because only their tags are needed.
+    public async Task<ExplorationStatisticsDto> GetExplorationStatisticsAsync(Guid touristId)
+    {
+        var executions = await _executionRepository.GetByTouristAsync(touristId);
+        var completedTourIds = executions
+            .Where(execution => execution.Status == TourExecutionStatus.Completed)
+            .Select(execution => execution.TourId)
+            .Distinct()
+            .ToList();
+        var tours = await _tourRepository.GetByIdsAsync(completedTourIds);
+
+        var summary = ExplorationStatistics.Calculate(executions, tours, DateTime.UtcNow);
+
+        return new ExplorationStatisticsDto(
+            summary.Completed,
+            summary.Abandoned,
+            summary.CompletionPercentage,
+            summary.DistanceCovered / 1000,
+            summary.AverageDuration?.TotalMinutes,
+            summary.FavouriteTags);
+    }
+
     private static ReachedKeyPointDto ToReachedDto(CompletedKeyPoint completed, List<KeyPoint> keyPoints)
     {
         var keyPoint = keyPoints.Single(keyPoint => keyPoint.Id == completed.KeyPointId);

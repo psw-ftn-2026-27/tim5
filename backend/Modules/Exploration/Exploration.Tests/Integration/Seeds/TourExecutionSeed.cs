@@ -29,6 +29,7 @@ internal static class TourExecutionSeed
     public static readonly Domain.TourExecutions.TourExecution AbandonedTwoDaysAgoOldTownOfOldTownAbandonerWithoutPosition;
     public static readonly Domain.TourExecutions.TourExecution AbandonedTenDaysAgoOldTownOfLongAgoOldTownAbandoner;
     public static readonly Domain.TourExecutions.TourExecution ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused;
+    public static readonly Domain.TourExecutions.TourExecution RecentMonasteriesOfTouristWhoFinished;
 
     static TourExecutionSeed()
     {
@@ -179,6 +180,16 @@ internal static class TourExecutionSeed
             new DateTime(2026, 11, 20, 10, 10, 0, DateTimeKind.Utc));
         AbandonedOldTownOfTouristWhoFinished.Abandon();
 
+        // Gives the tourist who finished an active execution beside the completed and the abandoned one.
+        RecentMonasteriesOfTouristWhoFinished = new(
+            CompletedFortressOfTouristWhoFinished.TouristId,
+            TourSeed.PublishedMonasteries.Id,
+            new Location(45.1190, 19.9410),
+            DateTime.UtcNow.AddHours(-2));
+        RecentMonasteriesOfTouristWhoFinished.RecordPosition(
+            TourSeed.PublishedMonasteries.KeyPoints[0].Location,
+            DateTime.UtcNow.AddHours(-1));
+
         RecentHalfOfOldTownOfReviewerWithoutReview = new(
             TourPurchaseSeed.OldTownBoughtByReviewerWithoutReview.TouristId,
             TourSeed.PublishedOldTown.Id,
@@ -218,5 +229,6 @@ internal static class TourExecutionSeed
             AbandonedTwoDaysAgoOldTownWithLibertySquareCompletedOfOldTownAbandoner,
             AbandonedTwoDaysAgoOldTownOfOldTownAbandonerWithoutPosition,
             AbandonedTenDaysAgoOldTownOfLongAgoOldTownAbandoner,
-            ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused];
+            ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused,
+            RecentMonasteriesOfTouristWhoFinished];
 }

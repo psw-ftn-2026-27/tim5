@@ -7,6 +7,7 @@ public interface ITourExecutionRepository
     Task<Domain.TourExecutions.TourExecution?> GetByIdAsync(Guid executionId);
     Task<Domain.TourExecutions.TourExecution?> GetActiveByTouristAsync(Guid touristId);
     Task<List<Domain.TourExecutions.TourExecution>> GetByTourAsync(Guid tourId);
+    Task<List<Domain.TourExecutions.TourExecution>> GetByTouristAsync(Guid touristId);
     Task<List<Domain.TourExecutions.TourExecution>> GetByTouristAndTourAsync(Guid touristId, Guid tourId);
     void Add(Domain.TourExecutions.TourExecution execution);
 }
