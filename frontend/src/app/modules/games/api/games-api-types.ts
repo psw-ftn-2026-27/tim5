@@ -567,3 +567,30 @@ export interface RaceResultsDto {
   teams: TeamResultDto[];
   fastestStep: FastestStepDto | null;
 }
+
+export type DeadlineKind = 'Goal' | 'HuntAttempt';
+
+export interface DeadlineDto {
+  kind: DeadlineKind;
+  deadlineId: string;
+  huntId: string | null;
+  name: string;
+  deadline: string;
+  progressPercentage: number | null;
+  solvedChallengeCount: number | null;
+  challengeCount: number | null;
+  isAtRisk: boolean;
+  reminderHoursBefore: number | null;
+  offeredReminderHours: number[];
+}
+
+export interface ReminderInputDto {
+  kind: DeadlineKind;
+  deadlineId: string;
+  hoursBefore: number;
+}
+
+export interface DeadlineReferenceDto {
+  kind: DeadlineKind;
+  deadlineId: string;
+}

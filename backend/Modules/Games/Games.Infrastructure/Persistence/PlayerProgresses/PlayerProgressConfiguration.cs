@@ -43,5 +43,7 @@ internal static class PlayerProgressConfiguration
 
         builder.Property(goal => goal.Type).HasConversion<string>().HasMaxLength(30);
         builder.Property(goal => goal.Status).HasConversion<string>().HasMaxLength(20);
+
+        builder.Ignore(goal => goal.ActiveDeadline);
     }
 }

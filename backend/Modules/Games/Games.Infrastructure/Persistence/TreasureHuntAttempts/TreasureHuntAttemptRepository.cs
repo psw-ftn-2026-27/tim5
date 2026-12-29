@@ -18,6 +18,11 @@ internal sealed class TreasureHuntAttemptRepository : ITreasureHuntAttemptReposi
         return _dbContext.TreasureHuntAttempts.FirstOrDefaultAsync(attempt => attempt.Id == id);
     }
 
+    public Task<TreasureHuntAttempt?> GetByIdAndUserAsync(Guid id, Guid userId)
+    {
+        return _dbContext.TreasureHuntAttempts.FirstOrDefaultAsync(attempt => attempt.Id == id && attempt.UserId == userId);
+    }
+
     public Task<List<TreasureHuntAttempt>> GetByHuntAndUserAsync(Guid huntId, Guid userId)
     {
         return _dbContext.TreasureHuntAttempts

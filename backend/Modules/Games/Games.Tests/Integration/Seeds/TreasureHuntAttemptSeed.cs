@@ -22,6 +22,13 @@ internal static class TreasureHuntAttemptSeed
             TreasureHuntSeed.PublishedCityCenterHunt.Quiz!.Location,
             new DateTime(2026, 11, 23, 10, 0, 0, DateTimeKind.Utc));
 
+    // The quiz is active. Its player also has an active and a fulfilled goal (PlayerProgressSeed).
+    public static readonly TreasureHuntAttempt PlayerWithAStartedKarlovciAttempt =
+        TreasureHuntSeed.PublishedKarlovciHunt.Start(
+            Guid.Parse("00000000-0000-0000-0009-00000000000e"),
+            TreasureHuntSeed.PublishedKarlovciHunt.Quiz!.Location,
+            new DateTime(2030, 1, 14, 9, 0, 0, DateTimeKind.Utc));
+
     // The galleries attempts below that are still started were played far in the future, so the deadline of their
     // active challenge does not pass during a test run. Completing one during a test run therefore gives it a shorter
     // duration than every completed attempt.
@@ -246,6 +253,7 @@ internal static class TreasureHuntAttemptSeed
     [
         PlayerWithAStartedCityCenterAttempt,
         PlayerWithAStartedCityCenterAttemptPastItsDeadline,
+        PlayerWithAStartedKarlovciAttempt,
         TouristOnFortressWithAGalleriesAttemptInItsLastChallenge,
         FortressBuyerWithAGalleriesAttemptWithOneEntrancePointDiscovered,
         TouristOnOldTownWithAGalleriesAttemptInItsFirstChallenge,

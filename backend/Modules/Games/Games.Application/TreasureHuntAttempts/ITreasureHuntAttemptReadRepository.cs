@@ -1,3 +1,4 @@
+using Games.Application.DeadlineTracking;
 using Games.Application.LeaderboardViewing;
 using Games.Application.ProgressViewing;
 using Games.Application.TreasureHuntPlaying;
@@ -10,4 +11,5 @@ public interface ITreasureHuntAttemptReadRepository
     Task<TreasureDto?> GetTreasureAsync(Guid huntId, Guid userId);
     Task<LeaderboardDto?> GetLeaderboardAsync(Guid huntId, int page, int pageSize);
     Task<List<BadgeDto>> GetBadgesAsync(Guid userId);
+    Task<List<HuntAttemptDeadlineDto>> GetStartedAttemptDeadlinesAsync(Guid userId, DateTime now);
 }
