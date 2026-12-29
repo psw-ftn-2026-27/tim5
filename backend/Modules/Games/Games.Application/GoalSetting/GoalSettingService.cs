@@ -1,5 +1,9 @@
+using Games.Application.DeadlineReminders;
+using Games.Application.DeadlineTracking;
 using Games.Application.PlayerProgresses;
+using Games.Domain.DeadlineReminders;
 using Games.Domain.PlayerProgresses;
+using Notifications.Contracts;
 using Shared.Domain.Exceptions;
 using Shared.Jobs.Contracts;
 
@@ -8,16 +12,22 @@ namespace Games.Application.GoalSetting;
 public sealed class GoalSettingService
 {
     private readonly IPlayerProgressRepository _progressRepository;
+    private readonly IDeadlineReminderRepository _reminderRepository;
     private readonly IJobScheduler _jobScheduler;
+    private readonly INotificationsApi _notificationsApi;
     private readonly IUnitOfWork _unitOfWork;
 
     public GoalSettingService(
         IPlayerProgressRepository progressRepository,
+        IDeadlineReminderRepository reminderRepository,
         IJobScheduler jobScheduler,
+        INotificationsApi notificationsApi,
         IUnitOfWork unitOfWork)
     {
         _progressRepository = progressRepository;
+        _reminderRepository = reminderRepository;
         _jobScheduler = jobScheduler;
+        _notificationsApi = notificationsApi;
         _unitOfWork = unitOfWork;
     }
 
@@ -37,11 +47,15 @@ public sealed class GoalSettingService
     }
 
     // A goal fulfilled by the change no longer expires, so its job is cancelled instead of moved.
+    // The goal's reminder moves with its deadline and a moved reminder gets a new send job; the job of its old
+    // schedule is not cancelled, it just no longer finds the reminder. A reminder whose new time has already
+    // passed is removed, and the player is told after the save, in Notifications' own transaction.
     public async Task ChangeGoalAsync(Guid userId, Guid goalId, GoalChangeDto dto)
     {
         var progress = await GetProgressAsync(userId);
+        var now = DateTime.UtcNow;
 
-        progress.ChangeGoal(goalId, dto.TargetValue, dto.Deadline, DateTime.UtcNow);
+        progress.ChangeGoal(goalId, dto.TargetValue, dto.Deadline, now);
         var goal = progress.Goals.Single(goal => goal.Id == goalId);
         if (goal.Status == GoalStatus.Fulfilled)
         {
@@ -51,7 +65,30 @@ public sealed class GoalSettingService
         {
             await _jobScheduler.ScheduleJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goalId, goal.Deadline);
         }
+
+        var reminder = await _reminderRepository.GetByDeadlineAsync(userId, DeadlineKind.Goal, goalId);
+        var isReminderRemoved = false;
+        if (reminder is not null)
+        {
+            var scheduleIdBefore = reminder.ScheduleId;
+            isReminderRemoved = reminder.MoveTo(goal.Deadline, now);
+            if (reminder.ScheduleId is not null && reminder.ScheduleId != scheduleIdBefore)
+            {
+                await _jobScheduler.ScheduleJobAsync(
+                    DeadlineReminderJobHandler.ReminderKind, reminder.ScheduleId.Value, reminder.SendAt!.Value);
+            }
+        }
         await _unitOfWork.SaveChangesAsync();
+
+        if (isReminderRemoved)
+        {
+            await _notificationsApi.SendAsync(
+                userId,
+                NotificationType.Challenge,
+                "Your deadline reminder was removed",
+                $"The new deadline of your goal {GoalTitle.Compose(goal.Type, goal.TargetValue)} leaves no time for your reminder, so it was removed. You can choose a new one.",
+                "/games/deadlines");
+        }
     }
 
     public async Task RemoveGoalAsync(Guid userId, Guid goalId)

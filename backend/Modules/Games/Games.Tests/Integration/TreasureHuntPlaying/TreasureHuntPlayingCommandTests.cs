@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
+using Games.Application.DeadlineTracking;
 using Games.Application.TreasureHuntPlaying;
 using Games.Application.TreasureHunts;
 using Games.Domain.TreasureHuntAttempts;
@@ -180,6 +181,27 @@ public class TreasureHuntPlayingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Solving_the_quiz_moves_the_attempts_reminder_to_its_new_deadline_and_schedules_a_new_send_job()
+    {
+        var seeded = DeadlineReminderSeed.OneHourBeforeAStartedCityCenterAttempt;
+        var attempt = TreasureHuntAttemptSeed.PlayerWithAStartedCityCenterAttempt;
+        var client = Factory.CreateClientFor(attempt.UserId, "explorer");
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/games/treasure-hunts/{attempt.HuntId}/attempt/quiz-answers", new QuizSubmissionDto([0]));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var newDeadline = assertContext.TreasureHuntAttempts.Single(row => row.Id == attempt.Id).ExpiresAt;
+        var stored = assertContext.DeadlineReminders.Single(reminder => reminder.Id == seeded.Id);
+        stored.Deadline.Should().Be(newDeadline);
+        stored.ScheduleId.Should().NotBeNull();
+        stored.ScheduleId.Should().NotBe(seeded.ScheduleId!.Value);
+        var job = Factory.GetScheduledJob(DeadlineReminderJobHandler.ReminderKind, stored.ScheduleId!.Value);
+        job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Scheduled, newDeadline.AddHours(-1)));
+    }
+
+    [Fact]
     public async Task Submitting_quiz_answers_without_a_started_attempt_is_rejected_and_no_attempt_is_changed()
     {
         var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
@@ -306,6 +328,26 @@ public class TreasureHuntPlayingCommandTests : BaseIntegrationTest
         stored.ExpiresAt.Should().BeCloseTo(checkedAfter.AddHours(24), TimeSpan.FromMinutes(1));
         var job = Factory.GetScheduledJob(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id);
         job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Scheduled, stored.ExpiresAt));
+    }
+
+    [Fact]
+    public async Task Solving_a_challenge_that_is_not_the_last_moves_the_attempts_reminder_to_its_new_deadline_and_schedules_a_new_send_job()
+    {
+        var seeded = DeadlineReminderSeed.SixHoursBeforeAGalleriesAttemptWithOneEntrancePointDiscovered;
+        var attempt = TreasureHuntAttemptSeed.FortressBuyerWithAGalleriesAttemptWithOneEntrancePointDiscovered;
+        var client = Factory.CreateClientFor(attempt.UserId, "explorer");
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{attempt.HuntId}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var newDeadline = assertContext.TreasureHuntAttempts.Single(row => row.Id == attempt.Id).ExpiresAt;
+        var stored = assertContext.DeadlineReminders.Single(reminder => reminder.Id == seeded.Id);
+        stored.Deadline.Should().Be(newDeadline);
+        stored.ScheduleId.Should().NotBeNull();
+        stored.ScheduleId.Should().NotBe(seeded.ScheduleId!.Value);
+        var job = Factory.GetScheduledJob(DeadlineReminderJobHandler.ReminderKind, stored.ScheduleId!.Value);
+        job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Scheduled, newDeadline.AddHours(-6)));
     }
 
     [Fact]

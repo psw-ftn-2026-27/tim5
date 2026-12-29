@@ -30,6 +30,9 @@ public sealed class TreasureHuntAttempt : AggregateRoot
 
     public TimeSpan? Duration => CompletedAt - StartedAt;
 
+    // Empty once the attempt is completed or interrupted, so a reminder of its deadline is no longer sent.
+    public DateTime? ActiveDeadline => Status == AttemptStatus.Started ? ExpiresAt : null;
+
     private TreasureHuntAttempt() { }
 
     // Created only through TreasureHunt.Start, which checks the hunt and the user's distance from its quiz.

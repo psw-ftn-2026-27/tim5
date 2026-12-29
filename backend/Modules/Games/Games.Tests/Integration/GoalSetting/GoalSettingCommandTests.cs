@@ -1,11 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Games.Application.DeadlineTracking;
 using Games.Application.GoalSetting;
 using Games.Domain.PlayerProgresses;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
 using Microsoft.Extensions.DependencyInjection;
+using Notifications.Domain.Notifications;
+using Notifications.Infrastructure.Persistence;
+using Shared.Domain.Jobs;
 using Shared.Jobs.Contracts;
 using Shared.Tests;
 using Xunit;
@@ -93,6 +97,48 @@ public class GoalSettingCommandTests : BaseIntegrationTest
         stored.TargetValue.Should().Be(request.TargetValue);
         stored.Deadline.Should().Be(request.Deadline);
         stored.Status.Should().Be(GoalStatus.Active);
+    }
+
+    [Fact]
+    public async Task Changing_a_goals_deadline_moves_its_reminder_to_the_same_time_before_the_new_deadline_and_schedules_a_new_send_job()
+    {
+        var seeded = DeadlineReminderSeed.SixHoursBeforeAnActiveGoal;
+        var client = Factory.CreateClientFor(seeded.UserId, "explorer");
+
+        var response = await client.PutAsJsonAsync($"/api/games/goals/{seeded.DeadlineId}", new GoalChangeDto(200, FutureDeadline));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var assertContext = Factory.CreateContext<GamesDbContext>();
+        var stored = assertContext.DeadlineReminders.Single(reminder => reminder.Id == seeded.Id);
+        stored.Deadline.Should().Be(FutureDeadline);
+        stored.HoursBefore.Should().Be(seeded.HoursBefore);
+        stored.ScheduleId.Should().NotBeNull();
+        stored.ScheduleId.Should().NotBe(seeded.ScheduleId!.Value);
+        var job = Factory.GetScheduledJob(DeadlineReminderJobHandler.ReminderKind, stored.ScheduleId!.Value);
+        job.Should().Be(new ScheduledJobView(ScheduledJobStatus.Scheduled, FutureDeadline.AddHours(-6)));
+    }
+
+    [Fact]
+    public async Task Shortening_a_goals_deadline_past_its_reminder_removes_the_reminder_and_the_player_is_notified_with_a_link_to_their_deadlines()
+    {
+        var seeded = DeadlineReminderSeed.SixHoursBeforeAnActiveGoal;
+        var client = Factory.CreateClientFor(seeded.UserId, "explorer");
+        using var arrangeContext = Factory.CreateContext<NotificationsDbContext>();
+        var notificationCountBefore = arrangeContext.Notifications.Count();
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/games/goals/{seeded.DeadlineId}", new GoalChangeDto(200, DateTime.UtcNow.AddHours(2)));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var gamesContext = Factory.CreateContext<GamesDbContext>();
+        var stored = gamesContext.DeadlineReminders.Single(reminder => reminder.Id == seeded.Id);
+        stored.HoursBefore.Should().BeNull();
+        stored.ScheduleId.Should().BeNull();
+        using var notificationsContext = Factory.CreateContext<NotificationsDbContext>();
+        notificationsContext.Notifications.Count().Should().Be(notificationCountBefore + 1);
+        var notification = notificationsContext.Notifications.Single(row => row.RecipientId == seeded.UserId);
+        notification.Type.Should().Be(NotificationType.Challenge);
+        notification.Link.Should().Be("/games/deadlines");
     }
 
     [Fact]

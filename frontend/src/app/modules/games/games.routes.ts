@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { ChallengeOverviewList } from './challenge-overview/challenge-overview-list/challenge-overview-list';
+import { MyDeadlines } from './deadline-tracking/my-deadlines/my-deadlines';
 import { GamesHome } from './games-home/games-home';
 import { EditGoal } from './goal-setting/edit-goal/edit-goal';
 import { GoalList } from './goal-setting/goal-list/goal-list';
@@ -59,6 +60,7 @@ export const gamesRoutes: Routes = [
   { path: 'progress', component: PlayerProgress },
   { path: 'goals', component: GoalList },
   { path: 'goals/:id/edit', component: EditGoal },
+  { path: 'deadlines', component: MyDeadlines },
   { path: 'races', component: RaceList },
   { path: 'races/create', component: CreateRace },
   { path: 'races/:id/edit', component: EditRace },

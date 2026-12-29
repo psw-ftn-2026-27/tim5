@@ -1,8 +1,11 @@
 using Exploration.Contracts;
+using Games.Application.DeadlineReminders;
+using Games.Application.DeadlineTracking;
 using Games.Application.GoalSetting;
 using Games.Application.PlayerProgresses;
 using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHunts;
+using Games.Domain.DeadlineReminders;
 using Games.Domain.PlayerProgresses;
 using Games.Domain.Quizzes;
 using Games.Domain.TreasureHuntAttempts;
@@ -20,6 +23,7 @@ public sealed class TreasureHuntPlayingService
     private readonly ITreasureHuntAttemptRepository _attemptRepository;
     private readonly ITreasureHuntRepository _huntRepository;
     private readonly IPlayerProgressRepository _progressRepository;
+    private readonly IDeadlineReminderRepository _reminderRepository;
     private readonly IExplorationApi _explorationApi;
     private readonly IPaymentApi _paymentApi;
     private readonly IJobScheduler _jobScheduler;
@@ -30,6 +34,7 @@ public sealed class TreasureHuntPlayingService
         ITreasureHuntAttemptRepository attemptRepository,
         ITreasureHuntRepository huntRepository,
         IPlayerProgressRepository progressRepository,
+        IDeadlineReminderRepository reminderRepository,
         IExplorationApi explorationApi,
         IPaymentApi paymentApi,
         IJobScheduler jobScheduler,
@@ -39,6 +44,7 @@ public sealed class TreasureHuntPlayingService
         _attemptRepository = attemptRepository;
         _huntRepository = huntRepository;
         _progressRepository = progressRepository;
+        _reminderRepository = reminderRepository;
         _explorationApi = explorationApi;
         _paymentApi = paymentApi;
         _jobScheduler = jobScheduler;
@@ -85,7 +91,8 @@ public sealed class TreasureHuntPlayingService
         await _unitOfWork.SaveChangesAsync();
     }
 
-    // The expiry job is moved to the attempt's deadline after every submission; a failed one leaves the deadline as it was.
+    // The expiry job and the attempt's reminder are moved to the attempt's deadline after every submission;
+    // a failed one leaves the deadline as it was, so the reminder does not move.
     public async Task<QuizResultDto> SubmitQuizAnswersAsync(Guid userId, Guid huntId, QuizSubmissionDto submission)
     {
         var hunt = await _huntRepository.GetByIdAsync(huntId);
@@ -101,14 +108,17 @@ public sealed class TreasureHuntPlayingService
         }
 
         var extraMeters = Random.Shared.NextDouble() * MaxExtraMeters;
+        var now = DateTime.UtcNow;
 
-        var result = HuntQuizSolver.Submit(hunt, attempt, submission.SelectedAnswers, extraMeters, DateTime.UtcNow);
+        var result = HuntQuizSolver.Submit(hunt, attempt, submission.SelectedAnswers, extraMeters, now);
         await _jobScheduler.ScheduleJobAsync(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id, attempt.ExpiresAt);
+        await MoveReminderAsync(userId, attempt, now);
         await _unitOfWork.SaveChangesAsync();
         return new QuizResultDto(result.CorrectCount, result.QuestionCount, result.IsSolved);
     }
 
-    // The expiry job is moved to the attempt's deadline after every check, and cancelled once the attempt is completed.
+    // The expiry job and the attempt's reminder are moved to the attempt's deadline after every check, and the expiry
+    // job is cancelled once the attempt is completed; the reminder of a completed attempt is then never sent.
     // Only a completed attempt can change the leaderboard, so only then are the other players' completed attempts
     // loaded; the player it pushes off the podium is notified after the save, in Notifications' own transaction.
     public async Task<HuntLocationCheckResultDto> CheckHuntLocationAsync(Guid userId, Guid huntId)
@@ -146,7 +156,8 @@ public sealed class TreasureHuntPlayingService
 
         var userPosition = new Location(position.Latitude, position.Longitude);
         var extraMeters = Random.Shared.NextDouble() * MaxExtraMeters;
-        HuntLocationChecker.Check(hunt, attempt, progress, userPosition, extraMeters, DateTime.UtcNow);
+        var now = DateTime.UtcNow;
+        HuntLocationChecker.Check(hunt, attempt, progress, userPosition, extraMeters, now);
 
         var isHuntCompleted = attempt.Status == AttemptStatus.Completed;
         TreasureHuntAttempt? pushedOffPodium = null;
@@ -159,6 +170,7 @@ public sealed class TreasureHuntPlayingService
         else
         {
             await _jobScheduler.ScheduleJobAsync(TreasureHuntAttemptExpiryJobHandler.AttemptExpiryKind, attempt.Id, attempt.ExpiresAt);
+            await MoveReminderAsync(userId, attempt, now);
         }
 
         // A goal fulfilled by the hunt's XP no longer expires, so its expiry job is cancelled.
@@ -182,6 +194,25 @@ public sealed class TreasureHuntPlayingService
                 $"/games/hunts/{hunt.Id}/leaderboard");
         }
         return new HuntLocationCheckResultDto(isHuntCompleted);
+    }
+
+    // A moved reminder gets a new send job; the job of its old schedule no longer finds it. MoveTo changes nothing
+    // while the deadline stays the same, and a new deadline is 24h away, so a reminder of at most 6h is never removed.
+    private async Task MoveReminderAsync(Guid userId, TreasureHuntAttempt attempt, DateTime now)
+    {
+        var reminder = await _reminderRepository.GetByDeadlineAsync(userId, DeadlineKind.HuntAttempt, attempt.Id);
+        if (reminder is null)
+        {
+            return;
+        }
+
+        var scheduleIdBefore = reminder.ScheduleId;
+        reminder.MoveTo(attempt.ExpiresAt, now);
+        if (reminder.ScheduleId is not null && reminder.ScheduleId != scheduleIdBefore)
+        {
+            await _jobScheduler.ScheduleJobAsync(
+                DeadlineReminderJobHandler.ReminderKind, reminder.ScheduleId.Value, reminder.SendAt!.Value);
+        }
     }
 
     // A free hunt is never listed in Payment, so it has no price there and needs no purchase.

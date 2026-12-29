@@ -1,0 +1,40 @@
+<div class="card stack">
+  <p class="meta">{{ kindLabel() }}</p>
+  <h2>
+    <a [routerLink]="link()">{{ deadline().name }}</a>
+  </h2>
+  @if (deadline().isAtRisk) {
+    <p><span class="badge">At risk</span></p>
+  }
+  <p class="meta">
+    {{ remainingTime(deadline().deadline) }} (until {{ formatTime(deadline().deadline) }})
+  </p>
+  @if (deadline().progressPercentage !== null) {
+    <p>Progress: {{ deadline().progressPercentage }}%</p>
+  }
+  @if (deadline().solvedChallengeCount !== null && deadline().challengeCount !== null) {
+    <p>
+      Solved challenges: {{ deadline().solvedChallengeCount }} / {{ deadline().challengeCount }}
+    </p>
+  }
+  @if (deadline().reminderHoursBefore !== null) {
+    <p>Reminder: {{ deadline().reminderHoursBefore }}h before the deadline</p>
+  } @else {
+    <p class="meta">No reminder</p>
+  }
+  <div class="actions">
+    @for (hours of deadline().offeredReminderHours; track hours) {
+      <button class="button" type="button" [disabled]="pending()" (click)="setReminder.emit(hours)">
+        {{ hours }}h
+      </button>
+    }
+    @if (deadline().reminderHoursBefore !== null) {
+      <button class="button" type="button" [disabled]="pending()" (click)="removeReminder.emit()">
+        Remove reminder
+      </button>
+    }
+  </div>
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+</div>

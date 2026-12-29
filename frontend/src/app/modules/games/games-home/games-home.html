@@ -17,5 +17,8 @@
     <a routerLink="/games/nearby">Nearby challenges</a>
     <a routerLink="/games/progress">Progress</a>
     <a routerLink="/games/goals">Goals</a>
+    @if (isExplorer()) {
+      <a routerLink="/games/deadlines">My deadlines</a>
+    }
   </p>
 </div>

@@ -1,5 +1,7 @@
 using Games.Application;
 using Games.Application.ChallengeOverview;
+using Games.Application.DeadlineReminders;
+using Games.Application.DeadlineTracking;
 using Games.Application.GoalSetting;
 using Games.Application.HiddenPointAuthoring;
 using Games.Application.HuntRaces;
@@ -34,6 +36,7 @@ using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
 using Games.Contracts;
 using Games.Infrastructure.Persistence;
+using Games.Infrastructure.Persistence.DeadlineReminders;
 using Games.Infrastructure.Persistence.HuntRaces;
 using Games.Infrastructure.Persistence.LocationChallengeActivations;
 using Games.Infrastructure.Persistence.LocationChallenges;
@@ -80,6 +83,8 @@ public static class GamesModuleExtensions
         services.AddScoped<IHuntRaceReadRepository, HuntRaceReadRepository>();
         services.AddScoped<ITeamRunRepository, TeamRunRepository>();
         services.AddScoped<ITeamRunReadRepository, TeamRunReadRepository>();
+        services.AddScoped<IDeadlineReminderRepository, DeadlineReminderRepository>();
+        services.AddScoped<IDeadlineReminderReadRepository, DeadlineReminderReadRepository>();
 
         services.AddScoped<SocialChallengeAuthoringService>();
         services.AddScoped<SocialChallengeAuthoringQueries>();
@@ -114,6 +119,8 @@ public static class GamesModuleExtensions
         services.AddScoped<RaceRegistrationQueries>();
         services.AddScoped<RacePlayingService>();
         services.AddScoped<RacePlayingQueries>();
+        services.AddScoped<DeadlineTrackingService>();
+        services.AddScoped<DeadlineTrackingQueries>();
 
         services.AddScoped<IGamesApi, GamesApi>();
 
@@ -121,6 +128,7 @@ public static class GamesModuleExtensions
         services.AddScoped<IJobHandler, TreasureHuntAttemptExpiryJobHandler>();
         services.AddScoped<IJobHandler, RaceStartJobHandler>();
         services.AddScoped<IJobHandler, RaceFinishJobHandler>();
+        services.AddScoped<IJobHandler, DeadlineReminderJobHandler>();
 
         return services;
     }

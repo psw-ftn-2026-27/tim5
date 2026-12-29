@@ -17,6 +17,9 @@ public sealed class Goal : Entity
     public DateTime? FulfilledAt { get; private set; }
     public DateTime? ExpiredAt { get; private set; }
 
+    // Empty once the goal is fulfilled or expired, so a reminder of its deadline is no longer sent.
+    public DateTime? ActiveDeadline => Status == GoalStatus.Active ? Deadline : null;
+
     private Goal() { }
 
     // Created only through PlayerProgress.SetGoal, which guards the number of active goals.

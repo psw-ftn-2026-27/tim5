@@ -20,5 +20,6 @@ internal static class TreasureHuntAttemptConfiguration
         builder.OwnsOne(attempt => attempt.Badge);
 
         builder.Ignore(attempt => attempt.Duration);
+        builder.Ignore(attempt => attempt.ActiveDeadline);
     }
 }
