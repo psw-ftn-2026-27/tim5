@@ -1,4 +1,4 @@
-namespace Payment.Application.EarningsTracking;
+namespace Payment.Application.EarningsStatements;
 
 public sealed record EarningEntryDto(
     Guid Id,

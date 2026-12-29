@@ -207,6 +207,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("uuid[]");
 
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("RejectionReason")
                         .HasColumnType("text");
 
@@ -503,6 +506,9 @@ namespace Payment.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("ReversedByAdministratorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("StatementId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Type")
