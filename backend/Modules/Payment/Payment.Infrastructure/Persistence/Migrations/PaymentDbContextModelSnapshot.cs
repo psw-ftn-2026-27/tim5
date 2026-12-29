@@ -169,9 +169,6 @@ namespace Payment.Infrastructure.Persistence.Migrations
                     b.Property<int>("PlatformShare")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("PriceBeforeCoupon")
-                        .HasColumnType("integer");
-
                     b.Property<Guid>("ProductId")
                         .HasColumnType("uuid");
 
