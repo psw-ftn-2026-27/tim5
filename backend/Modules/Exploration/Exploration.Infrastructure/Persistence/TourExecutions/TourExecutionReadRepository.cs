@@ -124,4 +124,16 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
         }
         return time;
     }
+
+    public Task<List<StartedTourDto>> GetStartedAsync(IReadOnlyCollection<Guid> tourIds)
+    {
+        return _dbContext.TourExecutions
+            .Where(execution => tourIds.Contains(execution.TourId))
+            .GroupBy(execution => new { execution.TourId, execution.TouristId })
+            .Select(executions => new StartedTourDto(
+                executions.Key.TourId,
+                executions.Key.TouristId,
+                executions.Any(execution => execution.Status == TourExecutionStatus.Completed)))
+            .ToListAsync();
+    }
 }

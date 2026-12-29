@@ -1,4 +1,5 @@
 using Exploration.Contracts;
+using Exploration.Domain.TourExecutions;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -105,5 +106,40 @@ public class ExplorationContractTests : BaseIntegrationTest
         var startLocations = await explorationApi.GetStartLocationsAsync([TourSeed.FortressWalk.Id, Guid.NewGuid()]);
 
         startLocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Every_tourist_who_started_a_requested_tour_shows_whether_they_completed_it_and_their_rating()
+    {
+        var tourId = TourSeed.PublishedFortressWithSecrets.Id;
+        var ratings = TourReviewSeed.All
+            .Where(review => review.TourId == tourId)
+            .ToDictionary(review => review.TouristId, review => review.Rating.Value);
+        var expected = TourExecutionSeed.All
+            .Where(execution => execution.TourId == tourId)
+            .GroupBy(execution => execution.TouristId)
+            .Select(executions => new TourUsageDto(
+                tourId,
+                executions.Key,
+                executions.Any(execution => execution.Status == TourExecutionStatus.Completed),
+                ratings.TryGetValue(executions.Key, out var rating) ? rating : null))
+            .ToList();
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var usage = await explorationApi.GetTourUsageAsync([tourId, Guid.NewGuid()]);
+
+        usage.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public async Task No_requested_tours_have_no_usage()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var explorationApi = scope.ServiceProvider.GetRequiredService<IExplorationApi>();
+
+        var usage = await explorationApi.GetTourUsageAsync([]);
+
+        usage.Should().BeEmpty();
     }
 }
