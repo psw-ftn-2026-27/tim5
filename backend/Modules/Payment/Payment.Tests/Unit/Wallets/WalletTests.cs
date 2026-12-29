@@ -273,4 +273,18 @@ public class WalletTests
         wallet.Balance.Should().Be(150);
         purchase.IsReversed.Should().BeFalse();
     }
+
+    [Fact]
+    public void Reversal_of_an_earnings_payout_is_rejected_and_keeps_the_balance()
+    {
+        var wallet = CreateWallet();
+        wallet.RecordPayout(Guid.Parse("00000000-0000-0000-0008-000000000001"), new Amount(120), WellKnownUsers.Administrator, PaidAt);
+        var payout = wallet.Transactions[0];
+
+        var reverse = () => wallet.Reverse(payout.Id, ReversingAdministrator, PaidAt.AddHours(1));
+
+        reverse.Should().Throw<DomainException>();
+        wallet.Balance.Should().Be(120);
+        payout.IsReversed.Should().BeFalse();
+    }
 }

@@ -37,8 +37,15 @@ internal static class WalletSeed
 
     public static readonly Wallet WalletOfBundleBuyerWithBundleWithArchivedTourInCart = new(Guid.Parse("00000000-0000-0000-0002-000000000014"));
 
+    public static readonly Wallet PaidAuthorsWalletWithOnePayout = new(EarningEntrySeed.PaidAuthorId);
+
     static WalletSeed()
     {
+        PaidAuthorsWalletWithOnePayout.RecordPayout(
+            EarningsStatementSeed.PaidSeptemberStatementOfPaidAuthor.Id,
+            new Amount(EarningsStatementSeed.PaidSeptemberStatementOfPaidAuthor.Total),
+            WellKnownUsers.Administrator,
+            new DateTime(2026, 10, 2, 9, 0, 0, DateTimeKind.Utc));
         WalletWithTwoDeposits.Deposit(new Amount(100), WellKnownUsers.Administrator);
         WalletWithTwoDeposits.Deposit(new Amount(250), WellKnownUsers.Administrator);
         WalletWithOneDeposit.Deposit(new Amount(40), WellKnownUsers.Administrator);
@@ -75,5 +82,5 @@ internal static class WalletSeed
     public static Wallet[] All =>
         [ExplorersEmptyWallet, WalletWithTwoDeposits, WalletWithOneDeposit, WalletWithOneReversedDeposit, BuyersWalletWithEnoughEC, BuyersWalletShortOfEC,
             WalletWithTwoPurchases, AnotherTouristsWalletWithOnePurchase, BuyersWalletWithArchivedTourInCart, BuyersWalletWithPublishedHuntInCart, BuyersWalletWithDraftHuntInCart, BuyersWalletWithDiscountedTourInCart, GiftCardBuyerWallet,
-            WalletOfBundleBuyerOwningOneBundleProduct, WalletOfBundleBuyerWithBundleNoLongerBelowSumInCart, WalletOfBundleBuyerWithBundleWithArchivedTourInCart];
+            WalletOfBundleBuyerOwningOneBundleProduct, WalletOfBundleBuyerWithBundleNoLongerBelowSumInCart, WalletOfBundleBuyerWithBundleWithArchivedTourInCart, PaidAuthorsWalletWithOnePayout];
 }

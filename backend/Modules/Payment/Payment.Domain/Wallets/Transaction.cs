@@ -12,6 +12,7 @@ public sealed class Transaction : Entity
     public Guid? AdministratorId { get; private set; }
     public Guid? EntityId { get; private set; }
     public Guid? GiftCardId { get; private set; }
+    public Guid? StatementId { get; private set; }
     public string? Name { get; private set; }
     public DateTime OccurredAt { get; private set; }
     public DateTime? ReversedAt { get; private set; }
@@ -27,7 +28,8 @@ public sealed class Transaction : Entity
         Guid? entityId,
         string? name,
         DateTime occurredAt,
-        Guid? giftCardId = null)
+        Guid? giftCardId = null,
+        Guid? statementId = null)
         : base(Guid.NewGuid())
     {
         if (type == TransactionType.Deposit && administratorId is null)
@@ -51,11 +53,22 @@ public sealed class Transaction : Entity
             throw new DomainException("Only a gift card purchase can record a gift card reference.");
         }
 
+        if (type == TransactionType.Payout && statementId is null)
+        {
+            throw new DomainException("A payout must record the earnings statement it pays.");
+        }
+
+        if (type != TransactionType.Payout && statementId is not null)
+        {
+            throw new DomainException("Only a payout can record an earnings statement reference.");
+        }
+
         Type = type;
         Amount = amount;
         AdministratorId = administratorId;
         EntityId = entityId;
         GiftCardId = giftCardId;
+        StatementId = statementId;
         Name = name;
         OccurredAt = occurredAt;
     }
