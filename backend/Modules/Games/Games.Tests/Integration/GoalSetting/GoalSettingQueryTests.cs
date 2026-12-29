@@ -45,4 +45,16 @@ public class GoalSettingQueryTests : BaseIntegrationTest
         page!.TotalCount.Should().Be(expected.Count);
         page.Items.Should().Equal(expected);
     }
+
+    [Fact]
+    public async Task A_player_opens_their_fulfilled_goal_and_sees_its_status_and_the_time_it_was_fulfilled()
+    {
+        var seeded = PlayerProgressSeed.PlayerWithActiveFulfilledAndExpiredGoals;
+        var fulfilled = seeded.Goals.Single(goal => goal.Status == GoalStatus.Fulfilled);
+        var client = Factory.CreateClientFor(seeded.UserId, "explorer");
+
+        var goal = await client.GetFromJsonAsync<GoalDto>($"/api/games/goals/{fulfilled.Id}", JsonOptions);
+
+        goal.Should().Be(ToDto(fulfilled));
+    }
 }

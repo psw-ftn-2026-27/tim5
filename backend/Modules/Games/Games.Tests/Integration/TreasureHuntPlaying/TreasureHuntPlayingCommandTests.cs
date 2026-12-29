@@ -3,8 +3,10 @@ using System.Net.Http.Json;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Games.Application.DeadlineTracking;
+using Games.Application.PlayerProgresses;
 using Games.Application.TreasureHuntPlaying;
 using Games.Application.TreasureHunts;
+using Games.Domain.PlayerProgresses;
 using Games.Domain.TreasureHuntAttempts;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
@@ -290,18 +292,37 @@ public class TreasureHuntPlayingCommandTests : BaseIntegrationTest
         var hunt = TreasureHuntSeed.PublishedGalleriesHunt;
         var formerThird = TreasureHuntAttemptSeed.PlayerWithTheThirdCompletedGalleriesAttempt;
         var client = Factory.CreateClientFor(attempt.UserId, "explorer");
+        var leaderboardLink = $"/games/hunts/{hunt.Id}/leaderboard";
         using var arrangeContext = Factory.CreateContext<NotificationsDbContext>();
-        var notificationCountBefore = arrangeContext.Notifications.Count();
+        var notificationCountBefore = arrangeContext.Notifications.Count(row => row.Link == leaderboardLink);
 
         var response = await client.PostAsync($"/api/games/treasure-hunts/{hunt.Id}/attempt/location-check", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var assertContext = Factory.CreateContext<NotificationsDbContext>();
-        assertContext.Notifications.Count().Should().Be(notificationCountBefore + 1);
+        assertContext.Notifications.Count(row => row.Link == leaderboardLink).Should().Be(notificationCountBefore + 1);
         var notification = assertContext.Notifications.Single(row => row.RecipientId == formerThird.UserId);
         notification.Type.Should().Be(NotificationType.Challenge);
         notification.Text.Should().Contain(hunt.Name);
-        notification.Link.Should().Be($"/games/hunts/{hunt.Id}/leaderboard");
+        notification.Link.Should().Be(leaderboardLink);
+    }
+
+    [Fact]
+    public async Task Explorer_who_completes_a_hunt_whose_xp_fulfils_their_goal_is_notified_of_that_goal_once()
+    {
+        var attempt = TreasureHuntAttemptSeed.TouristOnFortressWithAGalleriesAttemptInItsLastChallenge;
+        var goal = PlayerProgressSeed.TouristOnFortressCloseToATitleWithAnActiveGoal.Goals[0];
+        var client = Factory.CreateClientFor(attempt.UserId, "explorer");
+
+        var response = await client.PostAsync($"/api/games/treasure-hunts/{attempt.HuntId}/attempt/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var gamesContext = Factory.CreateContext<GamesDbContext>();
+        gamesContext.PlayerProgresses.Single(row => row.UserId == attempt.UserId)
+            .Goals.Single(row => row.Id == goal.Id).Status.Should().Be(GoalStatus.Fulfilled);
+        using var notificationsContext = Factory.CreateContext<NotificationsDbContext>();
+        notificationsContext.Notifications.Where(row => row.RecipientId == attempt.UserId).ToList()
+            .Should().ContainSingle(notification => notification.Text.Contains(GoalTitle.Compose(goal.Type, goal.TargetValue)));
     }
 
     [Fact]

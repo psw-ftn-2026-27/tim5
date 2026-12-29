@@ -103,19 +103,27 @@ public class RaceFinisherTests
     }
 
     [Fact]
-    public void Only_the_members_of_the_teams_that_reached_the_treasure_earn_the_hunt_xp()
+    public void Only_the_members_of_the_teams_that_reached_the_treasure_earn_the_hunt_xp_and_each_gets_the_change_of_their_own_progress()
     {
         var hunt = CreatePublishedHunt();
         var (race, runs) = StartRaceWithFiveTeams(hunt);
         PlayTheRace(hunt, runs);
         var progresses = CreateProgresses(runs);
+        var memberWithAGoalId = runs[0].MemberIds[1];
+        var goal = progresses.Single(progress => progress.UserId == memberWithAGoalId)
+            .SetGoal(GoalType.CollectXp, hunt.Xp, EndsAt.AddDays(1), ScheduledAt);
 
-        RaceFinisher.Finish(race, hunt, runs, progresses, EndsAt);
+        var changes = RaceFinisher.Finish(race, hunt, runs, progresses, EndsAt);
 
         var arrivedMemberIds = runs[0].MemberIds.Concat(runs[1].MemberIds).ToList();
         progresses.Where(progress => arrivedMemberIds.Contains(progress.UserId))
             .Should().OnlyContain(progress => progress.TotalXp == hunt.Xp);
         progresses.Where(progress => !arrivedMemberIds.Contains(progress.UserId))
             .Should().OnlyContain(progress => progress.XpGains.Count == 0);
+        changes.Select(change => change.UserId).Should().BeEquivalentTo(arrivedMemberIds);
+        changes.Should().OnlyContain(change => change.AchievedTitles.Single().Title == Title.Explorer);
+        changes.Single(change => change.UserId == memberWithAGoalId).FulfilledGoals.Should().Equal(goal);
+        changes.Where(change => change.UserId != memberWithAGoalId)
+            .Should().OnlyContain(change => change.FulfilledGoals.Count == 0);
     }
 }

@@ -36,7 +36,8 @@ public sealed class PlayerProgress : AggregateRoot
     // One gain can cross several thresholds; each crossed title is recorded with the time of this gain.
     // Početnik has threshold 0, which no gain crosses, so it never enters the title history.
     // The same gain advances every active goal it counts toward.
-    public void EarnXp(string source, Guid sourceId, int xp, DateTime now)
+    // Returns only the goals and the titles this gain fulfilled and achieved.
+    public ProgressChange EarnXp(string source, Guid sourceId, int xp, DateTime now)
     {
         if (string.IsNullOrWhiteSpace(source))
         {
@@ -55,15 +56,20 @@ public sealed class PlayerProgress : AggregateRoot
         _xpGains.Add(new XpGain(source, sourceId, xp, now));
         var totalXpAfter = TotalXp;
 
-        foreach (var title in Title.All.Where(title => title.XpThreshold > totalXpBefore && title.XpThreshold <= totalXpAfter))
-        {
-            _achievedTitles.Add(new AchievedTitle(title, now));
-        }
+        var achievedTitles = Title.All
+            .Where(title => title.XpThreshold > totalXpBefore && title.XpThreshold <= totalXpAfter)
+            .Select(title => new AchievedTitle(title, now))
+            .ToList();
+        _achievedTitles.AddRange(achievedTitles);
 
-        foreach (var goal in _goals)
+        var activeGoals = _goals.Where(goal => goal.Status == GoalStatus.Active).ToList();
+        foreach (var goal in activeGoals)
         {
             goal.Advance(source, xp, now);
         }
+        var fulfilledGoals = activeGoals.Where(goal => goal.Status == GoalStatus.Fulfilled).ToList();
+
+        return new ProgressChange(UserId, fulfilledGoals, [], achievedTitles);
     }
 
     // A fulfilled or expired goal does not take one of the active places.
@@ -79,9 +85,15 @@ public sealed class PlayerProgress : AggregateRoot
         return goal;
     }
 
-    public void ChangeGoal(Guid goalId, int targetValue, DateTime deadline, DateTime now)
+    // Only an active goal can be changed, so a goal that is fulfilled afterwards was fulfilled by this change.
+    public ProgressChange ChangeGoal(Guid goalId, int targetValue, DateTime deadline, DateTime now)
     {
-        GetGoal(goalId).Change(targetValue, deadline, now);
+        var goal = GetGoal(goalId);
+        goal.Change(targetValue, deadline, now);
+
+        return goal.Status == GoalStatus.Fulfilled
+            ? new ProgressChange(UserId, [goal], [], [])
+            : ProgressChange.Empty(UserId);
     }
 
     public void RemoveGoal(Guid goalId)
@@ -92,9 +104,16 @@ public sealed class PlayerProgress : AggregateRoot
         _goals.Remove(goal);
     }
 
-    public void ExpireGoal(Guid goalId, DateTime now)
+    // The change is empty when this call did not expire the goal, so a repeated call reports nothing.
+    public ProgressChange ExpireGoal(Guid goalId, DateTime now)
     {
-        GetGoal(goalId).Expire(now);
+        var goal = GetGoal(goalId);
+        var wasActive = goal.Status == GoalStatus.Active;
+        goal.Expire(now);
+
+        return wasActive && goal.Status == GoalStatus.Expired
+            ? new ProgressChange(UserId, [], [goal], [])
+            : ProgressChange.Empty(UserId);
     }
 
     // Removed goals are gone, so only fulfilled and expired goals count; active goals are not finished yet.

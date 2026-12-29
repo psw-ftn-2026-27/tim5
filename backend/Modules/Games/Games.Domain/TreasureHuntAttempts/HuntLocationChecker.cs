@@ -13,8 +13,8 @@ public static class HuntLocationChecker
 
     // The hunt's status is not checked, so an attempt started before the hunt was retired can still be finished.
     // The location challenges earn no XP: the player's progress earns the hunt's XP once, at the moment the attempt
-    // is completed.
-    public static void Check(
+    // is completed. Returns what that XP changed in the progress; the change is empty while the attempt is not completed.
+    public static ProgressChange Check(
         TreasureHunt hunt,
         TreasureHuntAttempt attempt,
         PlayerProgress progress,
@@ -25,10 +25,12 @@ public static class HuntLocationChecker
         var discovery = FindDiscovery(hunt, attempt.SolvedChallengeCount, attempt.DiscoveredPointIds, position, extraMeters);
 
         attempt.DiscoverPoint(discovery.PointId, discovery.PointCount, discovery.NextAreaRadius, now);
-        if (attempt.Status == AttemptStatus.Completed)
+        if (attempt.Status != AttemptStatus.Completed)
         {
-            progress.EarnXp(XpSource, hunt.Id, hunt.Xp, now);
+            return ProgressChange.Empty(progress.UserId);
         }
+
+        return progress.EarnXp(XpSource, hunt.Id, hunt.Xp, now);
     }
 
     // Shared by the solo attempt and a race team's run, which solve the hunt's steps by the same rules.

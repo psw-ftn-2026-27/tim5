@@ -13,7 +13,8 @@ public static class LocationChecker
 
     // Any undiscovered point can be discovered, in any order.
     // When the discovery completes the challenge, the player's progress earns the challenge's XP at the same moment.
-    public static void Check(
+    // Returns what that XP changed in the progress; the change is empty while the challenge is not completed.
+    public static ProgressChange Check(
         LocationChallenge challenge,
         LocationChallengeActivation activation,
         PlayerProgress progress,
@@ -29,9 +30,11 @@ public static class LocationChecker
         }
 
         activation.Discover(discoveredPoint.Id, challenge.HiddenPoints.Count, challenge.Xp, now);
-        if (activation.Completion is not null)
+        if (activation.Completion is null)
         {
-            progress.EarnXp(XpSource, challenge.Id, activation.Completion.Xp, now);
+            return ProgressChange.Empty(progress.UserId);
         }
+
+        return progress.EarnXp(XpSource, challenge.Id, activation.Completion.Xp, now);
     }
 }

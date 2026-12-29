@@ -31,6 +31,15 @@ internal static class LocationChallengeActivationSeed
                 TouristPositionSeed.FortressBuyerWhoAbandonedAtGalleries.Location.Longitude),
             20);
 
+    // The check that completes it also fulfils its player's goal and brings them a title (PlayerProgressSeed).
+    public static readonly Domain.LocationChallengeActivations.LocationChallengeActivation TouristOnFortressOnGalleriesLookoutHuntWithNothingDiscovered =
+        LocationChallengeSeed.PublishedGalleriesLookoutHuntWithOnePoint.Activate(
+            TouristPositionSeed.TouristOnFortressAtGalleries.UserId,
+            new Location(
+                TouristPositionSeed.TouristOnFortressAtGalleries.Location.Latitude,
+                TouristPositionSeed.TouristOnFortressAtGalleries.Location.Longitude),
+            20);
+
     public static readonly Domain.LocationChallengeActivations.LocationChallengeActivation TouristOnFortressOnGalleriesPassageHuntWithTheGalleriesPointDiscovered;
 
     static LocationChallengeActivationSeed()
@@ -46,7 +55,7 @@ internal static class LocationChallengeActivationSeed
         Domain.LocationChallengeActivations.LocationChecker.Check(
             LocationChallengeSeed.PublishedGalleriesPassageHuntWithTwoPoints,
             TouristOnFortressOnGalleriesPassageHuntWithTheGalleriesPointDiscovered,
-            PlayerProgressSeed.TouristOnFortressWithoutXp,
+            PlayerProgressSeed.TouristOnFortressCloseToATitleWithAnActiveGoal,
             galleriesPosition,
             new DateTime(2026, 11, 18, 9, 0, 0, DateTimeKind.Utc));
     }
@@ -56,6 +65,7 @@ internal static class LocationChallengeActivationSeed
         FortressBuyerOnFortressGalleriesHunt,
         FortressBuyerOnGalleriesPassageHuntWithNothingDiscovered,
         FortressBuyerOnGalleriesLookoutHuntWithNothingDiscovered,
+        TouristOnFortressOnGalleriesLookoutHuntWithNothingDiscovered,
         TouristOnFortressOnGalleriesPassageHuntWithTheGalleriesPointDiscovered
     ];
 }
