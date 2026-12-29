@@ -1,0 +1,84 @@
+using Exploration.Application.TourExecutions;
+using Exploration.Application.Tours;
+using Exploration.Domain.TourExecutions;
+using Exploration.Domain.Tours;
+using Shared.Domain;
+using Shared.Domain.Exceptions;
+
+namespace Exploration.Application.ExecutionHistory;
+
+public sealed class ExecutionHistoryQueries
+{
+    private readonly ITourExecutionReadRepository _executionReadRepository;
+    private readonly ITourExecutionRepository _executionRepository;
+    private readonly ITourRepository _tourRepository;
+
+    public ExecutionHistoryQueries(
+        ITourExecutionReadRepository executionReadRepository,
+        ITourExecutionRepository executionRepository,
+        ITourRepository tourRepository)
+    {
+        _executionReadRepository = executionReadRepository;
+        _executionRepository = executionRepository;
+        _tourRepository = tourRepository;
+    }
+
+    public Task<PageResult<ExecutionHistoryItemDto>> GetHistoryAsync(Guid touristId, int page, int pageSize)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        return _executionReadRepository.GetHistoryAsync(touristId, page, pageSize, DateTime.UtcNow);
+    }
+
+    // Another tourist's execution does not exist for the caller. A missed key point never carries its secret.
+    public async Task<ExecutionDetailsDto> GetExecutionAsync(Guid touristId, Guid executionId)
+    {
+        var execution = await _executionRepository.GetByIdAsync(executionId);
+        if (execution is null || execution.TouristId != touristId)
+        {
+            throw new NotFoundException($"Tour execution {executionId} does not exist.");
+        }
+
+        var tour = await _tourRepository.GetByIdAsync(execution.TourId);
+        if (tour is null)
+        {
+            throw new NotFoundException($"Tour {execution.TourId} does not exist.");
+        }
+
+        var now = DateTime.UtcNow;
+        var status = execution.IsAbandonedAt(now) ? TourExecutionStatus.Abandoned : execution.Status;
+        var keyPoints = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).ToList();
+        var plannedPath = execution.RevealsPlannedPath(now)
+            ? keyPoints.Select(keyPoint => ToDto(keyPoint.Location)).ToList()
+            : [];
+        var missedKeyPoints = TourProgress.MissedKeyPoints(execution, tour, now)
+            .Select(keyPoint => new MissedKeyPointDto(keyPoint.Id, keyPoint.Name, ToDto(keyPoint.Location)))
+            .ToList();
+
+        return new ExecutionDetailsDto(
+            execution.Id,
+            tour.Id,
+            tour.Name,
+            status,
+            execution.StartedAt,
+            execution.Duration().TotalMinutes,
+            execution.CompletionPercentage,
+            execution.RecordedPositions.Select(recorded => ToDto(recorded.Location)).ToList(),
+            execution.DistanceCovered(),
+            execution.CompletedKeyPoints.Select(completed => ToReachedDto(completed, keyPoints)).ToList(),
+            plannedPath,
+            missedKeyPoints);
+    }
+
+    private static ReachedKeyPointDto ToReachedDto(CompletedKeyPoint completed, List<KeyPoint> keyPoints)
+    {
+        var keyPoint = keyPoints.Single(keyPoint => keyPoint.Id == completed.KeyPointId);
+        return new ReachedKeyPointDto(keyPoint.Id, keyPoint.Name, ToDto(keyPoint.Location), completed.ReachedAt);
+    }
+
+    private static LocationDto ToDto(Location location)
+    {
+        return new LocationDto(location.Latitude, location.Longitude);
+    }
+}

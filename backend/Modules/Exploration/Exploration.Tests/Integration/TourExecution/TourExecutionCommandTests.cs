@@ -83,7 +83,7 @@ public class TourExecutionCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Abandoning_the_active_tour_stores_the_execution_as_abandoned_with_its_abandoning_time()
+    public async Task Abandoning_the_active_tour_stores_the_execution_as_abandoned_ending_at_its_last_activity()
     {
         var seeded = TourExecutionSeed.ActiveOldTownOfTouristOnOldTown;
         var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
@@ -94,7 +94,7 @@ public class TourExecutionCommandTests : BaseIntegrationTest
         using var assertContext = Factory.CreateContext<ExplorationDbContext>();
         var stored = assertContext.TourExecutions.Single(execution => execution.Id == seeded.Id);
         stored.Status.Should().Be(TourExecutionStatus.Abandoned);
-        stored.EndedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        stored.EndedAt.Should().Be(seeded.LastActivity);
     }
 
     [Fact]
@@ -112,12 +112,15 @@ public class TourExecutionCommandTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task Position_check_near_the_next_key_point_stores_it_as_completed_in_the_execution()
+    public async Task Position_check_near_the_next_key_point_stores_it_as_completed_and_records_the_position_in_the_execution()
     {
         var seeded = TourExecutionSeed.ActiveFortressWithClockTowerCompletedOfTouristOnFortress;
+        var position = TouristPositionSeed.TouristOnFortressAtGalleries;
         var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
         using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
-        var completedCountBefore = arrangeContext.TourExecutions.Single(execution => execution.Id == seeded.Id).CompletedKeyPoints.Count;
+        var before = arrangeContext.TourExecutions.Single(execution => execution.Id == seeded.Id);
+        var completedCountBefore = before.CompletedKeyPoints.Count;
+        var recordedCountBefore = before.RecordedPositions.Count;
 
         var response = await client.PostAsync("/api/exploration/executions/active/position-check", null);
 
@@ -129,6 +132,10 @@ public class TourExecutionCommandTests : BaseIntegrationTest
         var completed = stored.CompletedKeyPoints.Single(completedKeyPoint => completedKeyPoint.KeyPointId == galleries.Id);
         completed.ReachedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
         stored.LastActivity.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        stored.RecordedPositions.Should().HaveCount(recordedCountBefore + 1);
+        var recorded = stored.RecordedPositions[^1];
+        recorded.Location.Should().Be(position.Location);
+        recorded.RecordedAt.Should().Be(stored.LastActivity);
     }
 
     [Fact]

@@ -40,7 +40,7 @@ public class TourExecutionStatisticsTests
         {
             execution.CompleteKeyPoint(keyPoints[index].Id, StartedAt.AddMinutes(10 * (index + 1)), false, keyPoints.Count);
         }
-        execution.Abandon(StartedAt.AddHours(2));
+        execution.Abandon();
         return execution;
     }
 
@@ -60,7 +60,7 @@ public class TourExecutionStatisticsTests
         var tour = CreatePublishedTour();
         var inactive = CreateExecution(tour);
         var recentlyActive = CreateExecution(tour);
-        recentlyActive.RecordActivity(Now.AddHours(-1));
+        recentlyActive.RecordPosition(new Location(45.25, 19.84), Now.AddHours(-1));
         List<TourExecution> executions =
         [
             CreateCompletedExecution(tour, 60),

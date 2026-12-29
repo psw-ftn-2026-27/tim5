@@ -6,9 +6,10 @@ namespace Exploration.Domain.TourExecutions;
 
 public sealed class TourExecution : AggregateRoot
 {
-    private static readonly TimeSpan InactivityLimit = TimeSpan.FromHours(24);
+    public static readonly TimeSpan InactivityLimit = TimeSpan.FromHours(24);
 
     private readonly List<CompletedKeyPoint> _completedKeyPoints = [];
+    private readonly List<RecordedPosition> _recordedPositions = [];
 
     public Guid TouristId { get; private set; }
     public Guid TourId { get; private set; }
@@ -19,6 +20,10 @@ public sealed class TourExecution : AggregateRoot
     public DateTime LastActivity { get; private set; }
     public decimal CompletionPercentage { get; private set; }
     public IReadOnlyList<CompletedKeyPoint> CompletedKeyPoints => _completedKeyPoints;
+
+    // In the order the tourist moved, starting from the start position. Empty for an execution
+    // started before positions were recorded.
+    public IReadOnlyList<RecordedPosition> RecordedPositions => _recordedPositions;
 
     private TourExecution()
     {
@@ -40,12 +45,15 @@ public sealed class TourExecution : AggregateRoot
         StartedAt = startedAt;
         LastActivity = startedAt;
         Status = TourExecutionStatus.Active;
+        _recordedPositions.Add(new RecordedPosition(startPosition, startedAt));
     }
 
-    public void RecordActivity(DateTime at)
+    // Called by TourProgress on every position check.
+    public void RecordPosition(Location position, DateTime at)
     {
         EnsureActive();
 
+        _recordedPositions.Add(new RecordedPosition(position, at));
         LastActivity = at;
     }
 
@@ -64,7 +72,8 @@ public sealed class TourExecution : AggregateRoot
         }
     }
 
-    public void Abandon(DateTime abandonedAt)
+    // The execution ends at its last activity, not when the tourist abandons it.
+    public void Abandon()
     {
         if (Status != TourExecutionStatus.Active)
         {
@@ -72,7 +81,30 @@ public sealed class TourExecution : AggregateRoot
         }
 
         Status = TourExecutionStatus.Abandoned;
-        EndedAt = abandonedAt;
+        EndedAt = LastActivity;
+    }
+
+    // Measured to the last activity in every state, so an execution left without activity
+    // does not keep growing.
+    public TimeSpan Duration()
+    {
+        return LastActivity - StartedAt;
+    }
+
+    // The sum of the distances between consecutive recorded positions; null without recorded positions.
+    public double? DistanceCovered()
+    {
+        if (_recordedPositions.Count == 0)
+        {
+            return null;
+        }
+
+        double distance = 0;
+        for (var index = 1; index < _recordedPositions.Count; index++)
+        {
+            distance += _recordedPositions[index - 1].Location.DistanceTo(_recordedPositions[index].Location);
+        }
+        return distance;
     }
 
     // An active execution left without activity for longer than the limit counts as abandoned, but stays active.
@@ -80,6 +112,12 @@ public sealed class TourExecution : AggregateRoot
     {
         return Status == TourExecutionStatus.Abandoned
             || (Status == TourExecutionStatus.Active && at - LastActivity > InactivityLimit);
+    }
+
+    // The rest of the tour stays hidden while the execution is active, because key points are hidden during a tour.
+    public bool RevealsPlannedPath(DateTime at)
+    {
+        return Status == TourExecutionStatus.Completed || IsAbandonedAt(at);
     }
 
     // The key point after which an abandoned execution stopped; null means before the first key point.

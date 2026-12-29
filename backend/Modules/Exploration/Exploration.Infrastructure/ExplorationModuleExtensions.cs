@@ -1,4 +1,5 @@
 using Exploration.Application;
+using Exploration.Application.ExecutionHistory;
 using Exploration.Application.ImageViewing;
 using Exploration.Application.KeyPointAuthoring;
 using Exploration.Application.PositionSimulator;
@@ -59,6 +60,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<PositionSimulatorQueries>();
         services.AddScoped<TourExecutionService>();
         services.AddScoped<TourExecutionQueries>();
+        services.AddScoped<ExecutionHistoryQueries>();
         services.AddScoped<TourStatisticsQueries>();
         services.AddScoped<TourReviewingService>();
         services.AddScoped<TourReviewingQueries>();

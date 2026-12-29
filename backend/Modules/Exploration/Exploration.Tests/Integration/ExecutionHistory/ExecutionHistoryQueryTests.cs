@@ -1,0 +1,161 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Exploration.Application.ExecutionHistory;
+using Exploration.Application.Tours;
+using Exploration.Domain.TourExecutions;
+using Exploration.Tests.Integration.Seeds;
+using FluentAssertions;
+using Shared.Domain;
+using Shared.Tests;
+using Xunit;
+
+namespace Exploration.Tests.Integration.ExecutionHistory;
+
+public class ExecutionHistoryQueryTests : BaseIntegrationTest
+{
+    public ExecutionHistoryQueryTests(ExplorationApiFactory factory) : base(factory) { }
+
+    public static TheoryData<Guid, TourExecutionStatus> ActiveExecutionsByActivity => new()
+    {
+        { TourExecutionSeed.ActiveFortressWithClockTowerCompletedOfTouristOnFortress.Id, TourExecutionStatus.Abandoned },
+        { TourExecutionSeed.RecentHalfOfOldTownOfReviewerWithoutReview.Id, TourExecutionStatus.Active }
+    };
+
+    [Fact]
+    public async Task History_shows_only_the_executions_of_the_tourist_newest_first()
+    {
+        var touristId = TourExecutionSeed.CompletedFortressOfTouristWhoFinished.TouristId;
+        var client = Factory.CreateClientFor(touristId, "explorer");
+
+        var history = await client.GetFromJsonAsync<PageResult<ExecutionHistoryItemDto>>("/api/exploration/executions", JsonOptions);
+
+        history!.Items.Select(item => item.Id).Should().Equal(TourExecutionSeed.All
+            .Where(execution => execution.TouristId == touristId)
+            .OrderByDescending(execution => execution.StartedAt)
+            .Select(execution => execution.Id));
+    }
+
+    [Theory]
+    [MemberData(nameof(ActiveExecutionsByActivity))]
+    public async Task Active_execution_without_activity_for_more_than_a_day_is_shown_as_abandoned_and_a_recent_one_as_active_both_lasting_until_their_last_activity(Guid executionId, TourExecutionStatus status)
+    {
+        var seeded = TourExecutionSeed.All.Single(execution => execution.Id == executionId);
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var history = await client.GetFromJsonAsync<PageResult<ExecutionHistoryItemDto>>("/api/exploration/executions", JsonOptions);
+
+        var item = history!.Items.Single(listed => listed.Id == executionId);
+        item.Status.Should().Be(status);
+        item.DurationInMinutes.Should().BeApproximately((seeded.LastActivity - seeded.StartedAt).TotalMinutes, 0.001);
+    }
+
+    [Fact]
+    public async Task Abandoned_execution_shows_its_actual_path_the_reached_key_points_and_the_missed_ones_without_their_secrets()
+    {
+        var seeded = TourExecutionSeed.AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var body = await client.GetStringAsync($"/api/exploration/executions/{seeded.Id}");
+
+        var keyPoints = TourSeed.PublishedFortressWithSecrets.KeyPoints;
+        var execution = JsonSerializer.Deserialize<ExecutionDetailsDto>(body, JsonOptions)!;
+        execution.Status.Should().Be(TourExecutionStatus.Abandoned);
+        execution.ActualPath.Should().Equal(seeded.RecordedPositions.Select(recorded => ToDto(recorded.Location)));
+        execution.ReachedKeyPoints.Should().Equal(new ReachedKeyPointDto(
+            keyPoints[0].Id,
+            keyPoints[0].Name,
+            ToDto(keyPoints[0].Location),
+            seeded.CompletedKeyPoints[0].ReachedAt));
+        execution.MissedKeyPoints.Should().Equal(
+            new MissedKeyPointDto(keyPoints[1].Id, keyPoints[1].Name, ToDto(keyPoints[1].Location)),
+            new MissedKeyPointDto(keyPoints[2].Id, keyPoints[2].Name, ToDto(keyPoints[2].Location)));
+        body.Should().NotContain(keyPoints[1].Secret!);
+        body.Should().NotContain(keyPoints[2].Secret!);
+    }
+
+    [Fact]
+    public async Task Completed_execution_shows_the_planned_path_and_no_missed_key_point()
+    {
+        var seeded = TourExecutionSeed.CompletedFortressOfTouristWhoFinished;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var execution = await client.GetFromJsonAsync<ExecutionDetailsDto>($"/api/exploration/executions/{seeded.Id}", JsonOptions);
+
+        execution!.PlannedPath.Should().Equal(TourSeed.PublishedFortressWithSecrets.KeyPoints
+            .OrderBy(keyPoint => keyPoint.Order)
+            .Select(keyPoint => ToDto(keyPoint.Location)));
+        execution.MissedKeyPoints.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Active_execution_shows_neither_the_planned_path_nor_the_remaining_key_points()
+    {
+        var seeded = TourExecutionSeed.RecentHalfOfOldTownOfReviewerWithoutReview;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var body = await client.GetStringAsync($"/api/exploration/executions/{seeded.Id}");
+
+        var remaining = TourSeed.PublishedOldTown.KeyPoints[1];
+        var execution = JsonSerializer.Deserialize<ExecutionDetailsDto>(body, JsonOptions)!;
+        execution.Status.Should().Be(TourExecutionStatus.Active);
+        execution.PlannedPath.Should().BeEmpty();
+        execution.MissedKeyPoints.Should().BeEmpty();
+        body.Should().NotContain(remaining.Name);
+    }
+
+    [Fact]
+    public async Task Execution_of_another_tourist_does_not_exist()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+
+        var response = await client.GetAsync($"/api/exploration/executions/{TourExecutionSeed.AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_see_an_execution_history()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync("/api/exploration/executions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_see_an_execution_history()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync("/api/exploration/executions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_see_an_execution()
+    {
+        var client = Factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/exploration/executions/{TourExecutionSeed.CompletedFortressOfTouristWhoFinished.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_see_an_execution()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+
+        var response = await client.GetAsync($"/api/exploration/executions/{TourExecutionSeed.CompletedFortressOfTouristWhoFinished.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static LocationDto ToDto(Domain.Tours.Location location)
+    {
+        return new LocationDto(location.Latitude, location.Longitude);
+    }
+}

@@ -293,3 +293,44 @@ export interface MonthlyRatingDto {
   month: number;
   averageRating: number;
 }
+
+export type TourExecutionStatus = 'Active' | 'Completed' | 'Abandoned';
+
+export interface ExecutionHistoryItemDto {
+  id: string;
+  tourId: string;
+  tourName: string;
+  status: TourExecutionStatus;
+  startedAt: string;
+  durationInMinutes: number;
+  completionPercentage: number;
+}
+
+export interface ReachedKeyPointDto {
+  keyPointId: string;
+  name: string;
+  location: LocationDto;
+  reachedAt: string;
+}
+
+export interface MissedKeyPointDto {
+  keyPointId: string;
+  name: string;
+  location: LocationDto;
+}
+
+// The planned path and the missed key points are empty whenever the rules do not allow showing them.
+export interface ExecutionDetailsDto {
+  id: string;
+  tourId: string;
+  tourName: string;
+  status: TourExecutionStatus;
+  startedAt: string;
+  durationInMinutes: number;
+  completionPercentage: number;
+  actualPath: LocationDto[];
+  distanceCoveredInMeters: number | null;
+  reachedKeyPoints: ReachedKeyPointDto[];
+  plannedPath: LocationDto[];
+  missedKeyPoints: MissedKeyPointDto[];
+}

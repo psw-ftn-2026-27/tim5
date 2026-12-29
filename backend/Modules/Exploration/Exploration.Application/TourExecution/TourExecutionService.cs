@@ -85,7 +85,7 @@ public sealed class TourExecutionService
             throw new NotFoundException("You have no active tour.");
         }
 
-        execution.Abandon(DateTime.UtcNow);
+        execution.Abandon();
         await _unitOfWork.SaveChangesAsync();
     }
 }

@@ -40,7 +40,7 @@ public class TourReviewerTests
         {
             execution.CompleteKeyPoint(Guid.NewGuid(), startedAt.AddMinutes(index + 1), false, KeyPointCount);
         }
-        execution.RecordActivity(lastActivity);
+        execution.RecordPosition(new Location(45.25, 19.84), lastActivity);
         return execution;
     }
 
