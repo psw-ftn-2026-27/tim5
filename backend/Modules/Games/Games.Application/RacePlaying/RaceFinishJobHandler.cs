@@ -4,6 +4,7 @@ using Games.Application.TeamRuns;
 using Games.Application.TreasureHunts;
 using Games.Domain.PlayerProgresses;
 using Games.Domain.TeamRuns;
+using Notifications.Contracts;
 using Shared.Domain.Exceptions;
 using Shared.Jobs.Contracts;
 
@@ -17,6 +18,7 @@ public sealed class RaceFinishJobHandler : IJobHandler
     private readonly ITreasureHuntRepository _huntRepository;
     private readonly ITeamRunRepository _runRepository;
     private readonly IPlayerProgressRepository _progressRepository;
+    private readonly INotificationsApi _notificationsApi;
     private readonly IUnitOfWork _unitOfWork;
 
     public RaceFinishJobHandler(
@@ -24,19 +26,22 @@ public sealed class RaceFinishJobHandler : IJobHandler
         ITreasureHuntRepository huntRepository,
         ITeamRunRepository runRepository,
         IPlayerProgressRepository progressRepository,
+        INotificationsApi notificationsApi,
         IUnitOfWork unitOfWork)
     {
         _raceRepository = raceRepository;
         _huntRepository = huntRepository;
         _runRepository = runRepository;
         _progressRepository = progressRepository;
+        _notificationsApi = notificationsApi;
         _unitOfWork = unitOfWork;
     }
 
     public string Kind => RaceFinishKind;
 
     // The subject is the race. A late or repeated run is safe, because RaceFinisher finishes only a running race
-    // whose time is up. The race, the runs and the progresses are saved together.
+    // whose time is up. The race, the runs and the progresses are saved together,
+    // and the members are then notified of what the XP changed in their progress.
     public async Task ExecuteAsync(Guid subjectId)
     {
         var race = await _raceRepository.GetByIdAsync(subjectId);
@@ -61,7 +66,12 @@ public sealed class RaceFinishJobHandler : IJobHandler
             progresses.Add(progress);
         }
 
-        RaceFinisher.Finish(race, hunt, runs, progresses, DateTime.UtcNow);
+        var changes = RaceFinisher.Finish(race, hunt, runs, progresses, DateTime.UtcNow);
         await _unitOfWork.SaveChangesAsync();
+
+        foreach (var change in changes)
+        {
+            await ProgressNotifications.SendAsync(_notificationsApi, change);
+        }
     }
 }

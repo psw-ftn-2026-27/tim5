@@ -8,8 +8,10 @@ namespace Games.Tests.Integration.Seeds;
 
 internal static class PlayerProgressSeed
 {
-    // Created by the location check that discovered the first point of the galleries passage hunt.
-    public static readonly PlayerProgress TouristOnFortressWithoutXp = new(TouristPositionSeed.TouristOnFortressAtGalleries.UserId);
+    // 80 XP from two location challenges, below the Istraživač threshold, and one active goal to collect exactly the XP
+    // of the galleries lookout challenge. Completing that challenge or the galleries hunt fulfils the goal and crosses
+    // only that threshold.
+    public static readonly PlayerProgress TouristOnFortressCloseToATitleWithAnActiveGoal = new(TouristPositionSeed.TouristOnFortressAtGalleries.UserId);
 
     // 140 XP in total, so the second gain crossed the Istraživač threshold.
     public static readonly PlayerProgress ExplorerWithThreeLocationChallengeGains;
@@ -32,6 +34,22 @@ internal static class PlayerProgressSeed
 
     static PlayerProgressSeed()
     {
+        TouristOnFortressCloseToATitleWithAnActiveGoal.EarnXp(
+            LocationChecker.XpSource,
+            LocationChallengeSeed.PublishedDanubeQuayHuntWithOnePoint.Id,
+            LocationChallengeSeed.PublishedDanubeQuayHuntWithOnePoint.Xp,
+            new DateTime(2026, 11, 15, 10, 0, 0, DateTimeKind.Utc));
+        TouristOnFortressCloseToATitleWithAnActiveGoal.EarnXp(
+            LocationChecker.XpSource,
+            LocationChallengeSeed.PublishedFortressGalleriesHuntWithTwoPoints.Id,
+            LocationChallengeSeed.PublishedFortressGalleriesHuntWithTwoPoints.Xp,
+            new DateTime(2026, 11, 16, 10, 0, 0, DateTimeKind.Utc));
+        TouristOnFortressCloseToATitleWithAnActiveGoal.SetGoal(
+            GoalType.CollectXp,
+            LocationChallengeSeed.PublishedGalleriesLookoutHuntWithOnePoint.Xp,
+            new DateTime(2030, 1, 1, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc));
+
         ExplorerWithThreeLocationChallengeGains = new PlayerProgress(WellKnownUsers.Explorer);
         ExplorerWithThreeLocationChallengeGains.EarnXp(
             LocationChecker.XpSource,
@@ -119,7 +137,7 @@ internal static class PlayerProgressSeed
 
     public static PlayerProgress[] All =>
     [
-        TouristOnFortressWithoutXp,
+        TouristOnFortressCloseToATitleWithAnActiveGoal,
         ExplorerWithThreeLocationChallengeGains,
         PlayerWithAnActiveGoalPastItsDeadline,
         PlayerWithFiveActiveGoals,

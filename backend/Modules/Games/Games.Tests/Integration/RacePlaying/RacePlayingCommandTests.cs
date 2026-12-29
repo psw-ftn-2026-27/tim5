@@ -4,9 +4,11 @@ using FluentAssertions;
 using Games.Application.RacePlaying;
 using Games.Application.TreasureHunts;
 using Games.Domain.HuntRaces;
+using Games.Domain.PlayerProgresses;
 using Games.Domain.TeamRuns;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Notifications.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
 
@@ -104,11 +106,27 @@ public class RacePlayingCommandTests : BaseIntegrationTest
         var progresses = assertContext.PlayerProgresses.ToList();
         foreach (var memberId in falcons.MemberIds)
         {
-            progresses.Single(progress => progress.UserId == memberId).XpGains.Should().ContainSingle(gain =>
+            var progress = progresses.Single(progress => progress.UserId == memberId);
+            progress.XpGains.Should().ContainSingle(gain =>
                 gain.Source == RaceFinisher.XpSource && gain.SourceId == race.Id && gain.Xp == hunt.Xp);
+            progress.AchievedTitles.Select(achieved => achieved.Title).Should().Equal(Title.Explorer);
         }
         progresses.Where(progress => owls.MemberIds.Contains(progress.UserId))
             .SelectMany(progress => progress.XpGains)
             .Should().BeEmpty();
+    }
+
+    // The hunt's XP brings every member of the falcons their first title, and nothing to the owls.
+    [Fact]
+    public async Task Finish_job_notifies_only_the_members_of_the_team_whose_progress_changed()
+    {
+        var race = HuntRaceSeed.GalleriesRaceWhoseTimeIsUp;
+        var falcons = TeamRunSeed.FalconsRunThatReachedTheTreasure;
+
+        await Factory.RunJobHandlerAsync(RaceFinishJobHandler.RaceFinishKind, race.Id);
+
+        using var assertContext = Factory.CreateContext<NotificationsDbContext>();
+        assertContext.Notifications.Select(notification => notification.RecipientId).ToList()
+            .Should().BeEquivalentTo(falcons.MemberIds);
     }
 }

@@ -1,3 +1,4 @@
+using Games.Application.GoalSetting;
 using Games.Application.RacePlaying;
 using Games.Application.TreasureHuntPlaying;
 using Shared.Domain.Jobs;
@@ -5,7 +6,8 @@ using Shared.Domain.Jobs;
 namespace Games.Tests.Integration.Seeds;
 
 // The expiry jobs of the seeded started attempts, each scheduled for the attempt's deadline,
-// and the start and finish jobs of the races that tests cancel or finish.
+// the start and finish jobs of the races that tests cancel or finish,
+// and the expiry jobs of the active goals that tests fulfil.
 internal static class GamesJobSeed
 {
     public static readonly ScheduledJob StartedCityCenterAttemptExpiry = new(
@@ -63,6 +65,18 @@ internal static class GamesJobSeed
         HuntRaceSeed.GalleriesRaceWhoseTimeIsUp.Schedule.EndsAt,
         "920009");
 
+    public static readonly ScheduledJob TouristOnFortressGoalExpiry = new(
+        GoalExpiryJobHandler.GoalExpiryKind,
+        PlayerProgressSeed.TouristOnFortressCloseToATitleWithAnActiveGoal.Goals[0].Id,
+        PlayerProgressSeed.TouristOnFortressCloseToATitleWithAnActiveGoal.Goals[0].Deadline,
+        "920010");
+
+    public static readonly ScheduledJob PlayerWithAStartedHuntGoalExpiry = new(
+        GoalExpiryJobHandler.GoalExpiryKind,
+        PlayerProgressSeed.PlayerWithAnActiveAndAFulfilledGoalAndAStartedHunt.Goals[0].Id,
+        PlayerProgressSeed.PlayerWithAnActiveAndAFulfilledGoalAndAStartedHunt.Goals[0].Deadline,
+        "920011");
+
     public static ScheduledJob[] All =>
     [
         StartedCityCenterAttemptExpiry,
@@ -73,6 +87,8 @@ internal static class GamesJobSeed
         ScheduledCityCenterRaceStart,
         ScheduledCityCenterRaceFinish,
         RunningGalleriesRaceFinish,
-        GalleriesRaceWhoseTimeIsUpFinish
+        GalleriesRaceWhoseTimeIsUpFinish,
+        TouristOnFortressGoalExpiry,
+        PlayerWithAStartedHuntGoalExpiry
     ];
 }

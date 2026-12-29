@@ -1,8 +1,8 @@
 using Games.Domain.PlayerProgresses;
 
-namespace Games.Application.DeadlineTracking;
+namespace Games.Application.PlayerProgresses;
 
-// A goal has no name of its own, so the deadline list and the reminder notifications name it by its type and target.
+// A goal has no name of its own, so the deadline list and the notifications name it by its type and target.
 public static class GoalTitle
 {
     public static string Compose(GoalType type, int targetValue)

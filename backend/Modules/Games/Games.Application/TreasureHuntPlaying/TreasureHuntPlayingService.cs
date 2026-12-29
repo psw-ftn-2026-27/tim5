@@ -120,7 +120,8 @@ public sealed class TreasureHuntPlayingService
     // The expiry job and the attempt's reminder are moved to the attempt's deadline after every check, and the expiry
     // job is cancelled once the attempt is completed; the reminder of a completed attempt is then never sent.
     // Only a completed attempt can change the leaderboard, so only then are the other players' completed attempts
-    // loaded; the player it pushes off the podium is notified after the save, in Notifications' own transaction.
+    // loaded. The player is notified of their fulfilled goals and new titles, and the player pushed off the podium of
+    // dropping out, after the save, in Notifications' own transaction.
     public async Task<HuntLocationCheckResultDto> CheckHuntLocationAsync(Guid userId, Guid huntId)
     {
         var position = await _explorationApi.GetCurrentPositionAsync(userId);
@@ -149,15 +150,10 @@ public sealed class TreasureHuntPlayingService
             _progressRepository.Add(progress);
         }
 
-        var activeGoalIds = progress.Goals
-            .Where(goal => goal.Status == GoalStatus.Active)
-            .Select(goal => goal.Id)
-            .ToList();
-
         var userPosition = new Location(position.Latitude, position.Longitude);
         var extraMeters = Random.Shared.NextDouble() * MaxExtraMeters;
         var now = DateTime.UtcNow;
-        HuntLocationChecker.Check(hunt, attempt, progress, userPosition, extraMeters, now);
+        var change = HuntLocationChecker.Check(hunt, attempt, progress, userPosition, extraMeters, now);
 
         var isHuntCompleted = attempt.Status == AttemptStatus.Completed;
         TreasureHuntAttempt? pushedOffPodium = null;
@@ -174,16 +170,13 @@ public sealed class TreasureHuntPlayingService
         }
 
         // A goal fulfilled by the hunt's XP no longer expires, so its expiry job is cancelled.
-        var fulfilledGoalIds = progress.Goals
-            .Where(goal => activeGoalIds.Contains(goal.Id) && goal.Status == GoalStatus.Fulfilled)
-            .Select(goal => goal.Id)
-            .ToList();
-        foreach (var goalId in fulfilledGoalIds)
+        foreach (var goal in change.FulfilledGoals)
         {
-            await _jobScheduler.CancelJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goalId);
+            await _jobScheduler.CancelJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goal.Id);
         }
         await _unitOfWork.SaveChangesAsync();
 
+        await ProgressNotifications.SendAsync(_notificationsApi, change);
         if (pushedOffPodium is not null)
         {
             await _notificationsApi.SendAsync(

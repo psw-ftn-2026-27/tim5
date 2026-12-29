@@ -49,15 +49,16 @@ public sealed class GoalSettingService
     // A goal fulfilled by the change no longer expires, so its job is cancelled instead of moved.
     // The goal's reminder moves with its deadline and a moved reminder gets a new send job; the job of its old
     // schedule is not cancelled, it just no longer finds the reminder. A reminder whose new time has already
-    // passed is removed, and the player is told after the save, in Notifications' own transaction.
+    // passed is removed. The player is told of a fulfilled goal and of a removed reminder after the save, in
+    // Notifications' own transaction.
     public async Task ChangeGoalAsync(Guid userId, Guid goalId, GoalChangeDto dto)
     {
         var progress = await GetProgressAsync(userId);
         var now = DateTime.UtcNow;
 
-        progress.ChangeGoal(goalId, dto.TargetValue, dto.Deadline, now);
+        var change = progress.ChangeGoal(goalId, dto.TargetValue, dto.Deadline, now);
         var goal = progress.Goals.Single(goal => goal.Id == goalId);
-        if (goal.Status == GoalStatus.Fulfilled)
+        if (change.FulfilledGoals.Count > 0)
         {
             await _jobScheduler.CancelJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goalId);
         }
@@ -80,6 +81,7 @@ public sealed class GoalSettingService
         }
         await _unitOfWork.SaveChangesAsync();
 
+        await ProgressNotifications.SendAsync(_notificationsApi, change);
         if (isReminderRemoved)
         {
             await _notificationsApi.SendAsync(

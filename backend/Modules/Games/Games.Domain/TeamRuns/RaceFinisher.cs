@@ -15,7 +15,8 @@ public static class RaceFinisher
     // then by the time of their last solved step. The members of the first three teams get the race badge, and only
     // the members of the teams that reached the treasure earn the hunt's XP, once per race.
     // progresses holds a progress for every member of the race's teams.
-    public static void Finish(
+    // Returns one change for every member who earned the XP.
+    public static IReadOnlyList<ProgressChange> Finish(
         HuntRace race,
         TreasureHunt hunt,
         IReadOnlyList<TeamRun> runs,
@@ -24,7 +25,7 @@ public static class RaceFinisher
     {
         if (!race.IsDueToFinish(now))
         {
-            return;
+            return [];
         }
 
         race.Finish(now);
@@ -45,9 +46,12 @@ public static class RaceFinisher
         var arrivedMemberIds = runs
             .Where(run => run.ArrivedAt is not null)
             .SelectMany(run => run.MemberIds);
+        var changes = new List<ProgressChange>();
         foreach (var memberId in arrivedMemberIds)
         {
-            progresses.Single(progress => progress.UserId == memberId).EarnXp(XpSource, race.Id, hunt.Xp, now);
+            var progress = progresses.Single(progress => progress.UserId == memberId);
+            changes.Add(progress.EarnXp(XpSource, race.Id, hunt.Xp, now));
         }
+        return changes;
     }
 }

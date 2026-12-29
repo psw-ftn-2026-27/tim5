@@ -6,6 +6,7 @@ using Games.Application.PlayerProgresses;
 using Games.Domain.LocationChallengeActivations;
 using Games.Domain.PlayerProgresses;
 using Games.Domain.Quizzes;
+using Notifications.Contracts;
 using Shared.Domain.Exceptions;
 using Shared.Jobs.Contracts;
 
@@ -20,6 +21,7 @@ public sealed class LocationChallengeActivationService
     private readonly IPlayerProgressRepository _progressRepository;
     private readonly IExplorationApi _explorationApi;
     private readonly IJobScheduler _jobScheduler;
+    private readonly INotificationsApi _notificationsApi;
     private readonly IUnitOfWork _unitOfWork;
 
     public LocationChallengeActivationService(
@@ -28,6 +30,7 @@ public sealed class LocationChallengeActivationService
         IPlayerProgressRepository progressRepository,
         IExplorationApi explorationApi,
         IJobScheduler jobScheduler,
+        INotificationsApi notificationsApi,
         IUnitOfWork unitOfWork)
     {
         _activationRepository = activationRepository;
@@ -35,6 +38,7 @@ public sealed class LocationChallengeActivationService
         _progressRepository = progressRepository;
         _explorationApi = explorationApi;
         _jobScheduler = jobScheduler;
+        _notificationsApi = notificationsApi;
         _unitOfWork = unitOfWork;
     }
 
@@ -89,23 +93,16 @@ public sealed class LocationChallengeActivationService
             _progressRepository.Add(progress);
         }
 
-        var activeGoalIds = progress.Goals
-            .Where(goal => goal.Status == GoalStatus.Active)
-            .Select(goal => goal.Id)
-            .ToList();
-
         var userPosition = new Location(position.Latitude, position.Longitude);
-        LocationChecker.Check(challenge, activation, progress, userPosition, DateTime.UtcNow);
+        var change = LocationChecker.Check(challenge, activation, progress, userPosition, DateTime.UtcNow);
 
         // A goal fulfilled by this check no longer expires, so its expiry job is cancelled.
-        var fulfilledGoalIds = progress.Goals
-            .Where(goal => activeGoalIds.Contains(goal.Id) && goal.Status == GoalStatus.Fulfilled)
-            .Select(goal => goal.Id)
-            .ToList();
-        foreach (var goalId in fulfilledGoalIds)
+        foreach (var goal in change.FulfilledGoals)
         {
-            await _jobScheduler.CancelJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goalId);
+            await _jobScheduler.CancelJobAsync(GoalExpiryJobHandler.GoalExpiryKind, goal.Id);
         }
         await _unitOfWork.SaveChangesAsync();
+
+        await ProgressNotifications.SendAsync(_notificationsApi, change);
     }
 }

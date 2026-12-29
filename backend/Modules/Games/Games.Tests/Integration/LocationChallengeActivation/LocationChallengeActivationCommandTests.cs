@@ -2,8 +2,11 @@ using System.Net;
 using Exploration.Tests.Integration.Seeds;
 using FluentAssertions;
 using Games.Domain.LocationChallengeActivations;
+using Games.Domain.PlayerProgresses;
 using Games.Infrastructure.Persistence;
 using Games.Tests.Integration.Seeds;
+using Notifications.Domain.Notifications;
+using Notifications.Infrastructure.Persistence;
 using Shared.Tests;
 using Xunit;
 
@@ -117,6 +120,31 @@ public class LocationChallengeActivationCommandTests : BaseIntegrationTest
         gain.Source.Should().Be(LocationChecker.XpSource);
         gain.SourceId.Should().Be(challenge.Id);
         gain.Xp.Should().Be(challenge.Xp);
+    }
+
+    [Fact]
+    public async Task Explorer_whose_last_discovery_fulfils_a_goal_and_brings_a_title_is_notified_of_both_with_links_to_the_goal_and_to_their_progress()
+    {
+        var activation = LocationChallengeActivationSeed.TouristOnFortressOnGalleriesLookoutHuntWithNothingDiscovered;
+        var goalId = PlayerProgressSeed.TouristOnFortressCloseToATitleWithAnActiveGoal.Goals[0].Id;
+        var client = Factory.CreateClientFor(activation.UserId, "explorer");
+        using var arrangeContext = Factory.CreateContext<NotificationsDbContext>();
+        var notificationCountBefore = arrangeContext.Notifications.Count();
+
+        var response = await client.PostAsync($"/api/games/location-challenges/{activation.ChallengeId}/activation/location-check", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var gamesContext = Factory.CreateContext<GamesDbContext>();
+        var progress = gamesContext.PlayerProgresses.Single(row => row.UserId == activation.UserId);
+        progress.Goals.Single(goal => goal.Id == goalId).Status.Should().Be(GoalStatus.Fulfilled);
+        progress.AchievedTitles.Should().ContainSingle(achieved => achieved.Title == Title.Explorer);
+        using var notificationsContext = Factory.CreateContext<NotificationsDbContext>();
+        notificationsContext.Notifications.Count().Should().Be(notificationCountBefore + 2);
+        var notifications = notificationsContext.Notifications.Where(row => row.RecipientId == activation.UserId).ToList();
+        notifications.Should().OnlyContain(notification => notification.Type == NotificationType.Challenge);
+        notifications.Should().ContainSingle(notification => notification.Link == $"/games/goals/{goalId}");
+        notifications.Should().ContainSingle(notification => notification.Link == "/games/progress")
+            .Which.Text.Should().Contain(Title.Explorer.Name);
     }
 
     [Fact]

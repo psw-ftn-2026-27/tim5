@@ -19,14 +19,17 @@ public class PlayerProgressTests
     }
 
     [Fact]
-    public void One_gain_that_crosses_two_thresholds_records_both_titles_with_the_time_of_that_gain()
+    public void One_gain_that_crosses_two_thresholds_records_and_reports_both_titles_with_the_time_of_that_gain_but_no_earlier_title()
     {
-        var progress = CreateProgressWith(50);
+        var progress = CreateProgressWith(150);
 
-        progress.EarnXp(Source, Guid.NewGuid(), 550, Now);
+        var change = progress.EarnXp(Source, Guid.NewGuid(), 1450, Now);
 
         progress.AchievedTitles.Select(achieved => (achieved.Title, achieved.AchievedAt))
-            .Should().Equal((Title.Explorer, Now), (Title.Tracker, Now));
+            .Should().Equal((Title.Explorer, Now.AddDays(-1)), (Title.Tracker, Now), (Title.Adventurer, Now));
+        change.UserId.Should().Be(progress.UserId);
+        change.AchievedTitles.Select(achieved => (achieved.Title, achieved.AchievedAt))
+            .Should().Equal((Title.Tracker, Now), (Title.Adventurer, Now));
     }
 
     [Fact]
@@ -171,16 +174,17 @@ public class PlayerProgressTests
     }
 
     [Fact]
-    public void A_goal_whose_progress_reaches_the_target_is_fulfilled_at_the_time_of_that_gain()
+    public void A_goal_whose_progress_reaches_the_target_is_fulfilled_at_the_time_of_that_gain_which_does_not_report_a_goal_fulfilled_earlier()
     {
-        var progress = CreateProgressWithGoal(GoalType.CollectXp, 50);
-        progress.EarnXp(Source, Guid.NewGuid(), 20, Now.AddHours(1));
+        var progress = CreateProgressWithFulfilledGoal();
+        var goal = progress.SetGoal(GoalType.CollectXp, 50, Deadline, Now.AddHours(1));
+        progress.EarnXp(Source, Guid.NewGuid(), 20, Now.AddHours(2));
 
-        progress.EarnXp(Source, Guid.NewGuid(), 40, Now.AddHours(2));
+        var change = progress.EarnXp(Source, Guid.NewGuid(), 40, Now.AddHours(3));
 
-        var goal = progress.Goals.Single();
         goal.Status.Should().Be(GoalStatus.Fulfilled);
-        goal.FulfilledAt.Should().Be(Now.AddHours(2));
+        goal.FulfilledAt.Should().Be(Now.AddHours(3));
+        change.FulfilledGoals.Should().Equal(goal);
     }
 
     [Fact]
@@ -203,10 +207,11 @@ public class PlayerProgressTests
         progress.EarnXp(Source, Guid.NewGuid(), 40, Now.AddHours(1));
         var goal = progress.Goals.Single();
 
-        progress.ChangeGoal(goal.Id, 40, Deadline, Now.AddHours(2));
+        var change = progress.ChangeGoal(goal.Id, 40, Deadline, Now.AddHours(2));
 
         goal.Status.Should().Be(GoalStatus.Fulfilled);
         goal.FulfilledAt.Should().Be(Now.AddHours(2));
+        change.FulfilledGoals.Should().Equal(goal);
     }
 
     [Fact]
@@ -239,9 +244,23 @@ public class PlayerProgressTests
         var progress = CreateProgressWithGoal(GoalType.CollectXp, 100);
         var goal = progress.Goals.Single();
 
-        progress.ExpireGoal(goal.Id, Deadline.AddMinutes(1));
+        var change = progress.ExpireGoal(goal.Id, Deadline.AddMinutes(1));
 
         goal.Status.Should().Be(GoalStatus.Expired);
+        goal.ExpiredAt.Should().Be(Deadline.AddMinutes(1));
+        change.ExpiredGoals.Should().Equal(goal);
+    }
+
+    [Fact]
+    public void Expiring_an_expired_goal_again_reports_no_change()
+    {
+        var progress = CreateProgressWithGoal(GoalType.CollectXp, 100);
+        var goal = progress.Goals.Single();
+        progress.ExpireGoal(goal.Id, Deadline.AddMinutes(1));
+
+        var change = progress.ExpireGoal(goal.Id, Deadline.AddMinutes(2));
+
+        change.ExpiredGoals.Should().BeEmpty();
         goal.ExpiredAt.Should().Be(Deadline.AddMinutes(1));
     }
 
@@ -251,10 +270,12 @@ public class PlayerProgressTests
         var progress = CreateProgressWithFulfilledGoal();
         var goal = progress.Goals.Single();
 
-        progress.ExpireGoal(goal.Id, Deadline.AddMinutes(1));
+        var change = progress.ExpireGoal(goal.Id, Deadline.AddMinutes(1));
 
         goal.Status.Should().Be(GoalStatus.Fulfilled);
         goal.ExpiredAt.Should().BeNull();
+        change.ExpiredGoals.Should().BeEmpty();
+        change.FulfilledGoals.Should().BeEmpty();
     }
 
     [Fact]

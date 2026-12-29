@@ -3,6 +3,7 @@ import { ChallengeOverviewList } from './challenge-overview/challenge-overview-l
 import { MyDeadlines } from './deadline-tracking/my-deadlines/my-deadlines';
 import { GamesHome } from './games-home/games-home';
 import { EditGoal } from './goal-setting/edit-goal/edit-goal';
+import { GoalDetails } from './goal-setting/goal-details/goal-details';
 import { GoalList } from './goal-setting/goal-list/goal-list';
 import { HuntLeaderboard } from './leaderboard-viewing/hunt-leaderboard/hunt-leaderboard';
 import { ActiveLocationChallenge } from './location-challenge-activation/active-location-challenge/active-location-challenge';
@@ -59,6 +60,7 @@ export const gamesRoutes: Routes = [
   { path: 'active/:id', component: ActiveLocationChallenge },
   { path: 'progress', component: PlayerProgress },
   { path: 'goals', component: GoalList },
+  { path: 'goals/:id', component: GoalDetails },
   { path: 'goals/:id/edit', component: EditGoal },
   { path: 'deadlines', component: MyDeadlines },
   { path: 'races', component: RaceList },

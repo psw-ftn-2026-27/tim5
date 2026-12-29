@@ -142,6 +142,24 @@ public class GoalSettingCommandTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Explorer_who_lowers_a_goals_target_to_the_progress_has_it_stored_as_fulfilled_and_is_notified_once()
+    {
+        var seeded = PlayerProgressSeed.PlayerWithAnActiveAndAFulfilledGoalAndAStartedHunt;
+        var goal = seeded.Goals[0];
+        var client = Factory.CreateClientFor(seeded.UserId, "explorer");
+
+        var response = await client.PutAsJsonAsync($"/api/games/goals/{goal.Id}", new GoalChangeDto(goal.Progress, goal.Deadline));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var gamesContext = Factory.CreateContext<GamesDbContext>();
+        gamesContext.PlayerProgresses.Single(progress => progress.Id == seeded.Id)
+            .Goals.Single(row => row.Id == goal.Id).Status.Should().Be(GoalStatus.Fulfilled);
+        using var notificationsContext = Factory.CreateContext<NotificationsDbContext>();
+        notificationsContext.Notifications.Where(row => row.RecipientId == seeded.UserId).ToList()
+            .Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_change_a_goal()
     {
         var client = Factory.CreateClient();
@@ -187,7 +205,7 @@ public class GoalSettingCommandTests : BaseIntegrationTest
 
     // The expiry job has no HTTP entry point; the platform calls the handler, so the test resolves it from the factory.
     [Fact]
-    public async Task The_expiry_job_makes_an_active_goal_past_its_deadline_expired()
+    public async Task The_expiry_job_makes_an_active_goal_past_its_deadline_expired_and_its_owner_is_notified_once()
     {
         var seeded = PlayerProgressSeed.PlayerWithAnActiveGoalPastItsDeadline;
         var goalId = seeded.Goals[0].Id;
@@ -201,5 +219,8 @@ public class GoalSettingCommandTests : BaseIntegrationTest
             .Goals.Single(goal => goal.Id == goalId);
         stored.Status.Should().Be(GoalStatus.Expired);
         stored.ExpiredAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        using var notificationsContext = Factory.CreateContext<NotificationsDbContext>();
+        notificationsContext.Notifications.Where(row => row.RecipientId == seeded.UserId).ToList()
+            .Should().ContainSingle();
     }
 }
