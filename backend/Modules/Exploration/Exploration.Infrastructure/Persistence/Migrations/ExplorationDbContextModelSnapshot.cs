@@ -247,6 +247,29 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("TourExecutionId");
                         });
 
+                    b.OwnsMany("Exploration.Domain.TourExecutions.Pause", "Pauses", b1 =>
+                        {
+                            b1.Property<Guid>("TourExecutionId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTime>("From");
+
+                            b1.Property<DateTime>("To");
+
+                            b1.HasKey("TourExecutionId", "__synthesizedOrdinal");
+
+                            b1.ToTable("TourExecutions", "exploration");
+
+                            b1
+                                .ToJson("Pauses")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TourExecutionId");
+                        });
+
                     b.OwnsMany("Exploration.Domain.TourExecutions.RecordedPosition", "RecordedPositions", b1 =>
                         {
                             b1.Property<Guid>("TourExecutionId");
@@ -309,6 +332,8 @@ namespace Exploration.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("CompletedKeyPoints");
+
+                    b.Navigation("Pauses");
 
                     b.Navigation("RecordedPositions");
 

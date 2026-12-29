@@ -18,11 +18,16 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
     }
 
     // The next key point is the uncompleted one with the lowest order, the same rule as Tour.NextKeyPoint().
-    // Only completed key points carry their secret.
-    public Task<ActiveTourExecutionDto?> GetActiveAsync(Guid touristId)
+    // Only completed key points carry their secret. An execution left without activity for longer than
+    // the limit is not active, repeating TourExecution.IsAbandonedAt.
+    public Task<ActiveTourExecutionDto?> GetActiveAsync(Guid touristId, DateTime now)
     {
+        var inactiveBefore = now - TourExecution.InactivityLimit;
+
         return _dbContext.TourExecutions
-            .Where(execution => execution.TouristId == touristId && execution.Status == TourExecutionStatus.Active)
+            .Where(execution => execution.TouristId == touristId
+                && execution.Status == TourExecutionStatus.Active
+                && execution.LastActivity >= inactiveBefore)
             .Join(
                 _dbContext.Tours,
                 execution => execution.TourId,
@@ -54,11 +59,13 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
             .FirstOrDefaultAsync();
     }
 
-    // The status and the duration repeat TourExecution.IsAbandonedAt and TourExecution.Duration,
-    // because a list is projected rather than loaded as aggregates.
+    // The status, the duration and whether the execution can be continued repeat TourExecution.IsAbandonedAt,
+    // TourExecution.Duration and TourExecution.ResumableUntil, plus the rule that only the tourist's last
+    // execution of a tour can be continued, because a list is projected rather than loaded as aggregates.
     public async Task<PageResult<ExecutionHistoryItemDto>> GetHistoryAsync(Guid touristId, int page, int pageSize, DateTime now)
     {
         var inactiveBefore = now - TourExecution.InactivityLimit;
+        var resumableSince = now - TourExecution.ResumeLimit;
         var executions = _dbContext.TourExecutions.Where(execution => execution.TouristId == touristId);
 
         var totalCount = await executions.CountAsync();
@@ -77,7 +84,12 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                         : execution.Status,
                     execution.StartedAt,
                     execution.LastActivity,
-                    execution.CompletionPercentage
+                    execution.CompletionPercentage,
+                    Pauses = execution.Pauses.Select(pause => new { pause.From, pause.To }).ToList(),
+                    IsLastOfTour = !_dbContext.TourExecutions.Any(other =>
+                        other.TouristId == execution.TouristId
+                        && other.TourId == execution.TourId
+                        && other.StartedAt > execution.StartedAt)
                 })
             .OrderByDescending(row => row.StartedAt)
             .Skip((page - 1) * pageSize)
@@ -91,9 +103,25 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
                 row.TourName,
                 row.Status,
                 row.StartedAt,
-                (row.LastActivity - row.StartedAt).TotalMinutes,
-                row.CompletionPercentage))
+                TimeWithoutPauses(row.StartedAt, row.LastActivity, row.Pauses.Select(pause => new Pause(pause.From, pause.To)).ToList()).TotalMinutes,
+                row.CompletionPercentage,
+                row.Status == TourExecutionStatus.Abandoned && row.LastActivity >= resumableSince && row.IsLastOfTour))
             .ToList();
         return new PageResult<ExecutionHistoryItemDto>(items, totalCount);
+    }
+
+    private static TimeSpan TimeWithoutPauses(DateTime from, DateTime to, IReadOnlyList<Pause> pauses)
+    {
+        var time = to - from;
+        foreach (var pause in pauses)
+        {
+            var pausedFrom = pause.From > from ? pause.From : from;
+            var pausedTo = pause.To < to ? pause.To : to;
+            if (pausedTo > pausedFrom)
+            {
+                time -= pausedTo - pausedFrom;
+            }
+        }
+        return time;
     }
 }

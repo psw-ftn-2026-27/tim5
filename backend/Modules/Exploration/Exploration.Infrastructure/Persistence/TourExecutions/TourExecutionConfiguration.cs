@@ -25,5 +25,7 @@ internal static class TourExecutionConfiguration
             recordedPositions.ToJson();
             recordedPositions.OwnsOne(recorded => recorded.Location);
         });
+
+        builder.OwnsMany(execution => execution.Pauses, pauses => pauses.ToJson());
     }
 }

@@ -66,13 +66,11 @@ export class ExecutionDetails {
     });
   });
 
-  // The recorded path is one line; an execution without a recorded path has none.
-  protected readonly tracks = computed<MapPoint[][]>(() => {
-    if (!this.execution.hasValue() || this.execution.value().actualPath.length === 0) {
-      return [];
-    }
-    return [this.execution.value().actualPath];
-  });
+  // Each part of the recorded path is its own line, so a continued execution shows a line per part;
+  // an execution without a recorded path has none.
+  protected readonly tracks = computed<MapPoint[][]>(() =>
+    this.execution.hasValue() ? this.execution.value().actualPath : [],
+  );
 
   private isSameLocation(first: LocationDto, second: LocationDto): boolean {
     return first.latitude === second.latitude && first.longitude === second.longitude;

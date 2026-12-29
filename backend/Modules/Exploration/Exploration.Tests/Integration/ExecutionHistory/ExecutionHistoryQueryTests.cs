@@ -61,7 +61,8 @@ public class ExecutionHistoryQueryTests : BaseIntegrationTest
         var keyPoints = TourSeed.PublishedFortressWithSecrets.KeyPoints;
         var execution = JsonSerializer.Deserialize<ExecutionDetailsDto>(body, JsonOptions)!;
         execution.Status.Should().Be(TourExecutionStatus.Abandoned);
-        execution.ActualPath.Should().Equal(seeded.RecordedPositions.Select(recorded => ToDto(recorded.Location)));
+        execution.ActualPath.Should().ContainSingle()
+            .Which.Should().Equal(seeded.RecordedPositions.Select(recorded => ToDto(recorded.Location)));
         execution.ReachedKeyPoints.Should().Equal(new ReachedKeyPointDto(
             keyPoints[0].Id,
             keyPoints[0].Name,
@@ -72,6 +73,37 @@ public class ExecutionHistoryQueryTests : BaseIntegrationTest
             new MissedKeyPointDto(keyPoints[2].Id, keyPoints[2].Name, ToDto(keyPoints[2].Location)));
         body.Should().NotContain(keyPoints[1].Secret!);
         body.Should().NotContain(keyPoints[2].Secret!);
+    }
+
+    // The list and the view of the same execution agree with the seeded aggregate: the duration leaves
+    // out the pause, and the execution can be continued.
+    [Fact]
+    public async Task History_shows_a_continued_execution_lasting_without_its_pause_and_marked_as_one_that_can_be_continued()
+    {
+        var seeded = TourExecutionSeed.ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var history = await client.GetFromJsonAsync<PageResult<ExecutionHistoryItemDto>>("/api/exploration/executions", JsonOptions);
+
+        var item = history!.Items.Single(listed => listed.Id == seeded.Id);
+        item.DurationInMinutes.Should().BeApproximately(seeded.Duration().TotalMinutes, 0.001);
+        item.CanBeContinued.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Continued_execution_lasts_without_its_pause_can_be_continued_and_shows_its_path_in_two_parts()
+    {
+        var seeded = TourExecutionSeed.ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var execution = await client.GetFromJsonAsync<ExecutionDetailsDto>($"/api/exploration/executions/{seeded.Id}", JsonOptions);
+
+        execution!.DurationInMinutes.Should().BeApproximately(seeded.Duration().TotalMinutes, 0.001);
+        execution.CanBeContinued.Should().BeTrue();
+        execution.TourId.Should().Be(seeded.TourId);
+        execution.ActualPath.Should().HaveCount(2);
+        execution.ActualPath[0].Should().Equal(seeded.PathParts()[0].Select(recorded => ToDto(recorded.Location)));
+        execution.ActualPath[1].Should().Equal(seeded.PathParts()[1].Select(recorded => ToDto(recorded.Location)));
     }
 
     [Fact]

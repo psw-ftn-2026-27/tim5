@@ -32,6 +32,8 @@ public sealed class ExecutionHistoryQueries
     }
 
     // Another tourist's execution does not exist for the caller. A missed key point never carries its secret.
+    // It can be continued when it is abandoned, within the resume limit, and the tourist's last one on its tour;
+    // whether the tourist may continue it right now is answered by the resume offer on the tour preview.
     public async Task<ExecutionDetailsDto> GetExecutionAsync(Guid touristId, Guid executionId)
     {
         var execution = await _executionRepository.GetByIdAsync(executionId);
@@ -46,8 +48,12 @@ public sealed class ExecutionHistoryQueries
             throw new NotFoundException($"Tour {execution.TourId} does not exist.");
         }
 
+        var executionsOfTour = await _executionRepository.GetByTouristAndTourAsync(touristId, execution.TourId);
+
         var now = DateTime.UtcNow;
         var status = execution.IsAbandonedAt(now) ? TourExecutionStatus.Abandoned : execution.Status;
+        var isLastOfTour = TourExecutionStarter.LastExecution(executionsOfTour)?.Id == execution.Id;
+        var canBeContinued = execution.IsAbandonedAt(now) && now <= execution.ResumableUntil() && isLastOfTour;
         var keyPoints = tour.KeyPoints.OrderBy(keyPoint => keyPoint.Order).ToList();
         var plannedPath = execution.RevealsPlannedPath(now)
             ? keyPoints.Select(keyPoint => ToDto(keyPoint.Location)).ToList()
@@ -64,7 +70,10 @@ public sealed class ExecutionHistoryQueries
             execution.StartedAt,
             execution.Duration().TotalMinutes,
             execution.CompletionPercentage,
-            execution.RecordedPositions.Select(recorded => ToDto(recorded.Location)).ToList(),
+            canBeContinued,
+            execution.PathParts()
+                .Select(part => part.Select(recorded => ToDto(recorded.Location)).ToList())
+                .ToList(),
             execution.DistanceCovered(),
             execution.CompletedKeyPoints.Select(completed => ToReachedDto(completed, keyPoints)).ToList(),
             plannedPath,

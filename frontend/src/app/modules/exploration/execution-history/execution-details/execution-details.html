@@ -21,7 +21,12 @@
     <dl class="summary">
       <div>
         <dt>Status</dt>
-        <dd><span class="badge">{{ current.status }}</span></dd>
+        <dd>
+          <span class="badge">{{ current.status }}</span>
+          @if (current.canBeContinued) {
+            <span class="badge">Can be continued</span>
+          }
+        </dd>
       </div>
       <div>
         <dt>Started</dt>

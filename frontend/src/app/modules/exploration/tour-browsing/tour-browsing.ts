@@ -16,6 +16,11 @@ export class TourBrowsing {
     await firstValueFrom(this.http.post<void>(`${EXECUTIONS_URL}/tours/${tourId}`, null));
   }
 
+  // Served by the backend's TourExecution group, but run from the tour preview page.
+  async resumeTour(tourId: string): Promise<void> {
+    await firstValueFrom(this.http.post<void>(`${EXECUTIONS_URL}/tours/${tourId}/resume`, null));
+  }
+
   // Served by the backend's TourReviewing group, but run from the tour preview page.
   async writeReview(tourId: string, dto: WriteReviewDto): Promise<void> {
     await firstValueFrom(this.http.post<void>(`${TOURS_URL}/${tourId}/reviews`, dto));

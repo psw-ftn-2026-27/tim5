@@ -6,6 +6,6 @@ namespace Exploration.Application.TourExecutions;
 
 public interface ITourExecutionReadRepository
 {
-    Task<ActiveTourExecutionDto?> GetActiveAsync(Guid touristId);
+    Task<ActiveTourExecutionDto?> GetActiveAsync(Guid touristId, DateTime now);
     Task<PageResult<ExecutionHistoryItemDto>> GetHistoryAsync(Guid touristId, int page, int pageSize, DateTime now);
 }

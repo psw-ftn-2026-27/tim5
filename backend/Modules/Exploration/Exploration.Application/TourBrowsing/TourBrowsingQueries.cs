@@ -33,11 +33,12 @@ public sealed class TourBrowsingQueries
         return await GetPricesThenPageAsync(criteria, page, pageSize);
     }
 
-    // An archived tour stays visible to a tourist who bought it, so they can still start it.
+    // An archived tour stays visible to a tourist who bought it, so they can still start it. An execution
+    // left without activity for longer than the limit does not count as active.
     public async Task<TourPreviewDto> GetTourPreviewAsync(Guid tourId, Guid userId)
     {
         var isPurchased = await _paymentApi.HasPurchasedAsync(userId, tourId);
-        var preview = await _tourPreviewReadRepository.GetPreviewAsync(tourId, userId, isPurchased);
+        var preview = await _tourPreviewReadRepository.GetPreviewAsync(tourId, userId, isPurchased, DateTime.UtcNow);
         if (preview is null)
         {
             throw new NotFoundException($"Tour {tourId} does not exist.");

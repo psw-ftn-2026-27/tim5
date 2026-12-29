@@ -9,7 +9,10 @@
     } @else {
       <h1>Active tour</h1>
       <p class="meta">You have no active tour.</p>
-      <p><a routerLink="/payment/purchases">Your purchased tours</a></p>
+      <p class="links">
+        <a routerLink="/payment/purchases">Your purchased tours</a>
+        <a routerLink="/exploration/history">Tour history</a>
+      </p>
     }
   } @else if (execution.error()) {
     <p class="error">The active tour could not be loaded. Sign in as an explorer and try again.</p>

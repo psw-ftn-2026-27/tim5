@@ -21,8 +21,91 @@ internal static class TourExecutionSeed
     public static readonly Domain.TourExecutions.TourExecution RecentHalfOfOldTownOfReviewerWithoutReview;
     public static readonly Domain.TourExecutions.TourExecution RecentHalfOfOldTownOfReviewerWithReview;
 
+    // An active execution counts as active only within a day of its last activity, and continuing
+    // depends on how recent the last activity is, so these executions are seeded relative to now.
+    public static readonly Domain.TourExecutions.TourExecution RecentOldTownOfTouristOnRecentOldTown;
+    public static readonly Domain.TourExecutions.TourExecution RecentFortressWithClockTowerCompletedOfTouristOnRecentFortress;
+    public static readonly Domain.TourExecutions.TourExecution AbandonedTwoDaysAgoOldTownWithLibertySquareCompletedOfOldTownAbandoner;
+    public static readonly Domain.TourExecutions.TourExecution AbandonedTwoDaysAgoOldTownOfOldTownAbandonerWithoutPosition;
+    public static readonly Domain.TourExecutions.TourExecution AbandonedTenDaysAgoOldTownOfLongAgoOldTownAbandoner;
+    public static readonly Domain.TourExecutions.TourExecution ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused;
+
     static TourExecutionSeed()
     {
+        RecentOldTownOfTouristOnRecentOldTown = new(
+            TouristPositionSeed.TouristOnRecentOldTownAtDanubePark.UserId,
+            TourSeed.PublishedOldTown.Id,
+            new Location(45.2551, 19.8451),
+            DateTime.UtcNow.AddHours(-1));
+
+        RecentFortressWithClockTowerCompletedOfTouristOnRecentFortress = new(
+            TouristPositionSeed.TouristOnRecentFortressAtGalleries.UserId,
+            TourSeed.PublishedFortressWithSecrets.Id,
+            new Location(45.2517, 19.8620),
+            DateTime.UtcNow.AddHours(-2));
+        RecentFortressWithClockTowerCompletedOfTouristOnRecentFortress.RecordPosition(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Location,
+            DateTime.UtcNow.AddHours(-1));
+        RecentFortressWithClockTowerCompletedOfTouristOnRecentFortress.CompleteKeyPoint(
+            TourSeed.PublishedFortressWithSecrets.KeyPoints[0].Id,
+            DateTime.UtcNow.AddHours(-1),
+            false,
+            TourSeed.PublishedFortressWithSecrets.KeyPoints.Count);
+
+        AbandonedTwoDaysAgoOldTownWithLibertySquareCompletedOfOldTownAbandoner = new(
+            TouristPositionSeed.OldTownAbandonerAtLibertySquare.UserId,
+            TourSeed.PublishedOldTown.Id,
+            new Location(45.2545, 19.8440),
+            DateTime.UtcNow.AddDays(-2));
+        AbandonedTwoDaysAgoOldTownWithLibertySquareCompletedOfOldTownAbandoner.RecordPosition(
+            TourSeed.PublishedOldTown.KeyPoints[0].Location,
+            DateTime.UtcNow.AddDays(-2).AddMinutes(10));
+        AbandonedTwoDaysAgoOldTownWithLibertySquareCompletedOfOldTownAbandoner.CompleteKeyPoint(
+            TourSeed.PublishedOldTown.KeyPoints[0].Id,
+            DateTime.UtcNow.AddDays(-2).AddMinutes(10),
+            false,
+            TourSeed.PublishedOldTown.KeyPoints.Count);
+        AbandonedTwoDaysAgoOldTownWithLibertySquareCompletedOfOldTownAbandoner.Abandon();
+
+        AbandonedTwoDaysAgoOldTownOfOldTownAbandonerWithoutPosition = new(
+            TourPurchaseSeed.OldTownBoughtByOldTownAbandonerWithoutPosition.TouristId,
+            TourSeed.PublishedOldTown.Id,
+            new Location(45.2545, 19.8440),
+            DateTime.UtcNow.AddDays(-2));
+        AbandonedTwoDaysAgoOldTownOfOldTownAbandonerWithoutPosition.Abandon();
+
+        AbandonedTenDaysAgoOldTownOfLongAgoOldTownAbandoner = new(
+            TouristPositionSeed.LongAgoOldTownAbandonerAtLibertySquare.UserId,
+            TourSeed.PublishedOldTown.Id,
+            new Location(45.2545, 19.8440),
+            DateTime.UtcNow.AddDays(-10));
+        AbandonedTenDaysAgoOldTownOfLongAgoOldTownAbandoner.RecordPosition(
+            new Location(45.2548, 19.8445),
+            DateTime.UtcNow.AddDays(-10).AddMinutes(10));
+        AbandonedTenDaysAgoOldTownOfLongAgoOldTownAbandoner.Abandon();
+
+        ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused = new(
+            Guid.Parse("00000000-0000-0000-0008-000000000015"),
+            TourSeed.PublishedOldTown.Id,
+            new Location(45.2545, 19.8440),
+            DateTime.UtcNow.AddDays(-3));
+        ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused.RecordPosition(
+            TourSeed.PublishedOldTown.KeyPoints[0].Location,
+            DateTime.UtcNow.AddDays(-3).AddMinutes(10));
+        ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused.CompleteKeyPoint(
+            TourSeed.PublishedOldTown.KeyPoints[0].Id,
+            DateTime.UtcNow.AddDays(-3).AddMinutes(10),
+            false,
+            TourSeed.PublishedOldTown.KeyPoints.Count);
+        ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused.Abandon();
+        ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused.Resume(
+            new Location(45.2549, 19.8470),
+            DateTime.UtcNow.AddDays(-1));
+        ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused.RecordPosition(
+            new Location(45.2550, 19.8490),
+            DateTime.UtcNow.AddDays(-1).AddMinutes(15));
+        ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused.Abandon();
+
         ActiveFortressWithClockTowerCompletedOfTouristOnFortress = new(
             TouristPositionSeed.TouristOnFortressAtGalleries.UserId,
             TourSeed.PublishedFortressWithSecrets.Id,
@@ -130,5 +213,10 @@ internal static class TourExecutionSeed
             AbandonedFortressWithClockTowerCompletedOfBuyerWhoAbandoned, CompletedFortressOfTouristWhoFinished,
             AbandonedOldTownOfTouristWhoFinished,
             RecentHalfOfOldTownOfReviewerWithoutReview,
-            RecentHalfOfOldTownOfReviewerWithReview];
+            RecentHalfOfOldTownOfReviewerWithReview,
+            RecentOldTownOfTouristOnRecentOldTown, RecentFortressWithClockTowerCompletedOfTouristOnRecentFortress,
+            AbandonedTwoDaysAgoOldTownWithLibertySquareCompletedOfOldTownAbandoner,
+            AbandonedTwoDaysAgoOldTownOfOldTownAbandonerWithoutPosition,
+            AbandonedTenDaysAgoOldTownOfLongAgoOldTownAbandoner,
+            ContinuedAndAbandonedAgainOldTownOfTouristWhoPaused];
 }

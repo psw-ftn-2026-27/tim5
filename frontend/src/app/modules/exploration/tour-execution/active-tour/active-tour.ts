@@ -150,7 +150,12 @@ export class ActiveTour {
         await this.router.navigate(['/exploration', tour.id]);
         return;
       }
+      // A rejected check may mean the tour has been without activity for too long, so the page
+      // reloads the active tour. Forgetting the tour lets that reload end in the empty state, and
+      // the next tick stops the checks; when the tour is still active, the next tick remembers it again.
       this.error.set(serverMessage(failure, 'Could not check your position.'));
+      this.knownTour.set(null);
+      this.execution.reload();
     }
   }
 

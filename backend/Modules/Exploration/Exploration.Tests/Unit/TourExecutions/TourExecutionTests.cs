@@ -18,6 +18,27 @@ public class TourExecutionTests
     private static TourExecution CreateActiveExecution() =>
         new(WellKnownUsers.SecondExplorer, Guid.NewGuid(), StartPosition, StartedAt);
 
+    // The first key point is reached at the last activity.
+    private static TourExecution CreateExecutionWithFirstOfTwoKeyPointsReached()
+    {
+        var execution = CreateActiveExecution();
+        execution.RecordPosition(DanubePark, LastActivity);
+        execution.CompleteKeyPoint(Guid.NewGuid(), LastActivity, false, 2);
+        return execution;
+    }
+
+    // Walked from the start position to Danube Park, then continued two days later from the Catholic
+    // Porta back to the start position.
+    private static TourExecution CreateContinuedExecution()
+    {
+        var execution = CreateActiveExecution();
+        execution.RecordPosition(DanubePark, StartedAt.AddMinutes(10));
+        execution.Abandon();
+        execution.Resume(CatholicPorta, StartedAt.AddDays(2));
+        execution.RecordPosition(StartPosition, StartedAt.AddDays(2).AddMinutes(20));
+        return execution;
+    }
+
     [Fact]
     public void Recording_a_position_of_an_active_execution_adds_the_place_and_time_and_moves_the_last_activity()
     {
@@ -184,6 +205,154 @@ public class TourExecutionTests
         var result = execution.IsAbandonedAt(StartedAt.AddDays(30));
 
         result.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Active_execution_without_activity_for_more_than_a_day_records_no_new_position()
+    {
+        var execution = CreateActiveExecution();
+        execution.RecordPosition(DanubePark, LastActivity);
+
+        var recording = () => execution.RecordPosition(CatholicPorta, LastActivity.AddHours(25));
+
+        recording.Should().Throw<DomainException>();
+        execution.RecordedPositions.Should().Equal(
+            new RecordedPosition(StartPosition, StartedAt),
+            new RecordedPosition(DanubePark, LastActivity));
+        execution.LastActivity.Should().Be(LastActivity);
+    }
+
+    [Fact]
+    public void Execution_abandoned_by_the_tourist_is_continued_as_active_keeping_its_reached_key_points_and_percentage()
+    {
+        var execution = CreateExecutionWithFirstOfTwoKeyPointsReached();
+        execution.Abandon();
+        var resumedAt = LastActivity.AddDays(2);
+
+        execution.Resume(CatholicPorta, resumedAt);
+
+        execution.Status.Should().Be(TourExecutionStatus.Active);
+        execution.EndedAt.Should().BeNull();
+        execution.CompletedKeyPoints.Should().HaveCount(1);
+        execution.CompletionPercentage.Should().Be(50);
+        execution.Pauses.Should().Equal(new Pause(LastActivity, resumedAt));
+        execution.RecordedPositions[^1].Should().Be(new RecordedPosition(CatholicPorta, resumedAt));
+        execution.LastActivity.Should().Be(resumedAt);
+    }
+
+    [Fact]
+    public void Active_execution_without_activity_for_more_than_a_day_is_continued_keeping_its_reached_key_points_and_percentage()
+    {
+        var execution = CreateExecutionWithFirstOfTwoKeyPointsReached();
+        var resumedAt = LastActivity.AddDays(2);
+
+        execution.Resume(CatholicPorta, resumedAt);
+
+        execution.Status.Should().Be(TourExecutionStatus.Active);
+        execution.EndedAt.Should().BeNull();
+        execution.CompletedKeyPoints.Should().HaveCount(1);
+        execution.CompletionPercentage.Should().Be(50);
+        execution.Pauses.Should().Equal(new Pause(LastActivity, resumedAt));
+        execution.LastActivity.Should().Be(resumedAt);
+    }
+
+    [Fact]
+    public void Recently_active_execution_cannot_be_continued()
+    {
+        var execution = CreateExecutionWithFirstOfTwoKeyPointsReached();
+
+        var resuming = () => execution.Resume(CatholicPorta, LastActivity.AddHours(1));
+
+        resuming.Should().Throw<DomainException>();
+        execution.Pauses.Should().BeEmpty();
+        execution.LastActivity.Should().Be(LastActivity);
+    }
+
+    [Fact]
+    public void Completed_execution_cannot_be_continued()
+    {
+        var execution = CreateActiveExecution();
+        execution.RecordPosition(DanubePark, LastActivity);
+        execution.CompleteKeyPoint(Guid.NewGuid(), LastActivity, true, 1);
+
+        var resuming = () => execution.Resume(CatholicPorta, LastActivity.AddDays(2));
+
+        resuming.Should().Throw<DomainException>();
+        execution.Status.Should().Be(TourExecutionStatus.Completed);
+        execution.Pauses.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Abandoned_execution_can_be_continued_exactly_seven_days_after_its_last_activity()
+    {
+        var execution = CreateExecutionWithFirstOfTwoKeyPointsReached();
+        execution.Abandon();
+
+        execution.Resume(CatholicPorta, LastActivity.AddDays(7));
+
+        execution.Status.Should().Be(TourExecutionStatus.Active);
+    }
+
+    [Fact]
+    public void Abandoned_execution_cannot_be_continued_a_moment_after_seven_days_from_its_last_activity()
+    {
+        var execution = CreateExecutionWithFirstOfTwoKeyPointsReached();
+        execution.Abandon();
+
+        var resuming = () => execution.Resume(CatholicPorta, LastActivity.AddDays(7).AddTicks(1));
+
+        resuming.Should().Throw<DomainException>();
+        execution.Status.Should().Be(TourExecutionStatus.Abandoned);
+        execution.Pauses.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Duration_of_a_continued_execution_does_not_include_its_pause()
+    {
+        var execution = CreateContinuedExecution();
+
+        var duration = execution.Duration();
+
+        duration.Should().Be(TimeSpan.FromMinutes(30));
+    }
+
+    [Fact]
+    public void Duration_of_an_execution_continued_twice_includes_neither_pause()
+    {
+        var execution = CreateActiveExecution();
+        execution.RecordPosition(DanubePark, StartedAt.AddMinutes(10));
+        execution.Abandon();
+        execution.Resume(DanubePark, StartedAt.AddDays(2));
+        execution.RecordPosition(CatholicPorta, StartedAt.AddDays(2).AddMinutes(20));
+        execution.Abandon();
+        execution.Resume(CatholicPorta, StartedAt.AddDays(4));
+        execution.RecordPosition(StartPosition, StartedAt.AddDays(4).AddMinutes(5));
+
+        var duration = execution.Duration();
+
+        duration.Should().Be(TimeSpan.FromMinutes(35));
+    }
+
+    [Fact]
+    public void Path_of_a_continued_execution_has_a_part_before_and_a_part_after_the_pause()
+    {
+        var execution = CreateContinuedExecution();
+
+        var parts = execution.PathParts();
+
+        parts.Should().HaveCount(2);
+        parts[0].Select(recorded => recorded.Location).Should().Equal(StartPosition, DanubePark);
+        parts[1].Select(recorded => recorded.Location).Should().Equal(CatholicPorta, StartPosition);
+    }
+
+    [Fact]
+    public void Distance_covered_by_a_continued_execution_leaves_out_the_gap_between_its_parts()
+    {
+        var execution = CreateContinuedExecution();
+
+        var distance = execution.DistanceCovered();
+
+        distance.Should().BeApproximately(StartPosition.DistanceTo(DanubePark) + CatholicPorta.DistanceTo(StartPosition), 0.001);
     }
 
     [Fact]

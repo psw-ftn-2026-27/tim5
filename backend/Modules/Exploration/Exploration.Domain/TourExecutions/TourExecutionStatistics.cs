@@ -32,7 +32,7 @@ public static class TourExecutionStatistics
             completed.Count,
             abandoned.Count,
             inProgress,
-            AverageOrNull(completed.Select(execution => execution.EndedAt!.Value - execution.StartedAt).ToList()),
+            AverageOrNull(completed.Select(execution => execution.Duration()).ToList()),
             Highlight(places));
     }
 
@@ -61,7 +61,7 @@ public static class TourExecutionStatistics
             }
 
             var previousAt = index == 0 ? execution.StartedAt : completedKeyPoints[index - 1].ReachedAt;
-            timesFromPrevious.Add(completedKeyPoints[index].ReachedAt - previousAt);
+            timesFromPrevious.Add(execution.TimeWithoutPauses(previousAt, completedKeyPoints[index].ReachedAt));
         }
 
         var reached = timesFromPrevious.Count;
