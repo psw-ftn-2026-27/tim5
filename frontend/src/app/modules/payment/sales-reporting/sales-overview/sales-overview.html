@@ -1,0 +1,114 @@
+<div class="stack">
+  <p><a routerLink="/payment">Back to Payment</a></p>
+  <h1>Sales</h1>
+
+  <div class="toolbar">
+    <div class="field">
+      <label for="sales-from">From</label>
+      <input id="sales-from" type="date" [formField]="form.from" />
+    </div>
+
+    <div class="field">
+      <label for="sales-to">To</label>
+      <input id="sales-to" type="date" [formField]="form.to" />
+    </div>
+
+    <div class="field">
+      <label for="sales-product">Product</label>
+      <select id="sales-product" [formField]="form.productId">
+        <option value="">All my products</option>
+        @for (product of products.value() ?? []; track product.productId) {
+          <option [value]="product.productId">{{ product.name }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (products.error()) {
+    <p class="error">Could not load your products. Try again later.</p>
+  }
+
+  @if (overview.isLoading()) {
+    <p class="meta">Loading your sales...</p>
+  } @else if (overview.error()) {
+    <p class="error" role="alert">{{ overviewError() }}</p>
+  } @else if (overview.value(); as current) {
+    <p class="meta">From {{ current.from }} to {{ current.to }}</p>
+
+    @if (!hasSales(current)) {
+      <p class="meta">You have no sales in this period.</p>
+    } @else {
+      <section class="stack" aria-labelledby="sales-earnings-title">
+        <h2 id="sales-earnings-title">Earnings</h2>
+        <p>
+          Before discounts and coupons: <strong>{{ current.earningsBeforeReductions }} EC</strong>
+        </p>
+        <p>
+          After discounts and coupons: <strong>{{ current.earningsAfterReductions }} EC</strong>
+        </p>
+        <p>
+          Average purchase amount: <strong>{{ amount(current.averagePurchaseAmount) }} EC</strong>
+        </p>
+      </section>
+
+      <section class="stack" aria-labelledby="sales-channels-title">
+        <h2 id="sales-channels-title">Single sales and bundles</h2>
+        <ul>
+          <li>Single sales: {{ current.singleSales.salesCount }}, earning {{ current.singleSales.earnings }} EC</li>
+          <li>Bundle sales: {{ current.bundleSales.salesCount }}, earning {{ current.bundleSales.earnings }} EC</li>
+        </ul>
+      </section>
+
+      <section class="stack" aria-labelledby="sales-discounts-title">
+        <h2 id="sales-discounts-title">Discounts and coupons</h2>
+        @if (current.discounts.length === 0 && current.coupons.length === 0) {
+          <p class="meta">No discount or coupon reduced your sales in this period.</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Discount or coupon</th>
+                  <th scope="col">Reduced your share by</th>
+                  <th scope="col">Sales</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (discount of current.discounts; track discount.discountId) {
+                  <tr>
+                    <td>Discount {{ discount.percentage }}% from {{ discount.startDate }} to {{ discount.endDate }}</td>
+                    <td>{{ discount.authorShareReduction }} EC</td>
+                    <td>{{ discount.salesCount }}</td>
+                  </tr>
+                }
+                @for (coupon of current.coupons; track coupon.couponId) {
+                  <tr>
+                    <td>Coupon {{ coupon.code }}</td>
+                    <td>{{ coupon.authorShareReduction }} EC</td>
+                    <td>{{ coupon.salesCount }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="stack" aria-labelledby="sales-trend-title">
+        <h2 id="sales-trend-title">Daily earnings</h2>
+        <p class="meta">Highest day: {{ highestDay() }} EC. Hover over a bar to see the day and its earnings.</p>
+        <div class="chart">
+          @for (day of current.dailyEarnings; track day.date) {
+            <div
+              class="bar"
+              [title]="day.date + ': ' + day.earnings + ' EC'"
+              [attr.aria-label]="day.date + ': ' + day.earnings + ' EC'"
+              [style.height.%]="barHeight(day)"
+            ></div>
+          }
+        </div>
+        <p class="meta">{{ current.from }} – {{ current.to }}</p>
+      </section>
+    }
+  }
+</div>

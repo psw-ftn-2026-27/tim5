@@ -47,10 +47,10 @@ public class PayoutApproverTests
     private static EarningsStatement CreateStatement()
     {
         var first = new EarningEntry(
-            Guid.NewGuid(), Guid.NewGuid(), AuthorId, 150, 150, null, null, null,
+            Guid.NewGuid(), Guid.NewGuid(), AuthorId, 150, 150, 150, null, null, null,
             new CommissionPercentage(20), new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc));
         var second = new EarningEntry(
-            Guid.NewGuid(), Guid.NewGuid(), AuthorId, 200, 200, null, null, null,
+            Guid.NewGuid(), Guid.NewGuid(), AuthorId, 200, 200, 200, null, null, null,
             new CommissionPercentage(20), new DateTime(2026, 11, 20, 12, 0, 0, DateTimeKind.Utc));
         return new EarningsStatement(AuthorId, new Period(2026, 11), [first, second]);
     }

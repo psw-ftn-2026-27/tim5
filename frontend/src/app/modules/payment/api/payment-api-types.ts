@@ -300,6 +300,45 @@ export interface StatementDto {
   entries: EarningEntryDto[];
 }
 
+export interface DiscountEffectDto {
+  discountId: string;
+  percentage: number;
+  startDate: string;
+  endDate: string;
+  authorShareReduction: number;
+  salesCount: number;
+}
+
+export interface CouponEffectDto {
+  couponId: string;
+  code: string;
+  authorShareReduction: number;
+  salesCount: number;
+}
+
+export interface SalesChannelDto {
+  salesCount: number;
+  earnings: number;
+}
+
+export interface DailyEarningsDto {
+  date: string;
+  earnings: number;
+}
+
+export interface SalesOverviewDto {
+  from: string;
+  to: string;
+  earningsBeforeReductions: number;
+  earningsAfterReductions: number;
+  discounts: DiscountEffectDto[];
+  coupons: CouponEffectDto[];
+  singleSales: SalesChannelDto;
+  bundleSales: SalesChannelDto;
+  averagePurchaseAmount: number;
+  dailyEarnings: DailyEarningsDto[];
+}
+
 export interface PendingPayoutDto {
   statementId: string;
   authorId: string;

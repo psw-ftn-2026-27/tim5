@@ -42,7 +42,7 @@ public class StatementIssuerTests
     private static EarningEntry CreateEntry(Guid authorId, int paidPrice)
     {
         return new EarningEntry(
-            Guid.NewGuid(), Guid.NewGuid(), authorId, paidPrice, paidPrice, null, null, null,
+            Guid.NewGuid(), Guid.NewGuid(), authorId, paidPrice, paidPrice, paidPrice, null, null, null,
             new CommissionPercentage(20), new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc));
     }
 }
