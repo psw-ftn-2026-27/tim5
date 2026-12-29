@@ -9,4 +9,7 @@ public sealed record TransactionDto(
     DateTime OccurredAt,
     bool IsReversed,
     DateTime? ReversedAt,
-    Guid? GiftCardId);
+    Guid? GiftCardId,
+    Guid? StatementId,
+    int? StatementYear,
+    int? StatementMonth);

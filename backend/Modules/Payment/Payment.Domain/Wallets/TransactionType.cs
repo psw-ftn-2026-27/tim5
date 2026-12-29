@@ -4,5 +4,6 @@ public enum TransactionType
 {
     Deposit,
     Purchase,
-    GiftCardPurchase
+    GiftCardPurchase,
+    Payout
 }

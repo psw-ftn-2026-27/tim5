@@ -13,6 +13,7 @@ public sealed class EarningsStatement : AggregateRoot
     public int Total { get; private set; }
     public EarningsStatementStatus Status { get; private set; }
     public string? RejectionReason { get; private set; }
+    public DateTime? PaidAt { get; private set; }
 
     private EarningsStatement() { }
 
@@ -45,5 +46,35 @@ public sealed class EarningsStatement : AggregateRoot
         }
 
         Status = EarningsStatementStatus.Requested;
+    }
+
+    // Paid is final: no method leads out of it.
+    public void ApprovePayout(DateTime now)
+    {
+        EnsureRequested();
+
+        Status = EarningsStatementStatus.Paid;
+        PaidAt = now;
+    }
+
+    public void RejectPayout(string reason)
+    {
+        EnsureRequested();
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            throw new DomainException("A payout can be rejected only with a reason.");
+        }
+
+        Status = EarningsStatementStatus.Rejected;
+        RejectionReason = reason;
+    }
+
+    private void EnsureRequested()
+    {
+        if (Status != EarningsStatementStatus.Requested)
+        {
+            throw new DomainException("Only a requested payout can be approved or rejected.");
+        }
     }
 }

@@ -66,6 +66,20 @@ public sealed class Wallet : AggregateRoot
         Balance -= amount.Value;
     }
 
+    public void RecordPayout(Guid statementId, Amount amount, Guid administratorId, DateTime now)
+    {
+        _transactions.Add(new Transaction(
+            TransactionType.Payout,
+            amount,
+            administratorId,
+            null,
+            null,
+            now,
+            statementId: statementId));
+
+        Balance += amount.Value;
+    }
+
     public void Reverse(Guid transactionId, Guid administratorId, DateTime now)
     {
         var transaction = _transactions.FirstOrDefault(transaction => transaction.Id == transactionId)

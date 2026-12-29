@@ -1,0 +1,37 @@
+<div class="stack">
+  <p><a routerLink="/payment">Back to Payment</a></p>
+  <h1>Payouts</h1>
+
+  @if (payouts.isLoading()) {
+    <p class="meta">Loading payout requests...</p>
+  } @else if (payouts.error()) {
+    <p class="error">Could not load payout requests. Sign in as an administrator and try again.</p>
+  } @else if (payouts.value(); as payoutList) {
+    @if (payoutList.length === 0) {
+      <p class="meta">There are no payout requests waiting for a decision.</p>
+    } @else {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Author</th>
+            <th scope="col">Month</th>
+            <th scope="col">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (payout of payoutList; track payout.statementId) {
+            <tr>
+              <td>
+                <a [routerLink]="['/payment/payouts', payout.statementId]">
+                  {{ payout.authorUsername ?? 'Unknown author' }}
+                </a>
+              </td>
+              <td>{{ period(payout) }}</td>
+              <td>{{ payout.total }} EC</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</div>
