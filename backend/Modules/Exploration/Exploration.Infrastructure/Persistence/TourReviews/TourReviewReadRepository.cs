@@ -82,6 +82,14 @@ internal sealed class TourReviewReadRepository : ITourReviewReadRepository
     }
 
     // A review counts in the month it was first given, with its current rating; a month without reviews has no row.
+    public Task<List<TourRatingDto>> GetRatingsAsync(IReadOnlyCollection<Guid> tourIds)
+    {
+        return _dbContext.TourReviews
+            .Where(review => tourIds.Contains(review.TourId))
+            .Select(review => new TourRatingDto(review.TourId, review.TouristId, review.Rating.Value))
+            .ToListAsync();
+    }
+
     public Task<List<MonthlyRatingDto>> GetMonthlyAveragesAsync(Guid tourId)
     {
         return _dbContext.TourReviews

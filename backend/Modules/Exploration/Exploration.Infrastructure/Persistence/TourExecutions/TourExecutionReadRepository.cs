@@ -2,7 +2,6 @@ using Exploration.Application.ExecutionHistory;
 using Exploration.Application.TourExecution;
 using Exploration.Application.TourExecutions;
 using Exploration.Application.Tours;
-using Exploration.Contracts;
 using Exploration.Domain.TourExecutions;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -126,31 +125,15 @@ internal sealed class TourExecutionReadRepository : ITourExecutionReadRepository
         return time;
     }
 
-    // A review can be written only after starting the tour, so every rating belongs to a row of executions.
-    public async Task<List<TourUsageDto>> GetUsageAsync(IReadOnlyCollection<Guid> tourIds)
+    public Task<List<StartedTourDto>> GetStartedAsync(IReadOnlyCollection<Guid> tourIds)
     {
-        var startedTours = await _dbContext.TourExecutions
+        return _dbContext.TourExecutions
             .Where(execution => tourIds.Contains(execution.TourId))
             .GroupBy(execution => new { execution.TourId, execution.TouristId })
-            .Select(executions => new
-            {
+            .Select(executions => new StartedTourDto(
                 executions.Key.TourId,
                 executions.Key.TouristId,
-                Completed = executions.Any(execution => execution.Status == TourExecutionStatus.Completed)
-            })
+                executions.Any(execution => execution.Status == TourExecutionStatus.Completed)))
             .ToListAsync();
-
-        var ratings = await _dbContext.TourReviews
-            .Where(review => tourIds.Contains(review.TourId))
-            .Select(review => new { review.TourId, review.TouristId, review.Rating.Value })
-            .ToDictionaryAsync(review => (review.TourId, review.TouristId), review => review.Value);
-
-        return startedTours
-            .Select(started => new TourUsageDto(
-                started.TourId,
-                started.TouristId,
-                started.Completed,
-                ratings.TryGetValue((started.TourId, started.TouristId), out var rating) ? rating : null))
-            .ToList();
     }
 }
