@@ -14,6 +14,7 @@ import { BundleOffer } from './bundle-browsing/bundle-offer/bundle-offer';
 import { PlatformCommission } from './commissioning/platform-commission/platform-commission';
 import { MyStatements } from './earnings-tracking/my-statements/my-statements';
 import { StatementDetails } from './earnings-tracking/statement-details/statement-details';
+import { SalesOverview } from './sales-reporting/sales-overview/sales-overview';
 
 export const paymentRoutes: Routes = [
   { path: '', component: PaymentHome },
@@ -31,4 +32,5 @@ export const paymentRoutes: Routes = [
   { path: 'commission', component: PlatformCommission },
   { path: 'earnings', component: MyStatements },
   { path: 'earnings/:statementId', component: StatementDetails },
+  { path: 'sales', component: SalesOverview },
 ];

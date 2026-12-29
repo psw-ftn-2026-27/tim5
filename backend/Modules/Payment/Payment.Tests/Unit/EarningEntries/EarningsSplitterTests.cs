@@ -61,6 +61,28 @@ public class EarningsSplitterTests
     }
 
     [Fact]
+    public void A_bundles_price_before_the_coupon_is_split_over_its_products_in_the_same_proportion_as_its_paid_price()
+    {
+        var cheaperId = Guid.NewGuid();
+        var dearerId = Guid.NewGuid();
+        var bundleProducts = new List<BundleProduct>
+        {
+            new(cheaperId, "Cheaper", AuthorId, new Price(200), false, false),
+            new(dearerId, "Dearer", AuthorId, new Price(300), false, false)
+        };
+        var bundle = new Bundle(AuthorId, "Bundle", new Price(400), bundleProducts);
+        var coupon = new Coupon("QUART001", AuthorId, null, 25, new DateOnly(2026, 12, 31), Now);
+        var calculation = new BenefitCalculator().Calculate(
+            [new CheckoutItem(bundle.Id, "Bundle", 400, AuthorId)], coupon, coupon.Code, null, BuyerId, Now);
+        var soldItems = new List<SoldItem> { new(bundle.Id, AuthorId, 400, 400, null) };
+
+        var entries = Split(soldItems, calculation, new Dictionary<Guid, IReadOnlyList<BundleProduct>> { [bundle.Id] = bundleProducts });
+
+        entries.Select(entry => (entry.ProductId, entry.PriceBeforeCoupon, entry.PaidPrice))
+            .Should().BeEquivalentTo([(cheaperId, (int?)160, 120), (dearerId, (int?)240, 180)]);
+    }
+
+    [Fact]
     public void A_discount_and_a_coupon_lower_only_the_item_they_apply_to()
     {
         var discountedId = Guid.NewGuid();

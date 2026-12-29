@@ -15,7 +15,7 @@ public class EarningEntryTests
         int paidPrice, int commission, int expectedAuthorShare, int expectedPlatformShare)
     {
         var entry = new EarningEntry(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), paidPrice, paidPrice, null, null, null,
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), paidPrice, paidPrice, paidPrice, null, null, null,
             new CommissionPercentage(commission), new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc));
 
         entry.AuthorShare.Should().Be(expectedAuthorShare);

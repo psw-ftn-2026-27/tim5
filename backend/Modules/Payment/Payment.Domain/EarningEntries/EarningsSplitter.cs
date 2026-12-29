@@ -6,7 +6,8 @@ namespace Payment.Domain.EarningEntries;
 
 public sealed class EarningsSplitter
 {
-    // One earning entry for every sold product. A bundle is split over the products it unlocks for the buyer.
+    // One earning entry for every sold product. A bundle is split over the products it unlocks for the buyer,
+    // its price before the coupon in the same proportion as its paid price.
     public IReadOnlyList<EarningEntry> Split(
         Guid purchaseId,
         IReadOnlyList<SoldItem> items,
@@ -25,17 +26,19 @@ public sealed class EarningsSplitter
             if (!unlockedBundleProducts.TryGetValue(item.EntityId, out var bundleProducts))
             {
                 entries.Add(new EarningEntry(
-                    purchaseId, item.EntityId, item.AuthorId, item.FullPrice, paidPrice,
+                    purchaseId, item.EntityId, item.AuthorId, item.FullPrice, paidPrice, item.Price,
                     item.DiscountId, couponId, null, commission.Rate, now));
                 continue;
             }
 
-            var parts = SplitProportionally(paidPrice, bundleProducts.Select(product => product.Price.Value).ToList());
+            var weights = bundleProducts.Select(product => product.Price.Value).ToList();
+            var parts = SplitProportionally(paidPrice, weights);
+            var partsBeforeCoupon = SplitProportionally(item.Price, weights);
             for (var index = 0; index < bundleProducts.Count; index++)
             {
                 var product = bundleProducts[index];
                 entries.Add(new EarningEntry(
-                    purchaseId, product.ProductId, product.OwnerId, product.Price.Value, parts[index],
+                    purchaseId, product.ProductId, product.OwnerId, product.Price.Value, parts[index], partsBeforeCoupon[index],
                     null, couponId, item.EntityId, commission.Rate, now));
             }
         }

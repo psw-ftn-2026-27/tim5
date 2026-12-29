@@ -29,6 +29,7 @@ using Payment.Application.PlatformCommissions;
 using Payment.Application.EarningEntries;
 using Payment.Application.EarningsStatements;
 using Payment.Application.EarningsTracking;
+using Payment.Application.SalesReporting;
 using Payment.Application.StatementIssuing;
 using Payment.Contracts;
 using Payment.Infrastructure.Persistence;
@@ -81,6 +82,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<IPurchasedBundleReadRepository, PurchasedBundleReadRepository>();
         services.AddScoped<IPlatformCommissionRepository, PlatformCommissionRepository>();
         services.AddScoped<IEarningEntryRepository, EarningEntryRepository>();
+        services.AddScoped<IEarningEntryReadRepository, EarningEntryReadRepository>();
         services.AddScoped<IEarningsStatementRepository, EarningsStatementRepository>();
         services.AddScoped<IEarningsStatementReadRepository, EarningsStatementReadRepository>();
 
@@ -113,6 +115,7 @@ public static class PaymentModuleExtensions
         services.AddScoped<Payment.Domain.EarningsStatements.StatementIssuer>();
         services.AddScoped<EarningsTrackingService>();
         services.AddScoped<EarningsTrackingQueries>();
+        services.AddScoped<SalesReportingQueries>();
 
         services.AddScoped<IJobHandler, DiscountStartJobHandler>();
         services.AddScoped<IJobHandler, DiscountEndJobHandler>();

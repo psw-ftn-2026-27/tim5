@@ -12,6 +12,8 @@ public sealed class EarningEntry : AggregateRoot
     public Guid AuthorId { get; private set; }
     public int FullPrice { get; private set; }
     public int PaidPrice { get; private set; }
+    // The price after the product discount and before the coupon; empty for entries written before it was recorded.
+    public int? PriceBeforeCoupon { get; private set; }
     public Guid? DiscountId { get; private set; }
     public Guid? CouponId { get; private set; }
     public Guid? BundleId { get; private set; }
@@ -28,13 +30,14 @@ public sealed class EarningEntry : AggregateRoot
         Guid authorId,
         int fullPrice,
         int paidPrice,
+        int? priceBeforeCoupon,
         Guid? discountId,
         Guid? couponId,
         Guid? bundleId,
         CommissionPercentage commission,
         DateTime purchasedAt) : base(Guid.NewGuid())
     {
-        if (fullPrice < 0 || paidPrice < 0)
+        if (fullPrice < 0 || paidPrice < 0 || priceBeforeCoupon < 0)
         {
             throw new DomainException("An earning cannot have a negative price.");
         }
@@ -44,6 +47,7 @@ public sealed class EarningEntry : AggregateRoot
         AuthorId = authorId;
         FullPrice = fullPrice;
         PaidPrice = paidPrice;
+        PriceBeforeCoupon = priceBeforeCoupon;
         DiscountId = discountId;
         CouponId = couponId;
         BundleId = bundleId;

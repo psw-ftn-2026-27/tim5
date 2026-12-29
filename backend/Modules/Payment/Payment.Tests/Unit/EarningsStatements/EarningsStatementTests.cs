@@ -55,7 +55,7 @@ public class EarningsStatementTests
     private static EarningsStatement CreateStatement(int paidPrice)
     {
         var entry = new EarningEntry(
-            Guid.NewGuid(), Guid.NewGuid(), AuthorId, paidPrice, paidPrice, null, null, null,
+            Guid.NewGuid(), Guid.NewGuid(), AuthorId, paidPrice, paidPrice, paidPrice, null, null, null,
             new CommissionPercentage(20), new DateTime(2026, 11, 10, 12, 0, 0, DateTimeKind.Utc));
         return new EarningsStatement(AuthorId, new Period(2026, 11), [entry]);
     }
