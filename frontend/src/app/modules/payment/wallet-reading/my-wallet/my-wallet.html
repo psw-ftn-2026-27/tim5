@@ -22,7 +22,15 @@
         @for (transaction of current.transactions; track $index) {
           <tr>
             <td>{{ transaction.type }}</td>
-            <td>{{ transaction.type === 'GiftCardPurchase' ? 'Gift card' : transaction.name }}</td>
+            <td>
+              @if (transaction.type === 'Payout' && transaction.statementId) {
+                <a [routerLink]="['/payment/earnings', transaction.statementId]">
+                  Earnings for {{ period(transaction) }}
+                </a>
+              } @else {
+                {{ transaction.type === 'GiftCardPurchase' ? 'Gift card' : transaction.name }}
+              }
+            </td>
             <td>
               @if (
                 (transaction.type === 'Purchase' || transaction.type === 'GiftCardPurchase') &&

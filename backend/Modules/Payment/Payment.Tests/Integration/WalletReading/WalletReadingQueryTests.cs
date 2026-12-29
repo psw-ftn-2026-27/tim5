@@ -98,6 +98,24 @@ public class WalletReadingQueryTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Author_sees_an_earnings_payout_linked_to_their_statement_and_its_month()
+    {
+        var seeded = WalletSeed.PaidAuthorsWalletWithOnePayout;
+        var statement = EarningsStatementSeed.PaidSeptemberStatementOfPaidAuthor;
+        var client = Factory.CreateClientFor(seeded.TouristId, "explorer");
+
+        var wallet = await client.GetFromJsonAsync<WalletDto>("/api/payment/wallets/mine", JsonOptions);
+
+        wallet!.Balance.Should().Be(seeded.Balance);
+        wallet.Transactions.Should().ContainSingle(transaction =>
+            transaction.Type == TransactionType.Payout
+            && transaction.StatementId == statement.Id
+            && transaction.StatementYear == statement.Period.Year
+            && transaction.StatementMonth == statement.Period.Month
+            && transaction.Amount == statement.Total);
+    }
+
+    [Fact]
     public async Task Anonymous_user_cannot_see_a_wallet()
     {
         var client = Factory.CreateClient();

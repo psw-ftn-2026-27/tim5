@@ -1,3 +1,4 @@
+using Payment.Application.EarningsStatements;
 using Payment.Domain.EarningsStatements;
 
 namespace Payment.Application.EarningsTracking;

@@ -31,7 +31,16 @@ internal sealed class WalletReadRepository : IWalletReadRepository
                         transaction.OccurredAt,
                         transaction.ReversedAt != null,
                         transaction.ReversedAt,
-                        transaction.GiftCardId))
+                        transaction.GiftCardId,
+                        transaction.StatementId,
+                        _dbContext.EarningsStatements
+                            .Where(statement => statement.Id == transaction.StatementId)
+                            .Select(statement => (int?)statement.Period.Year)
+                            .FirstOrDefault(),
+                        _dbContext.EarningsStatements
+                            .Where(statement => statement.Id == transaction.StatementId)
+                            .Select(statement => (int?)statement.Period.Month)
+                            .FirstOrDefault()))
                     .ToList()))
             .FirstOrDefaultAsync();
     }

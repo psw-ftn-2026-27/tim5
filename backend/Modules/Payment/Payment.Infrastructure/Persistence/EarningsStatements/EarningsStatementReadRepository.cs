@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.EarningsStatements;
 using Payment.Application.EarningsTracking;
+using Payment.Application.PayoutReviewing;
+using Payment.Domain.EarningsStatements;
 
 namespace Payment.Infrastructure.Persistence.EarningsStatements;
 
@@ -48,8 +50,71 @@ internal sealed class EarningsStatementReadRepository : IEarningsStatementReadRe
             return null;
         }
 
+        var entryDtos = await GetEntriesAsync(statement.EntryIds);
+
+        return new StatementDto(
+            statement.Id,
+            statement.Year,
+            statement.Month,
+            statement.Total,
+            statement.Status,
+            statement.RejectionReason,
+            entryDtos);
+    }
+
+    public async Task<IReadOnlyList<PendingPayoutReadItemDto>> GetRequestedAsync()
+    {
+        return await _dbContext.EarningsStatements
+            .Where(statement => statement.Status == EarningsStatementStatus.Requested)
+            .OrderBy(statement => statement.Period.Year)
+            .ThenBy(statement => statement.Period.Month)
+            .Select(statement => new PendingPayoutReadItemDto(
+                statement.Id,
+                statement.AuthorId,
+                statement.Period.Year,
+                statement.Period.Month,
+                statement.Total))
+            .ToListAsync();
+    }
+
+    public async Task<PayoutStatementDto?> GetByIdAsync(Guid id)
+    {
+        var statement = await _dbContext.EarningsStatements
+            .Where(statement => statement.Id == id)
+            .Select(statement => new
+            {
+                statement.Id,
+                statement.Period.Year,
+                statement.Period.Month,
+                statement.Total,
+                statement.Status,
+                statement.PaidAt,
+                statement.RejectionReason,
+                statement.EntryIds
+            })
+            .FirstOrDefaultAsync();
+        if (statement is null)
+        {
+            return null;
+        }
+
+        var entryDtos = await GetEntriesAsync(statement.EntryIds);
+
+        return new PayoutStatementDto(
+            statement.Id,
+            statement.Year,
+            statement.Month,
+            statement.Total,
+            statement.Status,
+            statement.PaidAt,
+            statement.RejectionReason,
+            entryDtos);
+    }
+
+    private async Task<List<EarningEntryDto>> GetEntriesAsync(IReadOnlyList<Guid> entryIds)
+    {
         var entries = await _dbContext.EarningEntries
-            .Where(entry => statement.EntryIds.Contains(entry.Id))
+            .Where(entry => entryIds.Contains(entry.Id))
             .OrderBy(entry => entry.PurchasedAt)
             .Select(entry => new
             {
@@ -73,7 +138,7 @@ internal sealed class EarningsStatementReadRepository : IEarningsStatementReadRe
             .Where(product => productIds.Contains(product.EntityId))
             .ToDictionaryAsync(product => product.EntityId, product => product.Name);
 
-        var entryDtos = entries
+        return entries
             .Select(entry => new EarningEntryDto(
                 entry.Id,
                 entry.PurchaseId,
@@ -89,14 +154,5 @@ internal sealed class EarningsStatementReadRepository : IEarningsStatementReadRe
                 entry.PlatformShare,
                 entry.PurchasedAt))
             .ToList();
-
-        return new StatementDto(
-            statement.Id,
-            statement.Year,
-            statement.Month,
-            statement.Total,
-            statement.Status,
-            statement.RejectionReason,
-            entryDtos);
     }
 }

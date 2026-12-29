@@ -1,4 +1,4 @@
-export type TransactionType = 'Deposit' | 'Purchase' | 'GiftCardPurchase';
+export type TransactionType = 'Deposit' | 'Purchase' | 'GiftCardPurchase' | 'Payout';
 
 export type GiftCardStatus = 'Valid' | 'Redeemed' | 'Expired';
 
@@ -10,6 +10,9 @@ export interface TransactionDto {
   isReversed: boolean;
   reversedAt: string | null;
   giftCardId: string | null;
+  statementId: string | null;
+  statementYear: number | null;
+  statementMonth: number | null;
 }
 
 export interface WalletDto {
@@ -295,4 +298,28 @@ export interface StatementDto {
   status: EarningsStatementStatus;
   rejectionReason: string | null;
   entries: EarningEntryDto[];
+}
+
+export interface PendingPayoutDto {
+  statementId: string;
+  authorId: string;
+  authorUsername: string | null;
+  year: number;
+  month: number;
+  total: number;
+}
+
+export interface PayoutStatementDto {
+  id: string;
+  year: number;
+  month: number;
+  total: number;
+  status: EarningsStatementStatus;
+  paidAt: string | null;
+  rejectionReason: string | null;
+  entries: EarningEntryDto[];
+}
+
+export interface RejectPayoutDto {
+  reason: string;
 }
