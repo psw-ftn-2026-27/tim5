@@ -361,3 +361,47 @@ export interface ExecutionDetailsDto {
   plannedPath: LocationDto[];
   missedKeyPoints: MissedKeyPointDto[];
 }
+
+// Either end may be left open.
+export interface PriceRangeDto {
+  min: number | null;
+  max: number | null;
+}
+
+export interface GeoBoundsDto {
+  minLatitude: number;
+  maxLatitude: number;
+  minLongitude: number;
+  maxLongitude: number;
+}
+
+export interface HighlightedZoneDto {
+  row: number;
+  column: number;
+  bounds: GeoBoundsDto;
+  searchCount: number;
+  averageResultCount: number;
+}
+
+// Without searches in the area there is no average.
+export interface DemandDto {
+  searchCount: number;
+  averageResultCount: number | null;
+  topDifficulties: TourDifficulty[];
+  topTags: string[];
+  topPriceRanges: PriceRangeDto[];
+  highlightedZones: HighlightedZoneDto[];
+}
+
+export interface WeeklyDemandDto {
+  from: string;
+  to: string;
+  searchCount: number;
+}
+
+export interface ZoneDemandDto {
+  searchCount: number;
+  topTags: string[];
+  topDifficulties: TourDifficulty[];
+  weeks: WeeklyDemandDto[];
+}

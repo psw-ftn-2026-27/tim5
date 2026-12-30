@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { SearchDemand } from './demand-analytics/search-demand/search-demand';
 import { ExecutionDetails } from './execution-history/execution-details/execution-details';
 import { ExecutionList } from './execution-history/execution-list/execution-list';
 import { CreateTour } from './tour-authoring/create-tour/create-tour';
@@ -13,6 +14,8 @@ import { ExecutionStatistics } from './tour-statistics/execution-statistics/exec
 export const explorationRoutes: Routes = [
   { path: '', component: TourList },
   { path: 'mine', component: MyTours },
+  // Before mine/:id, which would otherwise take "demand" for a tour id.
+  { path: 'mine/demand', component: SearchDemand },
   { path: 'mine/:id', component: TourKeyPoints },
   { path: 'mine/:id/statistics', component: ExecutionStatistics },
   { path: 'create', component: CreateTour },

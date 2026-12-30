@@ -19,6 +19,9 @@ import { TourCard } from '../tour-card/tour-card';
 
 const pageSize = 20;
 
+// The server rejects a larger radius.
+const maxRadiusInKm = 100;
+
 // One shared empty array, so the map sees no change while there are no pins.
 const noPins: MapPin[] = [];
 
@@ -69,9 +72,19 @@ export class TourList {
       });
       validate(path.radiusInKm, ({ value }) => {
         const radiusInKm = value();
-        return this.location() !== null && (radiusInKm === null || radiusInKm <= 0)
-          ? { kind: 'radiusNotPositive', message: 'Radius must be greater than 0 km.' }
-          : null;
+        if (this.location() === null) {
+          return null;
+        }
+        if (radiusInKm === null || radiusInKm <= 0) {
+          return { kind: 'radiusNotPositive', message: 'Radius must be greater than 0 km.' };
+        }
+        if (radiusInKm > maxRadiusInKm) {
+          return {
+            kind: 'radiusTooLarge',
+            message: `Radius cannot be greater than ${maxRadiusInKm} km.`,
+          };
+        }
+        return null;
       });
     },
   );
@@ -80,7 +93,7 @@ export class TourList {
   protected readonly circle = computed<MapCircle | null>(() => {
     const location = this.location();
     const radiusInKm = this.form.radiusInKm().value();
-    if (location === null || radiusInKm === null || radiusInKm <= 0) {
+    if (location === null || radiusInKm === null || !this.form.radiusInKm().valid()) {
       return null;
     }
     return {

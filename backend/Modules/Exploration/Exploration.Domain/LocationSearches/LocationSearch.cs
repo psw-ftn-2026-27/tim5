@@ -63,4 +63,11 @@ public sealed class LocationSearch : AggregateRoot
             && Difficulties.ToHashSet().SetEquals(other.Difficulties)
             && Tags.ToHashSet().SetEquals(other.Tags);
     }
+
+    // An explorer who types a part of the title looks for a tour they already know, so the search says
+    // nothing about the demand for its area.
+    public bool IsSearchForSpecificTour()
+    {
+        return UsedTitle;
+    }
 }

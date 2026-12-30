@@ -1,7 +1,10 @@
 <div class="stack">
   <h1>My tours</h1>
 
-  <p><a class="button button--primary" routerLink="/exploration/create">Create tour</a></p>
+  <div class="actions">
+    <a class="button button--primary" routerLink="/exploration/create">Create tour</a>
+    <a class="button" routerLink="/exploration/mine/demand">Search demand</a>
+  </div>
 
   @if (tours.isLoading()) {
     <p class="meta">Loading your tours...</p>

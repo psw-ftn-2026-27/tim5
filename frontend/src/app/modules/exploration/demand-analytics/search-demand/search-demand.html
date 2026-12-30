@@ -1,0 +1,178 @@
+<div class="stack">
+  <p><a routerLink="/exploration/mine">Back to my tours</a></p>
+
+  <h1>Search demand</h1>
+
+  <!-- novalidate: the messages under the fields replace the browser's own. -->
+  <form class="card stack" novalidate (submit)="show($event)">
+    <p class="meta">Click the map to pick the centre of the area.</p>
+    <app-map
+      [pins]="pins()"
+      [picking]="true"
+      [initialLocation]="location()"
+      [circle]="circle()"
+      (locationPicked)="location.set($event)"
+    />
+    @if (showAttempted() && location() === null) {
+      <p class="error">Pick a point on the map.</p>
+    }
+
+    <div class="toolbar">
+      <div class="field">
+        <label for="radius">Radius (km)</label>
+        <input id="radius" type="number" step="any" [formField]="form.radiusInKm" />
+        @if (form.radiusInKm().touched()) {
+          @for (message of form.radiusInKm().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      <div class="field">
+        <label for="from">From</label>
+        <input id="from" type="date" [formField]="form.from" />
+        @for (message of form.from().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="to">To</label>
+        <input id="to" type="date" [formField]="form.to" />
+        @for (message of form.to().errors(); track $index) {
+          <p class="error">{{ message.message }}</p>
+        }
+      </div>
+    </div>
+
+    <button class="button button--primary" type="submit">Show</button>
+  </form>
+
+  @if (demand.isLoading()) {
+    <p class="meta">Loading the search demand...</p>
+  } @else if (demand.error()) {
+    <p class="error">{{ demandError() }}</p>
+  } @else if (demand.value(); as current) {
+    <section class="stack">
+      <h2>Searches in the area</h2>
+      @if (current.searchCount === 0) {
+        <p class="meta">There are no searches in the selected area and period.</p>
+      } @else {
+        <dl class="summary">
+          <div>
+            <dt>Searches</dt>
+            <dd>{{ current.searchCount }}</dd>
+          </div>
+          <div>
+            <dt>Average results</dt>
+            <dd>{{ average(current.averageResultCount) }}</dd>
+          </div>
+          <div>
+            <dt>Top difficulties</dt>
+            <dd>{{ list(current.topDifficulties) }}</dd>
+          </div>
+          <div>
+            <dt>Top tags</dt>
+            <dd>{{ list(current.topTags) }}</dd>
+          </div>
+          <div>
+            <dt>Top price ranges</dt>
+            <dd>{{ priceRanges(current.topPriceRanges) }}</dd>
+          </div>
+        </dl>
+      }
+    </section>
+
+    <section class="stack">
+      <h2>Highlighted zones</h2>
+
+      @if (current.highlightedZones.length === 0) {
+        <p class="meta">There are no highlighted zones in the selected area and period.</p>
+      } @else {
+        <p class="meta">Click a row, or press Enter on it, to see the zone's details.</p>
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Demand</th>
+                <th scope="col">Zone centre</th>
+                <th scope="col">Searches</th>
+                <th scope="col">Average results</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (zone of current.highlightedZones; track $index) {
+                <tr
+                  class="zone"
+                  tabindex="0"
+                  [class.selected]="selectedZone() === zone"
+                  [attr.aria-current]="selectedZone() === zone"
+                  (click)="selectedZone.set(zone)"
+                  (keydown.enter)="selectedZone.set(zone)"
+                >
+                  <td>
+                    <span
+                      class="mark"
+                      [class.mark--medium]="isMediumDemand(zone)"
+                      [class.mark--high]="isHighDemand(zone)"
+                    ></span>
+                  </td>
+                  <td>{{ centreText(zone.bounds) }}</td>
+                  <td>{{ zone.searchCount }}</td>
+                  <td>{{ average(zone.averageResultCount) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (selectedZone(); as zone) {
+      <section class="stack">
+        <h2>Zone details</h2>
+        <p class="meta">Zone centre: {{ centreText(zone.bounds) }}</p>
+
+        @if (zoneDemand.isLoading()) {
+          <p class="meta">Loading the zone details...</p>
+        } @else if (zoneDemand.error()) {
+          <p class="error">{{ zoneDemandError() }}</p>
+        } @else if (zoneDemand.value(); as details) {
+          <dl class="summary">
+            <div>
+              <dt>Searches</dt>
+              <dd>{{ details.searchCount }}</dd>
+            </div>
+            <div>
+              <dt>Top tags</dt>
+              <dd>{{ list(details.topTags) }}</dd>
+            </div>
+            <div>
+              <dt>Top difficulties</dt>
+              <dd>{{ list(details.topDifficulties) }}</dd>
+            </div>
+          </dl>
+
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Week</th>
+                  <th scope="col">Searches</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (week of details.weeks; track week.from) {
+                  <tr>
+                    <td>{{ week.from }} – {{ week.to }}</td>
+                    <td>{{ week.searchCount }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>
