@@ -33,6 +33,16 @@ Nevažeći PR broj #999999 vraćen je sa HTTP 404, a za njega nije napravljen lo
 
 Ulaz u obliku canonical GitHub URL-a za PR #92 uspešno je razrešen na isti broj PR-a i ciljnu granu `development`; lokalni izveštaj je pronađen na očekivanoj putanji `pr-92.md`.
 
+## Provera osnove poređenja
+
+Kada su PR metapodaci dostupni, proba koristi zabeležene originalne `base.sha...head.sha` vrednosti za PR #77, #85 i #92. Diff je računat iz tih originalnih SHA vrednosti: #77 ima 40 fajlova, #85 ima 20, a #92 ima 44. Time kasniji sadržaj `development` ne ulazi u pregled.
+
+Rezervni put je prvo proveren na PR #92: `git diff --name-status origin/development...refs/psw/maintainability/pr-92` je bio prazan, pa skill treba da prijavi da nema izmena za pregled i da ne kreira izveštaj u rezervnom režimu. Metapodacima dostupan pregled istog PR-a daje 44 fajla koristeći originalne SHA vrednosti. Razlika je namerna: rezervni režim poredi sa trenutnim `origin/development`, ne sa originalnim PR base commitom.
+
+Zatim je rezervni put proveren na stvarnom PR-u #127, koji ima neprazan diff prema ažuriranom `origin/development` (`b3f4fd3`). Komanda `git diff --name-status origin/development...refs/psw/maintainability/pr-127` vratila je tačno četiri dodata fajla — dva `SKILL.md`, `openai.yaml` i dokument proba — a `git diff --shortstat` prijavio je 4 fajla, 285 dodatih linija. Time je potvrđeno da rezervni režim može pregledati stvarne izmene kada su PR metapodaci nedostupni, uz osnovu poređenja navedenu u izveštaju.
+
+Ova provera potvrđuje razlikovanje dve osnove poređenja, ponašanje za spojeni PR sa praznim diffom i rezervni pregled stvarnog PR-a sa nepraznim diffom. Ne tvrdi da rezervni režim može rekonstruisati originalni diff kada GitHub metapodaci nisu dostupni.
+
 ## Ograničenje probe
 
 Kada se problem vidi samo u posledicama po neizmenjene potrošače, pravilo da se nalaz veže za liniju izmena može ograničiti prijavljivanje. Povezani pozivi se zato pregledaju kao kontekst, ali se ne prijavljuju samostalno kao nalaz ako izmenjena linija ne potkrepljuje problem.

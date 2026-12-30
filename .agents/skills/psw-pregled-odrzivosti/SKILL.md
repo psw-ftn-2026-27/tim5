@@ -1,111 +1,122 @@
 ---
 name: psw-pregled-odrzivosti
-description: Pregleda održivost izmena konkretnog pull request-a i prikazuje najviše 10 opravdanih primedbi na srpskom jeziku. Pokreće se samo kada student izričito pozove $psw-pregled-odrzivosti.
-argument-hint: <broj PR-a | GitHub link PR-a>
-disable-model-invocation: true
+description: Reviews maintainability changes in a specific pull request and reports up to 10 justified findings in Serbian. Runs only when the student explicitly invokes /psw-pregled-odrzivosti.
 ---
 
-# Pregled održivosti PR-a
+# Pull request maintainability review
 
-Input: tekst posle `$psw-pregled-odrzivosti` u poruci kojom je student pokrenuo skill: broj PR-a ili njegov GitHub link.
+Input: whatever the student wrote after `/psw-pregled-odrzivosti` in the message that invoked this skill: a PR number or GitHub URL.
 
-Pregledaš isključivo izmene konkretnog PR-a u odnosu na njegovu ciljnu granu. Tražiš probleme koji otežavaju razumevanje i buduće održavanje koda. Ne ponavljaš arhitektonske ni lint provere, ne komentarišeš neizmenjeni kod i ne menjaš kod.
+Review only the changes in the specified pull request against its target branch. Look for issues that make the changed code harder to understand or maintain. Do not repeat architecture or lint checks, comment on unchanged code, or change code.
 
-## Garancije
+## Guarantees
 
-- Skill se pokreće samo kada ga student izričito pozove.
-- Ne menjaš tracked radno stablo ni aplikacioni kod, ne dodaješ komentare ili review na GitHub-u i ne spajaš PR.
-- Jedini upis tokom pregleda je lokalni izveštaj u `.workspace/pregled-odrzivosti/`.
-- `git fetch` može da ažurira lokalne Git metapodatke i reference, ali ne menja udaljeni repozitorijum.
-- Ne pregledaj lokalne necommitovane izmene kao deo PR diff-a.
-- Ne prijavljuj nalaz bez konkretne linije u izmenama koja ga potkrepljuje.
-- Ne predstavljaj pregled održivosti kao garanciju da kod nema funkcionalne, bezbednosne ili druge greške.
+- Run only after the student explicitly invokes `/psw-pregled-odrzivosti`.
+- Do not change the tracked working tree or application code, post GitHub comments or reviews, or merge the pull request.
+- The only file write is the local report in `.workspace/pregled-odrzivosti/`.
+- `git fetch` may update local Git metadata and refs, but does not change the remote repository.
+- Do not treat uncommitted local changes as part of the pull request diff.
+- Do not report a finding without a specific changed line that supports it.
+- Do not present a maintainability review as a guarantee that the code has no functional, security, or other defects.
 
-## 1. Ulaz
+## 1. Input
 
-Prihvati broj PR-a (cifre, opcionalno sa vodećim `#`) ili GitHub link oblika `https://github.com/<vlasnik>/<repo>/pull/<broj>`. Link mora da pokazuje na repozitorijum povezan sa lokalnim `origin`; odbij drugi host ili drugi repozitorijum. Ako ulaz nedostaje, pitaj samo: `Koji PR (broj) ili koji GitHub link PR-a da pregledam?` i sačekaj.
+Accept a pull request number (digits, optionally prefixed by `#`) or a GitHub URL of the form `https://github.com/<owner>/<repo>/pull/<number>`. The URL must refer to the repository configured as local `origin`; reject another host or repository. If the input is empty, ask only: `Koji PR (broj) ili koji GitHub link PR-a da pregledam?` and wait.
 
-Ako format nije ispravan, reci da ulaz mora biti broj PR-a ili GitHub link ka PR-u i da izveštaj nije napravljen. Ne nastavljaj.
+If the format is invalid, say in Serbian that the input must be a PR number or GitHub URL and that no report was created. Stop.
 
-## 2. Dohvatanje PR-a
+## 2. Resolve the pull request and its comparison
 
-Prvo pročitaj metapodatke PR-a preko već dostupne GitHub integracije: potvrdi repozitorijum, ciljnu granu, `base.sha` i `head.sha`. Ne instaliraj niti uvodi alat za ovaj korak. Ako metapodaci nisu dostupni ili repo ne odgovara lokalnom `origin`, objasni problem i stani bez izveštaja.
+First try the available GitHub integration for pull request metadata. Confirm the repository, base branch, `base.sha`, and `head.sha`.
 
-Zatim pokreni `git fetch origin development`. Ako ne uspe, reci da izmene ne mogu da se preuzmu i da izveštaj nije napravljen, pa stani.
-
-Ako se ciljna grana PR-a razlikuje od `development`, dohvati i `origin/<base.ref>` pre čitanja commitova. Ne pretpostavljaj ciljnu granu kada je ne možeš potvrditi.
-
-Za PR broj `n` pokreni:
+If metadata is available, fetch `origin development`, fetch `origin/<base.ref>` when the base is not `development`, and fetch the PR head to `refs/psw/maintainability/pr-<number>`:
 
 ```
-git fetch origin +pull/n/head:refs/psw/maintainability/pr-n
+git fetch origin development
+git fetch origin <base.ref>
+git fetch origin +pull/<number>/head:refs/psw/maintainability/pr-<number>
 ```
 
-Ako dohvatanje PR-a ne uspe, reci da PR ne postoji ili nije dostupan i da izveštaj nije napravljen. Ne diraj postojeći izveštaj.
+Use the metadata's exact `base.sha` and `head.sha` for the PR comparison. This preserves the original PR changes even after the PR has been merged. If fetching the base or PR head fails, explain the failure in Serbian and stop without creating or replacing a report.
 
-## 3. Opseg diff-a
+If GitHub metadata is unavailable, use this fallback only when the PR head ref can be fetched:
 
-Koristi `base.sha` i `head.sha` iz metapodataka PR-a kao osnovu pregleda. Tako ostaje dostupan originalni PR diff i kada je PR kasnije spojen u ciljnu granu. Izračunaj trotačku razliku i sa nultim kontekstom radi tačnih redova, na primer:
+```
+git fetch origin development
+git fetch origin +pull/<number>/head:refs/psw/maintainability/pr-<number>
+git diff --name-status origin/development...refs/psw/maintainability/pr-<number>
+git diff --unified=0 origin/development...refs/psw/maintainability/pr-<number>
+```
+
+In this fallback, state in the report that the comparison basis is `origin/development...refs/psw/maintainability/pr-<number>`. Do not claim this is the original PR base/head comparison; it is a comparison against the currently fetched `origin/development`. If either fetch fails, explain the failure in Serbian and stop without creating or replacing a report.
+
+When metadata is available, state in the report that the comparison uses the original PR `base.sha...head.sha`. Do not silently switch between comparison bases after review begins.
+
+## 3. Read the changed code
+
+For metadata-based review, use the exact `base.sha` and `head.sha` from the pull request:
 
 ```
 git diff --name-status <base.sha>...<head.sha>
 git diff --unified=0 <base.sha>...<head.sha>
 ```
 
-Pregled se odnosi samo na dodate ili izmenjene linije. Ostatak fajla možeš čitati kao kontekst, ali ga ne prijavljuj. Ako je diff prazan, reci da PR nema novih izmena za pregled i nemoj praviti izveštaj.
+For fallback review, use the exact fallback comparison stated above. Review only added or changed lines. Read surrounding code for context, but do not report unchanged lines. If the diff is empty, say in Serbian that there are no changes to review and do not create a report.
 
-Za pregledane fajlove koristi `git show <head.sha>:<putanja>`, a ne sadržaj iz radnog stabla. Utvrdi tačan put i red iz PR verzije fajla za svaku primedbu.
+Read each changed file from the PR head, not from the working tree, for example with `git show <head-ref-or-sha>:<path>`. Identify the exact path and line in the reviewed version for every finding.
 
-## 4. Kontekst i granice pregleda
+## 4. Context and review boundaries
 
-Pročitaj relevantne `AGENTS.md` fajlove i postojeće obrasce u projektu za izmenjene fajlove. Kontekst koristi da proceniš održivost, ali ne ponavljaj njihove arhitektonske provere ni provere koje pokriva linter.
+Read relevant `AGENTS.md` files and existing project patterns for the changed files. Use them as maintainability context; do not repeat architecture checks or checks already covered by the linter.
 
-Pregledaj samo ove teme:
+Review only:
 
-- dupliranje koda;
-- predugačke metode ili klase sa previše odgovornosti;
-- nejasna imena;
-- magične brojeve koji bi trebalo da budu imenovane konstante ili enum vrednosti;
-- mrtav i zakomentarisan kod;
-- nedoslednost sa postojećim obrascima projekta koja otežava održavanje;
-- nedostatak komentara kada je logika netrivijalna i njena namera se ne može jasno zaključiti iz koda.
+- duplicated code;
+- methods that are too long or classes with too many responsibilities;
+- unclear names;
+- magic numbers that should be named constants or enum values;
+- dead or commented-out code;
+- inconsistency with existing project patterns when it makes maintenance harder;
+- missing comments only when non-trivial logic cannot be understood from the code.
 
-Kada izmena menja potpis metode ili ugovor, pregledaj povezane pozive i potrošače kao kontekst, uključujući one koji nisu izmenjeni. Nalaz ipak veži samo za dodatu ili izmenjenu liniju. Posebno proveri da li su novi argumenti jasni na mestu poziva; više uzastopnih argumenata istog prostog tipa, kao što su dva `bool` argumenta, može otežati razumevanje i povećati rizik od zamene. Predloži named arguments ili drugi mali potez samo ako stvarno razjašnjava poziv.
+When a change modifies a method signature or contract, inspect related call sites and consumers as context, including unchanged ones. Anchor any finding to a changed line. Check whether new arguments are clear at the call site; consecutive primitive arguments of the same type, such as two `bool` values, may be hard to understand or easy to swap. Suggest named arguments or another small improvement only when it materially clarifies the call.
 
-Kod ponavljanja grananja za ista pravila rangiranja ili sortiranja proveri da li se isti tie-break uslov održava na više mesta i može da se raziđe pri promeni. Predlog za objedinjavanje daj samo kada zadržava primarni redosled i čini politiku lakšom za održavanje; samo sličan oblik izraza nije dovoljan za nalaz.
+For repeated branches that implement the same ranking or sorting policy, check whether the same tie-break condition is repeated and could drift after a future change. Suggest consolidation only when it preserves the primary ordering and makes the policy easier to maintain. Similar-looking expressions alone are not a finding.
 
-Ne prijavljuj samo formatiranje, stil koji već pokriva linter, arhitektonsko kršenje, potencijalnu funkcionalnu ili bezbednosnu grešku, niti problem u neizmenjenom kodu. Ako bi nalaz zapravo pripadao drugoj vrsti pregleda, izostavi ga. Ne traži komentar za kod čija je namera jasna iz imena i strukture.
+Do not report formatting, style already covered by a linter, architecture violations, possible functional or security defects, or problems in unchanged code. Omit issues that belong to another kind of review. Do not request comments where intent is clear from names and structure.
 
-## 5. Opravdanost i izbor primedbi
+## 5. Classify and select findings
 
-Svaki nalaz mora imati dokazivu vezu sa konkretnom izmenjenom linijom i objasniti kako otežava razumevanje, izmenu ili buduće održavanje.
+Every finding must be supported by a specific changed line and explain how it makes understanding, changing, or maintaining the code harder.
 
-Oznake:
+Use these labels:
 
-- **Obavezno**: prema privremenom kriterijumu, konkretan i značajan problem održivosti koji bi trebalo rešiti pre spajanja. Oznaka nije odluka o merge-u; konačnu odluku donosi student ili recenzent.
-- **Predlog**: unapređenje koje može poboljšati čitljivost ili održavanje, dok je postojeće rešenje prihvatljivo.
+- **Obavezno**: a concrete, significant maintainability problem that should be addressed before merge under the provisional criterion. This label does not decide whether the PR is merged; the student or reviewer decides.
+- **Predlog**: an optional improvement to readability or maintainability when the existing solution is acceptable.
 
-Ako nisi siguran da je problem značajan i dokaziv, izostavi ga ili ga označi kao predlog, nikad kao obavezno samo zbog lične preferencije. Grupši primedbe sa istim uzrokom. Prikaži najviše 10; najpre obavezne, pa predloge, a unutar svake grupe prvo one sa većim uticajem na razumevanje i održavanje. Ne popunjavaj limit ako nema dovoljno opravdanih primedbi.
+If significance is uncertain, omit the finding or label it `Predlog`; never label it `Obavezno` based only on preference. Group findings with the same root cause. Show at most 10 findings: mandatory findings first, then suggestions; within each group, order by impact on understanding and maintenance. Do not fill the limit without justified findings.
 
-## 6. Izveštaj
+## 6. Report
 
-Počni izveštaj naslovom sa brojem PR-a i redom koji navodi ciljnu granu. Piši na srpskom, latinicom i ekavski, obraćajući se studentu sa „ti“. Identifikatore i putanje ostavi na engleskom. Svaka primedba sadrži:
+Write the report in Serbian, Latin script and Ekavian, addressing the student as “ti”. Keep code identifiers and paths in English. Start with the PR number and target branch, then state the comparison basis: original PR `base.sha...head.sha` when metadata was available, or the exact fallback ref comparison otherwise.
 
-- oznaku `Obavezno` ili `Predlog`;
-- fajl i tačan red iz PR izmene;
-- konkretan razlog održivosti;
-- predlog kako student može da unapredi kod.
+Each finding must include:
 
-Ako nema opravdanih primedbi, prikaži: `Pregled je završen. U pregledanim izmenama nisu pronađeni problemi održivosti.` Nemoj dodavati izmišljene nalaze niti tvrditi da je kod potpuno ispravan.
+- the label `Obavezno` or `Predlog`;
+- the file and exact changed line;
+- the specific maintainability reason;
+- a concrete improvement.
 
-## 7. Prikaz i čuvanje
+When there are no justified findings, say: `Pregled je završen. U pregledanim izmenama nisu pronađeni problemi održivosti.` Do not invent findings or claim that the code is entirely correct.
 
-Prikaži izveštaj studentu, pa sačuvaj isti sadržaj u:
+## 7. Print and save
+
+Print the report, then save the same text to:
 
 ```
-.workspace/pregled-odrzivosti/pr-<broj>.md
+.workspace/pregled-odrzivosti/pr-<number>.md
 ```
 
-Napravi direktorijum ako ne postoji. Pri uspešnom ponovnom pregledu istog PR-a zameni prethodni izveštaj. Ako bilo koji korak pre prikaza izveštaja ne uspe, ne pravi niti menja izveštaj.
+Create the directory if needed. A successful re-review replaces the previous report for that PR. If any earlier step fails, do not create or change a report.
 
-Završi kratkom putanjom do sačuvanog izveštaja.
+Finish with a short path to the saved report.
