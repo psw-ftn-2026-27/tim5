@@ -362,3 +362,35 @@ export interface PayoutStatementDto {
 export interface RejectPayoutDto {
   reason: string;
 }
+
+export interface ProductUsageDto {
+  productId: string;
+  name: string;
+  price: number;
+  buyerCount: number;
+  startedPercentage: number;
+  completedPercentage: number;
+  averageRating: number | null;
+}
+
+export interface BundleUsageDto {
+  bundleId: string;
+  name: string;
+  buyerCount: number;
+  completedAllCount: number;
+  completedSomeCount: number;
+  completedNoneCount: number;
+}
+
+export interface HighlightedProductDto {
+  productId: string;
+  name: string;
+  buyerCount: number;
+  notStartedPercentage: number;
+}
+
+export interface UsageOverviewDto {
+  products: ProductUsageDto[];
+  bundles: BundleUsageDto[];
+  highlightedProducts: HighlightedProductDto[];
+}
