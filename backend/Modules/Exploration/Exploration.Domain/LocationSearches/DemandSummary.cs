@@ -9,4 +9,4 @@ public sealed record DemandSummary(
     List<TourDifficulty> TopDifficulties,
     List<string> TopTags,
     List<PriceRange> TopPriceRanges,
-    List<ZoneDemand> HighlightedZones);
+    List<ZoneDemand> Zones);

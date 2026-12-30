@@ -2,8 +2,10 @@ using Exploration.Domain.Tours;
 
 namespace Exploration.Application.DemandAnalytics;
 
+// Without a tour that covers the zone there is no coverage.
 public sealed record ZoneDemandDto(
     int SearchCount,
     List<string> TopTags,
     List<TourDifficulty> TopDifficulties,
-    List<WeeklyDemandDto> Weeks);
+    List<WeeklyDemandDto> Weeks,
+    ZoneCoverageDto? Coverage);

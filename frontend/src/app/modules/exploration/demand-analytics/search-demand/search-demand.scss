@@ -58,3 +58,9 @@
 .mark--high {
   opacity: 1;
 }
+
+// A covered zone is green whatever its number of searches, so this rule stays after the shades.
+.mark--covered {
+  background: var(--color-success);
+  opacity: 1;
+}

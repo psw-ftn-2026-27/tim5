@@ -80,7 +80,7 @@ internal sealed class ExplorationModuleInitializer : IHostedService
             images[0].Id, "Ispod kule počinje ulaz u podzemne vojne galerije.", true, new Location(45.2527, 19.8619));
         fortress.AddKeyPoint("Vidikovac nad Dunavom", "Sa ivice Gornjeg platoa pruža se pogled na Dunav, Varadinski most i stari deo Novog Sada.",
             images[1].Id, null, false, new Location(45.2533, 19.8608));
-        fortress.Publish(new Price(false, 300));
+        fortress.Publish(new Price(false, 300), DateTime.UtcNow);
 
         var fruskaGora = new Tour(WellKnownTours.FruskaGoraBikeRide, FirstExplorer, "Biciklom preko Fruške gore",
             "Ruta vodi od Sremske Kamenice preko Popovice do Iriškog venca, pored manastira Beočin i vidikovaca sa kojih se vidi ceo Srem, uz nekoliko dužih uspona.",
@@ -90,7 +90,7 @@ internal sealed class ExplorationModuleInitializer : IHostedService
             images[2].Id, null, true, new Location(45.2208, 19.8410));
         fruskaGora.AddKeyPoint("Iriški venac", "Najviša tačka rute, sa spomenikom slobodi i vidikovcem sa kog se vidi ceo Srem.",
             images[3].Id, "Sa vidikovca se po vedrom danu vidi i Avala.", false, new Location(45.1466, 19.8547));
-        fruskaGora.Publish(new Price(true, 0));
+        fruskaGora.Publish(new Price(true, 0), DateTime.UtcNow);
 
         var cityCenter = new Tour(WellKnownTours.CityCenterWalk, FirstExplorer, "Obilazak centra grada",
             "Kratak obilazak Trga slobode, Dunavske ulice i Dunavskog parka.",

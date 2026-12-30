@@ -60,6 +60,28 @@ internal static class LocationSearchSeed
         WellKnownUsers.SecondExplorer, new SearchArea(new Location(45.3051, 19.8106), 2), new DateTime(2026, 11, 22, 23, 30, 0, DateTimeKind.Utc),
         [TourDifficulty.Moderate], ["jezero"], null, 4, false);
 
+    // Searches in the zone where TourSeed.PublishedMidNovemberFarmsteads starts, before and after its publishing;
+    // too few to highlight the zone.
+    public static readonly LocationSearch FirstSearchBeforeTheFarmsteadsTour = new(
+        WellKnownUsers.SecondExplorer, new SearchArea(new Location(45.3615, 19.8135), 2), new DateTime(2026, 11, 9, 9, 0, 0, DateTimeKind.Utc),
+        [TourDifficulty.Easy], ["salaš"], null, 0, false);
+
+    public static readonly LocationSearch SecondSearchBeforeTheFarmsteadsTour = new(
+        WellKnownUsers.SecondExplorer, new SearchArea(new Location(45.3670, 19.8230), 2), new DateTime(2026, 11, 10, 9, 0, 0, DateTimeKind.Utc),
+        [TourDifficulty.Easy], ["salaš"], null, 0, false);
+
+    public static readonly LocationSearch ThirdSearchBeforeTheFarmsteadsTour = new(
+        WellKnownUsers.SecondExplorer, new SearchArea(new Location(45.3672, 19.8232), 2), new DateTime(2026, 11, 11, 9, 0, 0, DateTimeKind.Utc),
+        [TourDifficulty.Easy], ["salaš"], null, 1, false);
+
+    public static readonly LocationSearch FirstSearchAfterTheFarmsteadsTour = new(
+        WellKnownUsers.SecondExplorer, new SearchArea(new Location(45.3617, 19.8137), 2), new DateTime(2026, 11, 14, 9, 0, 0, DateTimeKind.Utc),
+        [TourDifficulty.Easy], ["salaš"], null, 1, false);
+
+    public static readonly LocationSearch SecondSearchAfterTheFarmsteadsTour = new(
+        WellKnownUsers.SecondExplorer, new SearchArea(new Location(45.3674, 19.8233), 2), new DateTime(2026, 11, 18, 9, 0, 0, DateTimeKind.Utc),
+        [TourDifficulty.Easy], ["salaš"], null, 2, false);
+
     public static LocationSearch[] All =>
     [
         ExplorersEarlierSearchAroundDanubePark, ExplorersLastSearchAroundLibertySquare, SecondExplorersSearchAroundTheFortress,
@@ -67,6 +89,8 @@ internal static class LocationSearchSeed
         FirstWeekFirstSearchInTheNorthEast, FirstWeekSecondSearchInTheNorthEast,
         ThirdWeekFirstSearchInTheSouthWest, ThirdWeekFirstSearchInTheNorthEast,
         ThirdWeekSecondSearchInTheNorthEast, ThirdWeekThirdSearchInTheNorthEast,
-        ThirdWeekFourthSearchInTheNorthEast, ThirdWeekLateSundaySearchInTheNorthEast
+        ThirdWeekFourthSearchInTheNorthEast, ThirdWeekLateSundaySearchInTheNorthEast,
+        FirstSearchBeforeTheFarmsteadsTour, SecondSearchBeforeTheFarmsteadsTour, ThirdSearchBeforeTheFarmsteadsTour,
+        FirstSearchAfterTheFarmsteadsTour, SecondSearchAfterTheFarmsteadsTour
     ];
 }

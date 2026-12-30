@@ -1,4 +1,5 @@
 using Exploration.Application.LocationSearches;
+using Exploration.Application.Tours;
 using Exploration.Domain.LocationSearches;
 using Exploration.Domain.Tours;
 
@@ -7,10 +8,12 @@ namespace Exploration.Application.DemandAnalytics;
 public sealed class DemandAnalyticsQueries
 {
     private readonly ILocationSearchRepository _locationSearchRepository;
+    private readonly ITourRepository _tourRepository;
 
-    public DemandAnalyticsQueries(ILocationSearchRepository locationSearchRepository)
+    public DemandAnalyticsQueries(ILocationSearchRepository locationSearchRepository, ITourRepository tourRepository)
     {
         _locationSearchRepository = locationSearchRepository;
+        _tourRepository = tourRepository;
     }
 
     public async Task<DemandDto> GetDemandAsync(double latitude, double longitude, double radiusInKm, DateOnly from, DateOnly to)
@@ -18,8 +21,10 @@ public sealed class DemandAnalyticsQueries
         var area = new SearchArea(new Location(latitude, longitude), radiusInKm);
         var period = new Period(from, to);
 
-        var searches = await _locationSearchRepository.GetInBoundsAsync(area.ZoneBounds(), period);
-        var summary = DemandAnalysis.Analyze(area, period, searches);
+        var bounds = area.ZoneBounds();
+        var searches = await _locationSearchRepository.GetInBoundsAsync(bounds, period);
+        var tours = await _tourRepository.GetInBoundsAsync(bounds, period);
+        var summary = DemandAnalysis.Analyze(area, period, searches, tours);
 
         return new DemandDto(
             summary.SearchCount,
@@ -27,7 +32,7 @@ public sealed class DemandAnalyticsQueries
             summary.TopDifficulties,
             summary.TopTags,
             summary.TopPriceRanges.Select(range => new PriceRangeDto(range.Min, range.Max)).ToList(),
-            summary.HighlightedZones.Select(ToDto).ToList());
+            summary.Zones.Select(ToDto).ToList());
     }
 
     public async Task<ZoneDemandDto> GetZoneDemandAsync(int row, int column, DateOnly from, DateOnly to)
@@ -35,24 +40,41 @@ public sealed class DemandAnalyticsQueries
         var zone = new Zone(row, column);
         var period = new Period(from, to);
 
-        var searches = await _locationSearchRepository.GetInBoundsAsync(zone.Bounds(), period);
-        var summary = DemandAnalysis.AnalyzeZone(zone, period, searches);
+        var bounds = zone.Bounds();
+        var searches = await _locationSearchRepository.GetInBoundsAsync(bounds, period);
+        var tours = await _tourRepository.GetInBoundsAsync(bounds, period);
+        var summary = DemandAnalysis.AnalyzeZone(zone, period, searches, tours);
 
         return new ZoneDemandDto(
             summary.SearchCount,
             summary.TopTags,
             summary.TopDifficulties,
-            summary.Weeks.Select(weekly => new WeeklyDemandDto(weekly.Week.From, weekly.Week.To, weekly.SearchCount)).ToList());
+            summary.Weeks.Select(weekly => new WeeklyDemandDto(weekly.Week.From, weekly.Week.To, weekly.SearchCount)).ToList(),
+            ToDto(summary.Coverage));
     }
 
-    private static HighlightedZoneDto ToDto(ZoneDemand demand)
+    private static DemandZoneDto ToDto(ZoneDemand demand)
     {
         var bounds = demand.Zone.Bounds();
-        return new HighlightedZoneDto(
+        return new DemandZoneDto(
+            demand.Status()!.Value,
             demand.Zone.Row,
             demand.Zone.Column,
             new GeoBoundsDto(bounds.MinLatitude, bounds.MaxLatitude, bounds.MinLongitude, bounds.MaxLongitude),
             demand.SearchCount,
-            demand.AverageResultCount);
+            demand.AverageResultCount,
+            demand.Coverage?.PublishedAt,
+            demand.Coverage?.SearchCountBefore,
+            demand.Coverage?.SearchCountAfter);
+    }
+
+    private static ZoneCoverageDto? ToDto(ZoneCoverage? coverage)
+    {
+        if (coverage is null)
+        {
+            return null;
+        }
+
+        return new ZoneCoverageDto(coverage.TourName, coverage.PublishedAt, coverage.SearchCountBefore, coverage.SearchCountAfter);
     }
 }

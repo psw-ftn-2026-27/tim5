@@ -6,9 +6,13 @@ public static class DemandAnalysis
 {
     private const int TopValueCount = 3;
 
-    // The searches must cover whole zones, also outside the circle: the totals count only searches inside
-    // it, while a highlighted zone that overlaps it has the numbers of the whole zone.
-    public static DemandSummary Analyze(SearchArea area, Period period, IReadOnlyCollection<LocationSearch> searches)
+    // The searches and the tours must cover whole zones, also outside the circle: the totals count only
+    // searches inside it, while a shown zone that overlaps it has the numbers of the whole zone.
+    public static DemandSummary Analyze(
+        SearchArea area,
+        Period period,
+        IReadOnlyCollection<LocationSearch> searches,
+        IReadOnlyCollection<Tour> tours)
     {
         var counted = CountedIn(period, searches);
         var inArea = counted.Where(search => area.Contains(search.Area.Center)).ToList();
@@ -19,14 +23,19 @@ public static class DemandAnalysis
             TopDifficulties(inArea),
             TopTags(inArea),
             TopPriceRanges(inArea),
-            HighlightedZones(area, counted));
+            ShownZones(area, counted, CoveringIn(period, tours)));
     }
 
-    public static ZoneDemandSummary AnalyzeZone(Zone zone, Period period, IReadOnlyCollection<LocationSearch> searches)
+    public static ZoneDemandSummary AnalyzeZone(
+        Zone zone,
+        Period period,
+        IReadOnlyCollection<LocationSearch> searches,
+        IReadOnlyCollection<Tour> tours)
     {
         var inZone = CountedIn(period, searches)
             .Where(search => Zone.Containing(search.Area.Center) == zone)
             .ToList();
+        var coveringTours = CoveringIn(period, tours).Where(tour => tour.StartZone() == zone);
 
         return new ZoneDemandSummary(
             inZone.Count,
@@ -34,7 +43,8 @@ public static class DemandAnalysis
             TopDifficulties(inZone),
             period.Weeks()
                 .Select(week => new WeeklyDemand(week, inZone.Count(search => week.Contains(search.SearchedAt))))
-                .ToList());
+                .ToList(),
+            CoverageBy(coveringTours, inZone));
     }
 
     private static List<LocationSearch> CountedIn(Period period, IReadOnlyCollection<LocationSearch> searches)
@@ -45,17 +55,51 @@ public static class DemandAnalysis
             .ToList();
     }
 
-    // The zones with the most searches come first.
-    private static List<ZoneDemand> HighlightedZones(SearchArea area, List<LocationSearch> searches)
+    private static List<Tour> CoveringIn(Period period, IReadOnlyCollection<Tour> tours)
     {
-        return searches
-            .GroupBy(search => Zone.Containing(search.Area.Center))
-            .Select(group => new ZoneDemand(group.Key, group.Count(), group.Average(search => search.ResultCount)))
-            .Where(demand => demand.IsHighlighted() && area.Overlaps(demand.Zone))
-            .OrderByDescending(demand => demand.SearchCount)
+        return tours.Where(tour => tour.CoversDemandIn(period)).ToList();
+    }
+
+    // The zones come from the tours too, so a covered zone without searches is not lost. Highlighted zones
+    // come before covered ones, and in each group those with the most searches come first.
+    private static List<ZoneDemand> ShownZones(SearchArea area, List<LocationSearch> searches, List<Tour> coveringTours)
+    {
+        var searchesByZone = searches.ToLookup(search => Zone.Containing(search.Area.Center));
+        var toursByZone = coveringTours.ToLookup(tour => tour.StartZone());
+
+        return searchesByZone.Select(group => group.Key)
+            .Union(toursByZone.Select(group => group.Key).OfType<Zone>())
+            .Where(zone => area.Overlaps(zone))
+            .Select(zone => DemandIn(zone, searchesByZone[zone].ToList(), toursByZone[zone]))
+            .Where(demand => demand.Status() is not null)
+            .OrderBy(demand => demand.Status() == ZoneStatus.Covered)
+            .ThenByDescending(demand => demand.SearchCount)
             .ThenBy(demand => demand.Zone.Row)
             .ThenBy(demand => demand.Zone.Column)
             .ToList();
+    }
+
+    private static ZoneDemand DemandIn(Zone zone, List<LocationSearch> inZone, IEnumerable<Tour> coveringTours)
+    {
+        return new ZoneDemand(
+            zone,
+            inZone.Count,
+            inZone.Count == 0 ? null : inZone.Average(search => search.ResultCount),
+            CoverageBy(coveringTours, inZone));
+    }
+
+    // The tour published first filled the gap; a search at the very moment of its publishing counts as after.
+    private static ZoneCoverage? CoverageBy(IEnumerable<Tour> coveringTours, List<LocationSearch> inZone)
+    {
+        var firstTour = coveringTours.MinBy(tour => tour.PublishedAt);
+        if (firstTour is null)
+        {
+            return null;
+        }
+
+        var publishedAt = firstTour.PublishedAt!.Value;
+        var countBefore = inZone.Count(search => search.SearchedAt < publishedAt);
+        return new ZoneCoverage(firstTour.Name, publishedAt, countBefore, inZone.Count - countBefore);
     }
 
     // A search counts once for each value it used, even if the value was given twice.

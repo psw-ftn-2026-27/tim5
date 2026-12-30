@@ -24,7 +24,7 @@ public sealed class TourPublishingService
 
         var price = new Price(dto.IsFree, dto.Amount);
 
-        tour.Publish(price);
+        tour.Publish(price, DateTime.UtcNow);
         await _paymentApi.ListProductAsync(tour.Id, tour.Name, authorId, price.Amount);
         await _unitOfWork.SaveChangesAsync();
     }
