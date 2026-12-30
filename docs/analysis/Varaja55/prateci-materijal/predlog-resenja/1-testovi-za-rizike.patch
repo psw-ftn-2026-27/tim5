@@ -1,0 +1,175 @@
+diff --git a/backend/Modules/Payment/Payment.Tests/Integration/Seeds/PaymentSeed.cs b/backend/Modules/Payment/Payment.Tests/Integration/Seeds/PaymentSeed.cs
+index 14d1a80..2fb6b6a 100644
+--- a/backend/Modules/Payment/Payment.Tests/Integration/Seeds/PaymentSeed.cs
++++ b/backend/Modules/Payment/Payment.Tests/Integration/Seeds/PaymentSeed.cs
+@@ -3,4 +3,6 @@ namespace Payment.Tests.Integration.Seeds;
+ internal static class PaymentSeed
+ {
+     public static object[] All => [.. WalletSeed.All, .. ProductSeed.All, .. ShoppingCartSeed.All, .. PurchaseTokenSeed.All, .. GiftCardSeed.All, .. CouponSeed.All, .. PurchaseSeed.All, .. DiscountSeed.All, .. BundleSeed.All, .. PurchasedBundleSeed.All, .. EarningEntrySeed.All, .. EarningsStatementSeed.All];
++
++    public static object[] WithChangedCommission => [.. All, PlatformCommissionSeed.CommissionChangedToThirtyFive];
+ }
+diff --git a/backend/Modules/Payment/Payment.Tests/Integration/Seeds/PlatformCommissionSeed.cs b/backend/Modules/Payment/Payment.Tests/Integration/Seeds/PlatformCommissionSeed.cs
+new file mode 100644
+index 0000000..4e36d43
+--- /dev/null
++++ b/backend/Modules/Payment/Payment.Tests/Integration/Seeds/PlatformCommissionSeed.cs
+@@ -0,0 +1,14 @@
++using Payment.Domain.PlatformCommissions;
++
++namespace Payment.Tests.Integration.Seeds;
++
++internal static class PlatformCommissionSeed
++{
++    public static readonly PlatformCommission CommissionChangedToThirtyFive = PlatformCommission.CreateDefault();
++
++    static PlatformCommissionSeed()
++    {
++        CommissionChangedToThirtyFive.ChangeRate(
++            new CommissionPercentage(35), new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc));
++    }
++}
+diff --git a/backend/Modules/Payment/Payment.Tests/Integration/Shopping/CheckoutBenefitsTests.cs b/backend/Modules/Payment/Payment.Tests/Integration/Shopping/CheckoutBenefitsTests.cs
+index a583b96..b09d52e 100644
+--- a/backend/Modules/Payment/Payment.Tests/Integration/Shopping/CheckoutBenefitsTests.cs
++++ b/backend/Modules/Payment/Payment.Tests/Integration/Shopping/CheckoutBenefitsTests.cs
+@@ -283,4 +283,42 @@ public class CheckoutBenefitsTests : BaseIntegrationTest
+ 
+         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+     }
++
++    [Fact]
++    public async Task Paying_after_the_administrator_changed_the_commission_stores_the_earning_entry_with_the_changed_commission()
++    {
++        Factory.Reseed<PaymentDbContext>(PaymentSeed.WithChangedCommission);
++        var cart = ShoppingCartSeed.BuyersCartWithPublishedHunt;
++        var client = Factory.CreateClientFor(cart.TouristId, "explorer");
++
++        var response = await client.PostAsJsonAsync(
++            "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, ProductSeed.PaidPublishedHunt.Price.Value));
++
++        response.StatusCode.Should().Be(HttpStatusCode.OK);
++        var purchaseId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
++        using var assertContext = Factory.CreateContext<PaymentDbContext>();
++        var entry = assertContext.EarningEntries.Single(entry => entry.PurchaseId == purchaseId);
++        entry.Commission.Value.Should().Be(35);
++        entry.AuthorShare.Should().Be(58);
++    }
++
++    [Fact]
++    public async Task Buyer_owning_one_bundle_product_brings_earnings_only_for_the_product_the_bundle_unlocks()
++    {
++        var cart = ShoppingCartSeed.CartWithBundleOfBuyerOwningOneBundleProduct;
++        var loweredPrice = BundleSeed.PublishedBundleOfExplorer.Price.Value - ProductSeed.PaidTour.Price.Value;
++        var client = Factory.CreateClientFor(cart.TouristId, "explorer");
++
++        var response = await client.PostAsJsonAsync(
++            "/api/payment/cart/checkout", new CheckoutBenefitsDto(null, null, loweredPrice));
++
++        response.StatusCode.Should().Be(HttpStatusCode.OK);
++        var purchaseId = await response.Content.ReadFromJsonAsync<Guid>(JsonOptions);
++        using var assertContext = Factory.CreateContext<PaymentDbContext>();
++        assertContext.EarningEntries
++            .Where(entry => entry.PurchaseId == purchaseId)
++            .Select(entry => new { entry.ProductId, entry.PaidPrice })
++            .ToList()
++            .Should().BeEquivalentTo([new { ProductId = ProductSeed.SecondPaidTour.EntityId, PaidPrice = loweredPrice }]);
++    }
+ }
+diff --git a/backend/Modules/Payment/Payment.Tests/Unit/EarningEntries/EarningsSplitterTests.cs b/backend/Modules/Payment/Payment.Tests/Unit/EarningEntries/EarningsSplitterTests.cs
+index f5351c4..8c0287f 100644
+--- a/backend/Modules/Payment/Payment.Tests/Unit/EarningEntries/EarningsSplitterTests.cs
++++ b/backend/Modules/Payment/Payment.Tests/Unit/EarningEntries/EarningsSplitterTests.cs
+@@ -114,4 +114,47 @@ public class EarningsSplitterTests
+         return new EarningsSplitter().Split(
+             PurchaseId, soldItems, calculation, unlockedBundleProducts, PlatformCommission.CreateDefault(), Now);
+     }
++
++    [Fact]
++    public void The_EC_left_over_when_a_bundle_price_does_not_divide_evenly_goes_to_its_first_product()
++    {
++        var first = CreateProduct(100);
++        var second = CreateProduct(100);
++        var third = CreateProduct(100);
++        var bundle = new Bundle(AuthorId, "Bundle", new Price(200), [first, second, third]);
++
++        var entries = SplitBundle(bundle, 200, [first, second, third]);
++
++        entries.Select(entry => (entry.ProductId, entry.PaidPrice))
++            .Should().BeEquivalentTo([(first.ProductId, 68), (second.ProductId, 66), (third.ProductId, 66)]);
++    }
++
++    [Fact]
++    public void A_bundle_that_unlocks_only_free_products_brings_an_entry_of_zero_EC_for_each_of_them()
++    {
++        var owned = CreateProduct(100);
++        var firstFree = CreateProduct(0);
++        var secondFree = CreateProduct(0);
++        var bundle = new Bundle(AuthorId, "Bundle", new Price(80), [owned, firstFree, secondFree]);
++        var priceForBuyer = bundle.PriceFor([owned, firstFree, secondFree], [owned.ProductId]).FinalPrice;
++
++        var entries = SplitBundle(bundle, priceForBuyer, [firstFree, secondFree]);
++
++        entries.Select(entry => (entry.ProductId, entry.PaidPrice))
++            .Should().BeEquivalentTo([(firstFree.ProductId, 0), (secondFree.ProductId, 0)]);
++    }
++
++    private static BundleProduct CreateProduct(int price)
++    {
++        return new BundleProduct(Guid.NewGuid(), "Tour", AuthorId, new Price(price), false, false);
++    }
++
++    private static IReadOnlyList<EarningEntry> SplitBundle(Bundle bundle, int price, IReadOnlyList<BundleProduct> unlockedProducts)
++    {
++        var calculation = new BenefitCalculator().Calculate(
++            [new CheckoutItem(bundle.Id, "Bundle", price, AuthorId)], null, null, null, BuyerId, Now);
++        var soldItems = new List<SoldItem> { new(bundle.Id, AuthorId, bundle.Price.Value, price, null) };
++
++        return Split(soldItems, calculation, new Dictionary<Guid, IReadOnlyList<BundleProduct>> { [bundle.Id] = unlockedProducts });
++    }
+ }
+diff --git a/backend/Modules/Payment/Payment.Tests/Unit/ShoppingCarts/BenefitCalculatorTests.cs b/backend/Modules/Payment/Payment.Tests/Unit/ShoppingCarts/BenefitCalculatorTests.cs
+index 2488861..1d7de6e 100644
+--- a/backend/Modules/Payment/Payment.Tests/Unit/ShoppingCarts/BenefitCalculatorTests.cs
++++ b/backend/Modules/Payment/Payment.Tests/Unit/ShoppingCarts/BenefitCalculatorTests.cs
+@@ -87,4 +87,17 @@ public class BenefitCalculatorTests
+         calculation.Total.Should().Be(0);
+         calculation.WalletItems.Should().BeEmpty();
+     }
++
++    [Fact]
++    public void A_product_coupon_whose_product_is_not_in_the_cart_is_reported_and_discounts_no_other_product()
++    {
++        var coupon = new Coupon("PRODUCT1", OwnerId, Guid.NewGuid(), 50, new DateOnly(2026, 11, 17), Now);
++        var items = new List<CheckoutItem> { new(Guid.NewGuid(), "Other product of the same owner", 200, OwnerId) };
++
++        var calculation = new BenefitCalculator().Calculate(items, coupon, coupon.Code, null, CustomerId, Now);
++
++        calculation.CouponMessage.Should().NotBeNullOrWhiteSpace();
++        calculation.CouponDiscount.Should().Be(0);
++        calculation.Total.Should().Be(200);
++    }
+ }
+diff --git a/backend/Modules/Payment/Payment.Tests/Unit/ShoppingCarts/ShoppingCartTests.cs b/backend/Modules/Payment/Payment.Tests/Unit/ShoppingCarts/ShoppingCartTests.cs
+index 63f8a4f..4dcbf9f 100644
+--- a/backend/Modules/Payment/Payment.Tests/Unit/ShoppingCarts/ShoppingCartTests.cs
++++ b/backend/Modules/Payment/Payment.Tests/Unit/ShoppingCarts/ShoppingCartTests.cs
+@@ -178,13 +178,15 @@ public class ShoppingCartTests
+         cart.Items.Should().BeEmpty();
+     }
+ 
+-    [Fact]
+-    public void Paying_a_cart_whose_current_total_differs_from_the_total_the_tourist_saw_is_rejected_and_the_items_stay_the_same()
++    [Theory]
++    [InlineData(140)]
++    [InlineData(260)]
++    public void Paying_a_cart_whose_current_total_differs_from_the_total_the_tourist_saw_is_rejected_and_the_items_stay_the_same(int currentSecondTourPrice)
+     {
+         var cart = CreateCartWithOneTour();
+         cart.AddItem(SecondTour, "Novosadska sinagoga", new Price(200), Author, false, false, []);
+ 
+-        var checkout = () => cart.Checkout([], CurrentPrices(150, 140), 350);
++        var checkout = () => cart.Checkout([], CurrentPrices(150, currentSecondTourPrice), 350);
+ 
+         checkout.Should().Throw<DomainException>();
+         cart.Items.Select(item => new { item.EntityId, item.Price })

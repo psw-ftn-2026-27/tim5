@@ -1,0 +1,35 @@
+diff --git a/backend/Modules/Payment/Payment.Domain/EarningEntries/EarningsSplitter.cs b/backend/Modules/Payment/Payment.Domain/EarningEntries/EarningsSplitter.cs
+index c9b536e..7f202e8 100644
+--- a/backend/Modules/Payment/Payment.Domain/EarningEntries/EarningsSplitter.cs
++++ b/backend/Modules/Payment/Payment.Domain/EarningEntries/EarningsSplitter.cs
+@@ -50,7 +50,7 @@ public sealed class EarningsSplitter
+     private static int[] SplitProportionally(int amount, IReadOnlyList<int> weights)
+     {
+         var weightSum = weights.Sum();
+-        var parts = weights.Select(weight => weightSum == 0 ? 0 : amount * weight / weightSum).ToArray();
++        var parts = weights.Select(weight => weightSum == 0 ? 0 : (int)((long)amount * weight / weightSum)).ToArray();
+         parts[0] += amount - parts.Sum();
+         return parts;
+     }
+diff --git a/backend/Modules/Payment/Payment.Tests/Unit/EarningEntries/EarningsSplitterTests.cs b/backend/Modules/Payment/Payment.Tests/Unit/EarningEntries/EarningsSplitterTests.cs
+index 8c0287f..aed0c56 100644
+--- a/backend/Modules/Payment/Payment.Tests/Unit/EarningEntries/EarningsSplitterTests.cs
++++ b/backend/Modules/Payment/Payment.Tests/Unit/EarningEntries/EarningsSplitterTests.cs
+@@ -157,4 +157,17 @@ public class EarningsSplitterTests
+ 
+         return Split(soldItems, calculation, new Dictionary<Guid, IReadOnlyList<BundleProduct>> { [bundle.Id] = unlockedProducts });
+     }
++
++    [Fact]
++    public void An_expensive_bundle_is_split_in_proportion_to_individual_prices()
++    {
++        var first = CreateProduct(50_000);
++        var second = CreateProduct(50_000);
++        var bundle = new Bundle(AuthorId, "Bundle", new Price(90_000), [first, second]);
++
++        var entries = SplitBundle(bundle, 90_000, [first, second]);
++
++        entries.Select(entry => (entry.ProductId, entry.PaidPrice))
++            .Should().BeEquivalentTo([(first.ProductId, 45_000), (second.ProductId, 45_000)]);
++    }
+ }
