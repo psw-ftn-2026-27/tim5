@@ -8,6 +8,7 @@ namespace Exploration.Tests.Unit.LocationSearches;
 public class DemandAnalysisTests
 {
     private static readonly DateTime SearchedAt = new(2026, 11, 10, 9, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime PublishedAt = new(2026, 11, 12, 10, 0, 0, DateTimeKind.Utc);
     private static readonly Period November = new(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30));
     private static readonly Zone CentralZone = Zone.Containing(new Location(45.3015, 19.8056));
     private static readonly Zone NorthernZone = new(CentralZone.Row + 1, CentralZone.Column);
@@ -20,9 +21,9 @@ public class DemandAnalysisTests
     {
         var searches = SearchesAt(CenterOf(CentralZone), searchCount, 0);
 
-        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches);
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches, []);
 
-        demand.HighlightedZones.Should().HaveCount(expectedHighlighted);
+        demand.Zones.Should().HaveCount(expectedHighlighted);
     }
 
     [Theory]
@@ -36,9 +37,9 @@ public class DemandAnalysisTests
             .. SearchesAt(CenterOf(CentralZone), 1, lastResultCount)
         ];
 
-        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches);
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches, []);
 
-        demand.HighlightedZones.Should().HaveCount(expectedHighlighted);
+        demand.Zones.Should().HaveCount(expectedHighlighted);
     }
 
     [Fact]
@@ -50,12 +51,12 @@ public class DemandAnalysisTests
             SearchByTitleAt(CenterOf(CentralZone))
         ];
 
-        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches);
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches, []);
 
         demand.SearchCount.Should().Be(10);
         demand.AverageResultCount.Should().Be(1);
         demand.TopTags.Should().BeEmpty();
-        demand.HighlightedZones.Should().Equal(new ZoneDemand(CentralZone, 10, 1));
+        demand.Zones.Should().Equal(new ZoneDemand(CentralZone, 10, 1, null));
     }
 
     [Fact]
@@ -67,11 +68,11 @@ public class DemandAnalysisTests
             .. SearchesAt(CenterOf(NorthernZone), 10, 1)
         ];
 
-        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches);
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches, []);
 
         demand.SearchCount.Should().Be(4);
         demand.AverageResultCount.Should().Be(5);
-        demand.HighlightedZones.Should().Equal(new ZoneDemand(NorthernZone, 10, 1));
+        demand.Zones.Should().Equal(new ZoneDemand(NorthernZone, 10, 1, null));
     }
 
     [Fact]
@@ -79,9 +80,9 @@ public class DemandAnalysisTests
     {
         var searches = SearchesAt(CenterOf(NorthEasternZone), 10, 0);
 
-        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches);
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches, []);
 
-        demand.HighlightedZones.Should().BeEmpty();
+        demand.Zones.Should().BeEmpty();
     }
 
     [Theory]
@@ -93,9 +94,9 @@ public class DemandAnalysisTests
         var corner = new Location(bounds.MaxLatitude, bounds.MaxLongitude);
         var searches = SearchesAt(corner, 10, 0);
 
-        var demand = DemandAnalysis.Analyze(new SearchArea(corner, 1), November, searches);
+        var demand = DemandAnalysis.Analyze(new SearchArea(corner, 1), November, searches, []);
 
-        demand.HighlightedZones.Should().ContainSingle().Which.SearchCount.Should().Be(10);
+        demand.Zones.Should().ContainSingle().Which.SearchCount.Should().Be(10);
     }
 
     [Fact]
@@ -111,7 +112,7 @@ public class DemandAnalysisTests
             SearchWithFilters([], [], null)
         ];
 
-        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches);
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches, []);
 
         demand.TopDifficulties.Should().Equal(TourDifficulty.Moderate, TourDifficulty.Easy, TourDifficulty.Hard);
         demand.TopTags.Should().Equal("vino", "grad", "priroda");
@@ -119,13 +120,13 @@ public class DemandAnalysisTests
     }
 
     [Fact]
-    public void Area_without_searches_has_a_count_of_zero_no_average_and_no_highlighted_zones()
+    public void Area_without_searches_has_a_count_of_zero_no_average_and_no_zones()
     {
-        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, []);
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, [], []);
 
         demand.SearchCount.Should().Be(0);
         demand.AverageResultCount.Should().BeNull();
-        demand.HighlightedZones.Should().BeEmpty();
+        demand.Zones.Should().BeEmpty();
     }
 
     [Fact]
@@ -137,7 +138,7 @@ public class DemandAnalysisTests
             .. SearchesAt(new Location(CentralZone.Bounds().MaxLatitude, CenterOf(CentralZone).Longitude), 1, 1)
         ];
 
-        var demand = DemandAnalysis.AnalyzeZone(CentralZone, November, searches);
+        var demand = DemandAnalysis.AnalyzeZone(CentralZone, November, searches, []);
 
         demand.SearchCount.Should().Be(2);
     }
@@ -151,7 +152,7 @@ public class DemandAnalysisTests
             SearchByTitleAt(CenterOf(CentralZone))
         ];
 
-        var demand = DemandAnalysis.AnalyzeZone(CentralZone, November, searches);
+        var demand = DemandAnalysis.AnalyzeZone(CentralZone, November, searches, []);
 
         demand.SearchCount.Should().Be(2);
         demand.TopTags.Should().BeEmpty();
@@ -169,12 +170,83 @@ public class DemandAnalysisTests
             SearchOn(new DateTime(2026, 11, 16, 0, 0, 0, DateTimeKind.Utc))
         ];
 
-        var demand = DemandAnalysis.AnalyzeZone(CentralZone, wednesdayToTuesday, searches);
+        var demand = DemandAnalysis.AnalyzeZone(CentralZone, wednesdayToTuesday, searches, []);
 
         demand.Weeks.Should().Equal(
             new WeeklyDemand(new Period(new DateOnly(2026, 11, 4), new DateOnly(2026, 11, 8)), 2),
             new WeeklyDemand(new Period(new DateOnly(2026, 11, 9), new DateOnly(2026, 11, 15)), 0),
             new WeeklyDemand(new Period(new DateOnly(2026, 11, 16), new DateOnly(2026, 11, 17)), 1));
+    }
+
+    [Fact]
+    public void Covered_zone_without_searches_is_shown_without_an_average()
+    {
+        var tour = TourPublishedAt("Salaši", CenterOf(CentralZone), PublishedAt);
+
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, [], [tour]);
+
+        demand.Zones.Should().Equal(new ZoneDemand(CentralZone, 0, null, new ZoneCoverage("Salaši", PublishedAt, 0, 0)));
+    }
+
+    [Fact]
+    public void Zone_that_is_both_highlighted_and_covered_has_the_status_of_a_covered_one()
+    {
+        var searches = SearchesAt(CenterOf(CentralZone), 10, 0);
+        var tour = TourPublishedAt("Salaši", CenterOf(CentralZone), PublishedAt);
+
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches, [tour]);
+
+        var zone = demand.Zones.Should().ContainSingle().Subject;
+        zone.IsHighlighted().Should().BeTrue();
+        zone.Status().Should().Be(ZoneStatus.Covered);
+    }
+
+    [Fact]
+    public void Zone_with_two_tours_is_covered_by_the_one_published_first()
+    {
+        var later = TourPublishedAt("Kasnija tura", CenterOf(CentralZone), PublishedAt.AddDays(1));
+        var earlier = TourPublishedAt("Ranija tura", CenterOf(CentralZone), PublishedAt);
+
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, [], [later, earlier]);
+
+        demand.Zones.Should().ContainSingle().Which.Coverage.Should().Be(new ZoneCoverage("Ranija tura", PublishedAt, 0, 0));
+    }
+
+    [Fact]
+    public void Search_at_the_very_moment_of_publishing_counts_as_after_it()
+    {
+        List<LocationSearch> searches = [SearchOn(PublishedAt.AddSeconds(-1)), SearchOn(PublishedAt)];
+        var tour = TourPublishedAt("Salaši", CenterOf(CentralZone), PublishedAt);
+
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, searches, [tour]);
+
+        demand.Zones.Should().ContainSingle().Which.Coverage.Should().Be(new ZoneCoverage("Salaši", PublishedAt, 1, 1));
+    }
+
+    [Fact]
+    public void Covered_zone_the_circle_does_not_touch_is_left_out()
+    {
+        var tour = TourPublishedAt("Salaši", CenterOf(NorthEasternZone), PublishedAt);
+
+        var demand = DemandAnalysis.Analyze(AreaAroundCentralZone(), November, [], [tour]);
+
+        demand.Zones.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Details_of_a_covered_zone_have_the_tour_its_publishing_time_and_the_searches_before_and_after_it()
+    {
+        List<LocationSearch> searches =
+        [
+            SearchOn(PublishedAt.AddDays(-2)),
+            SearchOn(PublishedAt.AddDays(-1)),
+            SearchOn(PublishedAt.AddDays(1))
+        ];
+        var tour = TourPublishedAt("Salaši", CenterOf(CentralZone), PublishedAt);
+
+        var demand = DemandAnalysis.AnalyzeZone(CentralZone, November, searches, [tour]);
+
+        demand.Coverage.Should().Be(new ZoneCoverage("Salaši", PublishedAt, 2, 1));
     }
 
     // Reaches the four zones that share an edge with the central one, but neither their centers nor the
@@ -211,5 +283,15 @@ public class DemandAnalysisTests
     private static LocationSearch SearchOn(DateTime searchedAt)
     {
         return new LocationSearch(Guid.NewGuid(), new SearchArea(CenterOf(CentralZone), 2), searchedAt, [], [], null, 1, false);
+    }
+
+    private static Tour TourPublishedAt(string name, Location start, DateTime publishedAt)
+    {
+        var tour = new Tour(Guid.NewGuid(), name, new string('o', 100), TourDifficulty.Easy, ["salaš"], new GroupSize(1, 10));
+        tour.AddTransportTime(TransportMode.Walking, 60);
+        tour.AddKeyPoint("Početak", "Opis tačke.", Guid.NewGuid(), null, true, start);
+        tour.AddKeyPoint("Kraj", "Opis tačke.", Guid.NewGuid(), null, false, start);
+        tour.Publish(new Price(true, 0), publishedAt);
+        return tour;
     }
 }

@@ -8,6 +8,7 @@ namespace Exploration.Tests.Unit.TourExecutions;
 
 public class TourProgressTests
 {
+    private static readonly DateTime PublishedAt = new(2026, 11, 2, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime StartedAt = new(2026, 11, 17, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime CheckedAt = new(2026, 11, 17, 9, 30, 0, DateTimeKind.Utc);
     private static readonly Location ClockTower = new(45.2517, 19.8620);
@@ -21,7 +22,7 @@ public class TourProgressTests
         tour.AddKeyPoint("Sahat kula", "Opis tačke.", Guid.NewGuid(), "Prva tajna.", true, ClockTower);
         tour.AddKeyPoint("Ulaz u galerije", "Opis tačke.", Guid.NewGuid(), "Druga tajna.", false, Galleries);
         tour.AddKeyPoint("Gornji plato", "Opis tačke.", Guid.NewGuid(), "Treća tajna.", false, UpperPlateau);
-        tour.Publish(new Price(true, 0));
+        tour.Publish(new Price(true, 0), PublishedAt);
         return tour;
     }
 

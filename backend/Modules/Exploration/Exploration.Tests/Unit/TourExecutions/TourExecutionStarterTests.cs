@@ -11,6 +11,7 @@ public class TourExecutionStarterTests
 {
     private static readonly Location StartPosition = new(45.2551, 19.8451);
     private static readonly Location ResumePosition = new(45.2550, 19.8508);
+    private static readonly DateTime PublishedAt = new(2026, 11, 2, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime StartedAt = new(2026, 11, 17, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime LastActivity = new(2026, 11, 17, 10, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime ResumedAt = new(2026, 11, 19, 9, 0, 0, DateTimeKind.Utc);
@@ -21,7 +22,7 @@ public class TourExecutionStarterTests
         tour.AddTransportTime(TransportMode.Walking, 60);
         tour.AddKeyPoint("Trg", "Opis tačke.", Guid.NewGuid(), null, true, new Location(45.25, 19.84));
         tour.AddKeyPoint("Park", "Opis tačke.", Guid.NewGuid(), null, false, new Location(45.26, 19.85));
-        tour.Publish(new Price(true, 0));
+        tour.Publish(new Price(true, 0), PublishedAt);
         return tour;
     }
 

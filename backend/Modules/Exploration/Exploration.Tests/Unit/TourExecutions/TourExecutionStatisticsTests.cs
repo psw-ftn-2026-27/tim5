@@ -9,6 +9,7 @@ namespace Exploration.Tests.Unit.TourExecutions;
 
 public class TourExecutionStatisticsTests
 {
+    private static readonly DateTime PublishedAt = new(2026, 11, 2, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime StartedAt = new(2026, 11, 17, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Now = new(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc);
 
@@ -25,7 +26,7 @@ public class TourExecutionStatisticsTests
     private static Tour CreatePublishedTour()
     {
         var tour = CreateDraftTour();
-        tour.Publish(new Price(true, 0));
+        tour.Publish(new Price(true, 0), PublishedAt);
         return tour;
     }
 

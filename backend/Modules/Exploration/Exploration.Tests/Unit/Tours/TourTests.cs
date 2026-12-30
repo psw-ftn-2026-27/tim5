@@ -1,3 +1,4 @@
+using Exploration.Domain.LocationSearches;
 using Exploration.Domain.Tours;
 using FluentAssertions;
 using Shared.Domain.Exceptions;
@@ -10,6 +11,7 @@ public class TourTests
 {
     private static readonly string LongDescription = new('o', 100);
     private static readonly Price FreePrice = new(true, 0);
+    private static readonly DateTime PublishedAt = new(2026, 11, 10, 9, 0, 0, DateTimeKind.Utc);
 
     private static Tour CreateTour(string description) =>
         new(WellKnownUsers.Explorer, "Šetnja tvrđavom", description, TourDifficulty.Easy, ["istorija"], new GroupSize(2, 6));
@@ -20,7 +22,7 @@ public class TourTests
         tour.AddTransportTime(TransportMode.Walking, 60);
         AddKeyPoint(tour);
         AddKeyPoint(tour);
-        tour.Publish(FreePrice);
+        tour.Publish(FreePrice, PublishedAt);
         return tour;
     }
 
@@ -114,10 +116,10 @@ public class TourTests
         AddKeyPoint(tour);
         AddKeyPoint(tour);
 
-        tour.Publish(FreePrice);
+        tour.Publish(FreePrice, PublishedAt);
 
         tour.Status.Should().Be(TourStatus.Published);
-        tour.PublishedAt.Should().NotBeNull();
+        tour.PublishedAt.Should().Be(PublishedAt);
     }
 
     [Fact]
@@ -128,7 +130,7 @@ public class TourTests
         AddKeyPoint(tour);
         AddKeyPoint(tour);
 
-        var publishing = () => tour.Publish(null!);
+        var publishing = () => tour.Publish(null!, PublishedAt);
 
         publishing.Should().Throw<DomainException>();
         tour.Status.Should().Be(TourStatus.Draft);
@@ -143,7 +145,7 @@ public class TourTests
         AddKeyPoint(tour);
         AddKeyPoint(tour);
 
-        var publishing = () => tour.Publish(FreePrice);
+        var publishing = () => tour.Publish(FreePrice, PublishedAt);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -155,7 +157,7 @@ public class TourTests
         AddKeyPoint(tour);
         AddKeyPoint(tour);
 
-        var publishing = () => tour.Publish(FreePrice);
+        var publishing = () => tour.Publish(FreePrice, PublishedAt);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -165,7 +167,7 @@ public class TourTests
     {
         var tour = CreatePublishedTour();
 
-        var publishing = () => tour.Publish(FreePrice);
+        var publishing = () => tour.Publish(FreePrice, PublishedAt);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -221,7 +223,7 @@ public class TourTests
         var tour = CreatePublishedTour();
         tour.Archive();
 
-        var publishing = () => tour.Publish(FreePrice);
+        var publishing = () => tour.Publish(FreePrice, PublishedAt);
 
         publishing.Should().Throw<DomainException>();
     }
@@ -330,7 +332,7 @@ public class TourTests
         tour.AddTransportTime(TransportMode.Walking, 60);
         AddKeyPoint(tour);
 
-        var publishing = () => tour.Publish(FreePrice);
+        var publishing = () => tour.Publish(FreePrice, PublishedAt);
 
         publishing.Should().Throw<DomainException>();
         tour.Status.Should().Be(TourStatus.Draft);
@@ -344,7 +346,7 @@ public class TourTests
         AddKeyPoint(tour);
         AddKeyPoint(tour);
 
-        tour.Publish(FreePrice);
+        tour.Publish(FreePrice, PublishedAt);
 
         tour.Status.Should().Be(TourStatus.Published);
         tour.LengthInKm.Should().BeNull();
@@ -392,5 +394,44 @@ public class TourTests
         var first = tour.FirstKeyPoint();
 
         first.Should().BeSameAs(second);
+    }
+
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(11, false)]
+    public void Tour_covers_demand_only_in_a_period_that_includes_its_publishing(int firstDay, bool expected)
+    {
+        var tour = CreatePublishedTour();
+        var period = new Period(new DateOnly(2026, 11, firstDay), new DateOnly(2026, 11, 30));
+
+        var covers = tour.CoversDemandIn(period);
+
+        covers.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Archived_tour_does_not_cover_demand()
+    {
+        var tour = CreatePublishedTour();
+        tour.Archive();
+
+        var covers = tour.CoversDemandIn(new Period(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30)));
+
+        covers.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Tour_that_passes_through_a_zone_belongs_to_the_zone_of_its_first_key_point()
+    {
+        var start = new Location(45.25, 19.85);
+        var passedThrough = new Location(45.30, 19.80);
+        var tour = CreateTour(LongDescription);
+        tour.AddKeyPoint("Početak", "Opis tačke.", Guid.NewGuid(), null, false, start);
+        tour.AddKeyPoint("Usput", "Opis tačke.", Guid.NewGuid(), null, false, passedThrough);
+
+        var zone = tour.StartZone();
+
+        zone.Should().Be(Zone.Containing(start));
+        zone.Should().NotBe(Zone.Containing(passedThrough));
     }
 }

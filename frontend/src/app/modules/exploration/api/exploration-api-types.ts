@@ -375,12 +375,19 @@ export interface GeoBoundsDto {
   maxLongitude: number;
 }
 
-export interface HighlightedZoneDto {
+export type ZoneStatus = 'Highlighted' | 'Covered';
+
+// Without searches in the zone there is no average; only a covered zone has the last three values.
+export interface DemandZoneDto {
+  status: ZoneStatus;
   row: number;
   column: number;
   bounds: GeoBoundsDto;
   searchCount: number;
-  averageResultCount: number;
+  averageResultCount: number | null;
+  publishedAt: string | null;
+  searchCountBefore: number | null;
+  searchCountAfter: number | null;
 }
 
 // Without searches in the area there is no average.
@@ -390,7 +397,7 @@ export interface DemandDto {
   topDifficulties: TourDifficulty[];
   topTags: string[];
   topPriceRanges: PriceRangeDto[];
-  highlightedZones: HighlightedZoneDto[];
+  zones: DemandZoneDto[];
 }
 
 export interface WeeklyDemandDto {
@@ -399,9 +406,18 @@ export interface WeeklyDemandDto {
   searchCount: number;
 }
 
+export interface ZoneCoverageDto {
+  tourName: string;
+  publishedAt: string;
+  searchCountBefore: number;
+  searchCountAfter: number;
+}
+
+// Without a tour that covers the zone there is no coverage.
 export interface ZoneDemandDto {
   searchCount: number;
   topTags: string[];
   topDifficulties: TourDifficulty[];
   weeks: WeeklyDemandDto[];
+  coverage: ZoneCoverageDto | null;
 }

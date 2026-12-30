@@ -84,10 +84,12 @@
     </section>
 
     <section class="stack">
-      <h2>Highlighted zones</h2>
+      <h2>Zones</h2>
 
-      @if (current.highlightedZones.length === 0) {
-        <p class="meta">There are no highlighted zones in the selected area and period.</p>
+      @if (current.zones.length === 0) {
+        <p class="meta">
+          There are no highlighted or covered zones in the selected area and period.
+        </p>
       } @else {
         <p class="meta">Click a row, or press Enter on it, to see the zone's details.</p>
         <div class="table-wrapper">
@@ -95,13 +97,16 @@
             <thead>
               <tr>
                 <th scope="col">Demand</th>
+                <th scope="col">Status</th>
                 <th scope="col">Zone centre</th>
                 <th scope="col">Searches</th>
                 <th scope="col">Average results</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
               </tr>
             </thead>
             <tbody>
-              @for (zone of current.highlightedZones; track $index) {
+              @for (zone of current.zones; track $index) {
                 <tr
                   class="zone"
                   tabindex="0"
@@ -115,11 +120,15 @@
                       class="mark"
                       [class.mark--medium]="isMediumDemand(zone)"
                       [class.mark--high]="isHighDemand(zone)"
+                      [class.mark--covered]="zone.status === 'Covered'"
                     ></span>
                   </td>
+                  <td>{{ statusText(zone) }}</td>
                   <td>{{ centreText(zone.bounds) }}</td>
                   <td>{{ zone.searchCount }}</td>
                   <td>{{ average(zone.averageResultCount) }}</td>
+                  <td>{{ zone.searchCountBefore ?? '—' }}</td>
+                  <td>{{ zone.searchCountAfter ?? '—' }}</td>
                 </tr>
               }
             </tbody>
@@ -151,6 +160,24 @@
               <dt>Top difficulties</dt>
               <dd>{{ list(details.topDifficulties) }}</dd>
             </div>
+            @if (details.coverage; as coverage) {
+              <div>
+                <dt>Covered by</dt>
+                <dd>{{ coverage.tourName }}</dd>
+              </div>
+              <div>
+                <dt>Covered since</dt>
+                <dd>{{ day(coverage.publishedAt) }}</dd>
+              </div>
+              <div>
+                <dt>Searches before</dt>
+                <dd>{{ coverage.searchCountBefore }}</dd>
+              </div>
+              <div>
+                <dt>Searches after</dt>
+                <dd>{{ coverage.searchCountAfter }}</dd>
+              </div>
+            }
           </dl>
 
           <div class="table-wrapper">

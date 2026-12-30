@@ -6,8 +6,8 @@ import { MapCircle, MapPin, MapPoint, MapView } from '../../../../shared/map/map
 import { serverMessage } from '../../../../shared/util/server-message';
 import {
   DemandDto,
+  DemandZoneDto,
   GeoBoundsDto,
-  HighlightedZoneDto,
   PriceRangeDto,
   ZoneDemandDto,
 } from '../../api/exploration-api-types';
@@ -72,6 +72,13 @@ export class SearchDemand {
           ? { kind: 'fromAfterTo', message: 'The start date cannot be after the end date.' }
           : null;
       });
+      validate(path.to, ({ value, valueOf }) => {
+        const from = valueOf(path.from);
+        const to = value();
+        return from !== '' && to !== '' && to >= this.sameDayNextYear(from)
+          ? { kind: 'periodTooLong', message: 'The period cannot be longer than one year.' }
+          : null;
+      });
     },
   );
 
@@ -121,16 +128,16 @@ export class SearchDemand {
       return noPins;
     }
     const demand = this.demand.value();
-    if (demand.highlightedZones.length === 0) {
+    if (demand.zones.length === 0) {
       return noPins;
     }
-    return demand.highlightedZones.map((zone) => ({
+    return demand.zones.map((zone) => ({
       ...this.centre(zone.bounds),
-      label: `${zone.searchCount}`,
+      label: zone.status === 'Covered' ? `Covered · ${zone.searchCount}` : `${zone.searchCount}`,
     }));
   });
 
-  protected readonly selectedZone = signal<HighlightedZoneDto | null>(null);
+  protected readonly selectedZone = signal<DemandZoneDto | null>(null);
 
   protected readonly zoneDemand = httpResource<ZoneDemandDto>(() => {
     const zone = this.selectedZone();
@@ -172,6 +179,18 @@ export class SearchDemand {
     return `${centre.latitude.toFixed(4)}, ${centre.longitude.toFixed(4)}`;
   }
 
+  // Only a covered zone has the moment of publishing.
+  protected statusText(zone: DemandZoneDto): string {
+    return zone.publishedAt === null
+      ? 'Highlighted'
+      : `Covered since ${this.day(zone.publishedAt)}`;
+  }
+
+  // The UTC day of the moment, in the same format as the period and the weeks.
+  protected day(moment: string): string {
+    return moment.slice(0, 10);
+  }
+
   // Null means there is nothing to average.
   protected average(value: number | null): string {
     return value === null ? '—' : value.toFixed(2);
@@ -185,11 +204,11 @@ export class SearchDemand {
     return this.list(ranges.map((range) => this.priceRange(range)));
   }
 
-  protected isMediumDemand(zone: HighlightedZoneDto): boolean {
+  protected isMediumDemand(zone: DemandZoneDto): boolean {
     return zone.searchCount >= mediumDemandFrom && zone.searchCount < highDemandFrom;
   }
 
-  protected isHighDemand(zone: HighlightedZoneDto): boolean {
+  protected isHighDemand(zone: DemandZoneDto): boolean {
     return zone.searchCount >= highDemandFrom;
   }
 
@@ -209,6 +228,12 @@ export class SearchDemand {
       latitude: (bounds.minLatitude + bounds.maxLatitude) / 2,
       longitude: (bounds.minLongitude + bounds.maxLongitude) / 2,
     };
+  }
+
+  // Both ends of the period count, so a period of exactly one year ends the day before this one.
+  private sameDayNextYear(day: string): string {
+    const nextYear = Number(day.slice(0, 4)) + 1;
+    return `${String(nextYear).padStart(4, '0')}${day.slice(4)}`;
   }
 
   // The server's days are UTC, so the default period is too. The format is yyyy-MM-dd.

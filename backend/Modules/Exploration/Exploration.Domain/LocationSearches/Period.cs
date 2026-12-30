@@ -14,6 +14,11 @@ public sealed record Period
         {
             throw new DomainException("A period cannot start after it ends.");
         }
+        // Both ends count, so a period of exactly one year ends the day before the same date next year.
+        if (to >= from.AddYears(1))
+        {
+            throw new DomainException("A period cannot be longer than one year.");
+        }
 
         From = from;
         To = to;

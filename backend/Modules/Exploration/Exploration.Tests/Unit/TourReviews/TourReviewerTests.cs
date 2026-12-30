@@ -12,6 +12,7 @@ public class TourReviewerTests
 {
     private const int KeyPointCount = 20;
     private static readonly Guid Tourist = WellKnownUsers.SecondExplorer;
+    private static readonly DateTime PublishedAt = new(2026, 11, 2, 9, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime Now = new(2026, 11, 24, 9, 0, 0, DateTimeKind.Utc);
     private static readonly Rating FourStars = new(4);
 
@@ -21,7 +22,7 @@ public class TourReviewerTests
         tour.AddTransportTime(TransportMode.Walking, 60);
         tour.AddKeyPoint("Trg", "Opis tačke.", Guid.NewGuid(), null, true, new Location(45.25, 19.84));
         tour.AddKeyPoint("Park", "Opis tačke.", Guid.NewGuid(), null, false, new Location(45.26, 19.85));
-        tour.Publish(new Price(true, 0));
+        tour.Publish(new Price(true, 0), PublishedAt);
         return tour;
     }
 

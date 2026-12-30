@@ -1,3 +1,4 @@
+using Exploration.Domain.LocationSearches;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
 
@@ -84,7 +85,7 @@ public sealed class Tour : AggregateRoot
         _transportTimes.Add(new TransportTime(transport, minutes));
     }
 
-    public void Publish(Price price)
+    public void Publish(Price price, DateTime publishedAt)
     {
         if (price is null)
         {
@@ -108,7 +109,7 @@ public sealed class Tour : AggregateRoot
         }
 
         Status = TourStatus.Published;
-        PublishedAt = DateTime.UtcNow;
+        PublishedAt = publishedAt;
     }
 
     public void AddKeyPoint(string name, string description, Guid imageId, string? secret, bool isPublic, Location location)
@@ -164,6 +165,19 @@ public sealed class Tour : AggregateRoot
     public KeyPoint? FirstKeyPoint()
     {
         return _keyPoints.MinBy(keyPoint => keyPoint.Order);
+    }
+
+    // A tour belongs only to the zone it starts in, no matter which other zones it passes through.
+    public Zone? StartZone()
+    {
+        var firstKeyPoint = FirstKeyPoint();
+        return firstKeyPoint is null ? null : Zone.Containing(firstKeyPoint.Location);
+    }
+
+    // An archived tour keeps its publishing time, but no longer answers the demand.
+    public bool CoversDemandIn(Period period)
+    {
+        return Status == TourStatus.Published && PublishedAt is not null && period.Contains(PublishedAt.Value);
     }
 
     public KeyPoint? NextKeyPoint(IReadOnlyCollection<Guid> completedKeyPointIds)
