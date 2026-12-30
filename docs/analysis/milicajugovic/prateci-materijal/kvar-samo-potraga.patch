@@ -1,0 +1,14 @@
+diff --git a/backend/Modules/Payment/Payment.Application/Shopping/ShoppingService.cs b/backend/Modules/Payment/Payment.Application/Shopping/ShoppingService.cs
+index 4c5d824..2d9f523 100644
+--- a/backend/Modules/Payment/Payment.Application/Shopping/ShoppingService.cs
++++ b/backend/Modules/Payment/Payment.Application/Shopping/ShoppingService.cs
+@@ -190,7 +190,8 @@ public sealed class ShoppingService
+         {
+             var existingWallet = await _walletRepository.GetByTouristAsync(touristId);
+             var wallet = existingWallet ?? new Wallet(touristId);
+-            wallet.Purchase(calculation.WalletItems, now);
++            var huntIds = (await _gamesApi.GetStartLocationsAsync(entityIds)).Keys;
++            wallet.Purchase(calculation.WalletItems.Where(item => !huntIds.Contains(item.EntityId)).ToList(), now);
+             if (existingWallet is null)
+             {
+                 _walletRepository.Add(wallet);

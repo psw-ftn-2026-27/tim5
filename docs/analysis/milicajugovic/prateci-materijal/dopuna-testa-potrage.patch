@@ -1,0 +1,29 @@
+diff --git a/backend/Modules/Payment/Payment.Tests/Integration/Shopping/ShoppingCommandTests.cs b/backend/Modules/Payment/Payment.Tests/Integration/Shopping/ShoppingCommandTests.cs
+index 81ee5fc..cfe3322 100644
+--- a/backend/Modules/Payment/Payment.Tests/Integration/Shopping/ShoppingCommandTests.cs
++++ b/backend/Modules/Payment/Payment.Tests/Integration/Shopping/ShoppingCommandTests.cs
+@@ -317,9 +317,10 @@ public class ShoppingCommandTests : BaseIntegrationTest
+     }
+ 
+     [Fact]
+-    public async Task Tourist_pays_a_published_paid_treasure_hunt_and_gets_a_token_and_a_purchase_record_and_an_empty_cart()
++    public async Task Tourist_pays_a_published_paid_treasure_hunt_which_lowers_the_balance_by_its_price_and_gets_a_token_a_purchase_record_and_an_empty_cart()
+     {
+         var seededCart = ShoppingCartSeed.BuyersCartWithPublishedHunt;
++        var seededWallet = WalletSeed.BuyersWalletWithPublishedHuntInCart;
+         var product = ProductSeed.PaidPublishedHunt;
+         var client = Factory.CreateClientFor(seededCart.TouristId, "explorer");
+         using var arrangeContext = Factory.CreateContext<PaymentDbContext>();
+@@ -336,6 +337,12 @@ public class ShoppingCommandTests : BaseIntegrationTest
+             .Select(token => token.EntityId)
+             .Should().BeEquivalentTo([product.EntityId]);
+         assertContext.Purchases.Count(purchase => purchase.TouristId == seededCart.TouristId).Should().Be(purchaseCountBefore + 1);
++        var storedWallet = assertContext.Wallets.Single(wallet => wallet.Id == seededWallet.Id);
++        storedWallet.Balance.Should().Be(seededWallet.Balance - product.Price.Value);
++        storedWallet.Transactions
++            .Where(transaction => transaction.Type == TransactionType.Purchase)
++            .Select(transaction => new { transaction.EntityId, Amount = transaction.Amount.Value })
++            .Should().BeEquivalentTo([new { EntityId = (Guid?)product.EntityId, Amount = product.Price.Value }]);
+     }
+ 
+     [Fact]
