@@ -55,10 +55,12 @@ public class DemandAnalyticsQueryTests : BaseIntegrationTest
         var inZone = SearchesIn(SeededZone);
         var secondMonday = new DateTime(2026, 11, 9, 0, 0, 0, DateTimeKind.Utc);
         var thirdMonday = new DateTime(2026, 11, 16, 0, 0, 0, DateTimeKind.Utc);
+        var bounds = SeededZone.Bounds();
 
         var demand = await client.GetFromJsonAsync<ZoneDemandDto>(ZoneUrl(SeededZone), JsonOptions);
 
-        demand!.SearchCount.Should().Be(inZone.Count);
+        demand!.Bounds.Should().Be(new GeoBoundsDto(bounds.MinLatitude, bounds.MaxLatitude, bounds.MinLongitude, bounds.MaxLongitude));
+        demand.SearchCount.Should().Be(inZone.Count);
         demand.TopTags.Should().Equal("jezero", "salaš", "biciklizam");
         demand.TopDifficulties.Should().Equal(TourDifficulty.Hard, TourDifficulty.Easy, TourDifficulty.Moderate);
         demand.Weeks.Should().Equal(

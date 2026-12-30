@@ -32,9 +32,7 @@ public static class DemandAnalysis
         IReadOnlyCollection<LocationSearch> searches,
         IReadOnlyCollection<Tour> tours)
     {
-        var inZone = CountedIn(period, searches)
-            .Where(search => Zone.Containing(search.Area.Center) == zone)
-            .ToList();
+        var inZone = CountedInZone(zone, period, searches);
         var coveringTours = CoveringIn(period, tours).Where(tour => tour.StartZone() == zone);
 
         return new ZoneDemandSummary(
@@ -45,6 +43,19 @@ public static class DemandAnalysis
                 .Select(week => new WeeklyDemand(week, inZone.Count(search => week.Contains(search.SearchedAt))))
                 .ToList(),
             CoverageBy(coveringTours, inZone));
+    }
+
+    // Depends only on the searches, so a highlighted zone that a tour covers is still highlighted.
+    public static bool IsZoneHighlighted(Zone zone, Period period, IReadOnlyCollection<LocationSearch> searches)
+    {
+        return DemandIn(zone, CountedInZone(zone, period, searches), []).IsHighlighted();
+    }
+
+    private static List<LocationSearch> CountedInZone(Zone zone, Period period, IReadOnlyCollection<LocationSearch> searches)
+    {
+        return CountedIn(period, searches)
+            .Where(search => Zone.Containing(search.Area.Center) == zone)
+            .ToList();
     }
 
     private static List<LocationSearch> CountedIn(Period period, IReadOnlyCollection<LocationSearch> searches)

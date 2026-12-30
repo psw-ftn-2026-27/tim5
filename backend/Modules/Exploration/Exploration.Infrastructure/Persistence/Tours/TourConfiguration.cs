@@ -19,6 +19,7 @@ internal static class TourConfiguration
         builder.Property(tour => tour.Status).HasConversion<string>().HasMaxLength(20);
 
         builder.OwnsOne(tour => tour.RecommendedGroupSize);
+        builder.OwnsOne(tour => tour.OriginZone);
 
         builder.OwnsMany(tour => tour.TransportTimes, transportTimes =>
         {

@@ -46,6 +46,7 @@ public sealed class DemandAnalyticsQueries
         var summary = DemandAnalysis.AnalyzeZone(zone, period, searches, tours);
 
         return new ZoneDemandDto(
+            ToDto(bounds),
             summary.SearchCount,
             summary.TopTags,
             summary.TopDifficulties,
@@ -55,17 +56,21 @@ public sealed class DemandAnalyticsQueries
 
     private static DemandZoneDto ToDto(ZoneDemand demand)
     {
-        var bounds = demand.Zone.Bounds();
         return new DemandZoneDto(
             demand.Status()!.Value,
             demand.Zone.Row,
             demand.Zone.Column,
-            new GeoBoundsDto(bounds.MinLatitude, bounds.MaxLatitude, bounds.MinLongitude, bounds.MaxLongitude),
+            ToDto(demand.Zone.Bounds()),
             demand.SearchCount,
             demand.AverageResultCount,
             demand.Coverage?.PublishedAt,
             demand.Coverage?.SearchCountBefore,
             demand.Coverage?.SearchCountAfter);
+    }
+
+    private static GeoBoundsDto ToDto(GeoBounds bounds)
+    {
+        return new GeoBoundsDto(bounds.MinLatitude, bounds.MaxLatitude, bounds.MinLongitude, bounds.MaxLongitude);
     }
 
     private static ZoneCoverageDto? ToDto(ZoneCoverage? coverage)

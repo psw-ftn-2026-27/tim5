@@ -24,6 +24,7 @@ public sealed class Tour : AggregateRoot
     public IReadOnlyList<TransportTime> TransportTimes => _transportTimes;
     public IReadOnlyList<KeyPoint> KeyPoints => _keyPoints;
     public decimal? LengthInKm { get; private set; }
+    public Zone? OriginZone { get; private set; }
 
     private Tour()
     {
@@ -68,6 +69,14 @@ public sealed class Tour : AggregateRoot
         Tags = tags;
         RecommendedGroupSize = groupSize;
         Status = TourStatus.Draft;
+    }
+
+    // Only for TourFromZoneCreator, which checks that the zone is highlighted. The zone is where the author
+    // started from and never changes; the tour itself may start elsewhere.
+    internal Tour(Guid authorId, string name, string description, TourDifficulty difficulty, List<string> tags, GroupSize groupSize, Zone originZone)
+        : this(authorId, name, description, difficulty, tags, groupSize)
+    {
+        OriginZone = originZone;
     }
 
     public void ChangeRecommendedGroupSize(GroupSize groupSize)

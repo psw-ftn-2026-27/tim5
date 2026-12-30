@@ -5,6 +5,7 @@ import {
   AddKeyPointDto,
   ChangeKeyPointDto,
   CreateTourDto,
+  CreateTourFromZoneDto,
   GroupSizeDto,
   PriceDto,
   TourDto,
@@ -22,6 +23,10 @@ export class TourAuthoring {
 
   async create(dto: CreateTourDto): Promise<TourDto> {
     return firstValueFrom(this.http.post<TourDto>(BASE_URL, dto));
+  }
+
+  async createFromZone(dto: CreateTourFromZoneDto): Promise<TourDto> {
+    return firstValueFrom(this.http.post<TourDto>(`${BASE_URL}/from-zone`, dto));
   }
 
   async publish(id: string, dto: PriceDto): Promise<void> {
