@@ -3,6 +3,7 @@ using Games.Application.RacePlaying;
 using Games.Application.TeamRuns;
 using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
+using Games.Contracts;
 using Games.Domain.HuntRaces;
 using Microsoft.EntityFrameworkCore;
 
@@ -158,5 +159,19 @@ internal sealed class TeamRunReadRepository : ITeamRunReadRepository
                 run.Steps))
             .ToList();
         return new RaceRunsDto(race.Name, race.HuntName, race.StartsAt, teams);
+    }
+
+    // A team's run exists from the start of the race, so every member started the hunt; the hunt is
+    // completed for every member only when the team reached the treasure, whether or not the race finished.
+    public async Task<List<HuntUsageDto>> GetUsageAsync(IReadOnlyCollection<Guid> huntIds)
+    {
+        var runs = await _dbContext.TeamRuns
+            .Where(run => huntIds.Contains(run.HuntId))
+            .Select(run => new { run.HuntId, run.MemberIds, ReachedTheTreasure = run.ArrivedAt != null })
+            .ToListAsync();
+
+        return runs
+            .SelectMany(run => run.MemberIds.Select(memberId => new HuntUsageDto(run.HuntId, memberId, run.ReachedTheTreasure)))
+            .ToList();
     }
 }

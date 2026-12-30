@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Games.Contracts;
+using Games.Domain.TreasureHuntAttempts;
 using Games.Tests.Integration.Seeds;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -46,5 +47,39 @@ public class GamesContractTests : BaseIntegrationTest
         var startLocations = await gamesApi.GetStartLocationsAsync([TreasureHuntSeed.DraftDanubeHuntWithoutChallenges.Id, Guid.NewGuid()]);
 
         startLocations.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Every_user_who_started_a_requested_hunt_alone_or_in_a_race_shows_whether_they_completed_it()
+    {
+        var huntId = TreasureHuntSeed.PublishedGalleriesHunt.Id;
+        var fromAttempts = TreasureHuntAttemptSeed.All
+            .Where(attempt => attempt.HuntId == huntId)
+            .Select(attempt => new { attempt.UserId, Completed = attempt.Status == AttemptStatus.Completed });
+        var fromRaces = TeamRunSeed.All
+            .Where(run => run.HuntId == huntId)
+            .SelectMany(run => run.MemberIds.Select(memberId => new { UserId = memberId, Completed = run.ArrivedAt is not null }));
+        var expected = fromAttempts
+            .Concat(fromRaces)
+            .GroupBy(played => played.UserId)
+            .Select(played => new HuntUsageDto(huntId, played.Key, played.Any(one => one.Completed)))
+            .ToList();
+        using var scope = Factory.Services.CreateScope();
+        var gamesApi = scope.ServiceProvider.GetRequiredService<IGamesApi>();
+
+        var usage = await gamesApi.GetHuntUsageAsync([huntId, Guid.NewGuid()]);
+
+        usage.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public async Task No_requested_hunts_have_no_usage()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var gamesApi = scope.ServiceProvider.GetRequiredService<IGamesApi>();
+
+        var usage = await gamesApi.GetHuntUsageAsync([]);
+
+        usage.Should().BeEmpty();
     }
 }
