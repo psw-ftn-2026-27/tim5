@@ -1,3 +1,5 @@
+using Exploration.Tests.Integration.Seeds;
+using Games.Tests.Integration.Seeds;
 using Payment.Domain.PurchaseTokens;
 
 namespace Payment.Tests.Integration.Seeds;
@@ -87,11 +89,45 @@ internal static class PurchaseTokenSeed
         ProductSeed.TourListedShortlyBeforeEndedDiscountWithSales.EntityId,
         Today.AddDays(-5).ToDateTime(Noon, DateTimeKind.Utc));
 
+    // Unlocked by the bundle the tourist bought, so this tourist bought these products only through the bundle.
+    public static readonly PurchaseToken PaidTourUnlockedByBundleForTouristWhoStartedSecondPaidTour = new(
+        TourExecutionSeed.RecentMonasteriesOfTouristWhoFinished.TouristId,
+        ProductSeed.PaidTour.EntityId,
+        new DateTime(2026, 11, 21, 9, 0, 0, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken SecondPaidTourUnlockedByBundleForTouristWhoStartedIt = new(
+        TourExecutionSeed.RecentMonasteriesOfTouristWhoFinished.TouristId,
+        ProductSeed.SecondPaidTour.EntityId,
+        new DateTime(2026, 11, 21, 9, 0, 0, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken GalleriesHuntPurchasedByPlayerWhoCompletedIt = new(
+        TreasureHuntAttemptSeed.PlayerWithACompletedGalleriesAttempt.UserId,
+        ProductSeed.GalleriesHuntOfExplorer.EntityId,
+        new DateTime(2026, 11, 22, 9, 0, 0, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken GalleriesHuntPurchasedByPlayerInItsLastChallenge = new(
+        TreasureHuntAttemptSeed.TouristOnFortressWithAGalleriesAttemptInItsLastChallenge.UserId,
+        ProductSeed.GalleriesHuntOfExplorer.EntityId,
+        new DateTime(2026, 11, 22, 10, 0, 0, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken GalleriesHuntPurchasedByTouristWhoNeverStartedIt = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000021"),
+        ProductSeed.GalleriesHuntOfExplorer.EntityId,
+        new DateTime(2026, 11, 22, 11, 0, 0, DateTimeKind.Utc));
+
+    public static readonly PurchaseToken OtherOwnersTourPurchasedByTourist = new(
+        Guid.Parse("00000000-0000-0000-0007-000000000022"),
+        ProductSeed.OtherOwnersTour.EntityId,
+        new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc));
+
     public static PurchaseToken[] All =>
         [PaidTourPurchasedByTouristWithoutCart, PaidTourPurchasedFirstByTouristWithTwoPurchases,
             SecondPaidTourPurchasedLaterByTouristWithTwoPurchases, PaidTourPurchasedByAnotherTourist,
             ZeroCostTourPurchasedWithoutWalletTransaction,
             LongListedTourPurchasedBeforeThePeriodBeforeTheEndedDiscount, LongListedTourPurchasedEarlyInThePeriodBeforeTheEndedDiscount, LongListedTourPurchasedTheDayBeforeTheEndedDiscount,
             LongListedTourPurchasedOnTheFirstDayOfTheEndedDiscount, LongListedTourPurchasedDuringTheEndedDiscount, LongListedTourPurchasedOnTheLastDayOfTheEndedDiscount, LongListedTourPurchasedTheDayAfterTheEndedDiscount,
-            ShortlyListedTourPurchasedOnItsListingDay, ShortlyListedTourPurchasedDuringTheEndedDiscount, ShortlyListedTourPurchasedAfterTheEndedDiscount, PaidTourOwnedByBundleBuyer];
+            ShortlyListedTourPurchasedOnItsListingDay, ShortlyListedTourPurchasedDuringTheEndedDiscount, ShortlyListedTourPurchasedAfterTheEndedDiscount, PaidTourOwnedByBundleBuyer,
+            PaidTourUnlockedByBundleForTouristWhoStartedSecondPaidTour, SecondPaidTourUnlockedByBundleForTouristWhoStartedIt,
+            GalleriesHuntPurchasedByPlayerWhoCompletedIt, GalleriesHuntPurchasedByPlayerInItsLastChallenge,
+            GalleriesHuntPurchasedByTouristWhoNeverStartedIt, OtherOwnersTourPurchasedByTourist];
 }

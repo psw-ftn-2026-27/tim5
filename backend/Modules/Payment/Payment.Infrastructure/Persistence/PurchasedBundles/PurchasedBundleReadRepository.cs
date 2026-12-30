@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Payment.Application.Bundles;
 using Payment.Application.PurchasedBundles;
 using Payment.Application.Purchasing;
+using Payment.Application.UsageReporting;
 
 namespace Payment.Infrastructure.Persistence.PurchasedBundles;
 
@@ -46,5 +47,13 @@ internal sealed class PurchasedBundleReadRepository : IPurchasedBundleReadReposi
                 purchasedBundle.PaidPrice,
                 purchasedBundle.PurchasedAt))
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<BuyerReadItemDto>> GetBuyersAsync(IReadOnlyCollection<Guid> bundleIds)
+    {
+        return await _dbContext.PurchasedBundles
+            .Where(purchasedBundle => bundleIds.Contains(purchasedBundle.BundleId))
+            .Select(purchasedBundle => new BuyerReadItemDto(purchasedBundle.BundleId, purchasedBundle.TouristId))
+            .ToListAsync();
     }
 }

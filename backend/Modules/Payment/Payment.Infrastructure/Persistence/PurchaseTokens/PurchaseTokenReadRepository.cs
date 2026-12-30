@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Payment.Application.Purchasing;
 using Payment.Application.PurchaseTokens;
+using Payment.Application.UsageReporting;
 using Payment.Domain.Wallets;
 
 namespace Payment.Infrastructure.Persistence.PurchaseTokens;
@@ -76,6 +77,14 @@ internal sealed class PurchaseTokenReadRepository : IPurchaseTokenReadRepository
                 && purchase.PurchasedAt >= ToStartOfDay(period.From)
                 && purchase.PurchasedAt < ToStartOfDay(period.To.AddDays(1))))
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<BuyerReadItemDto>> GetBuyersAsync(IReadOnlyCollection<Guid> entityIds)
+    {
+        return await _dbContext.PurchaseTokens
+            .Where(token => entityIds.Contains(token.EntityId))
+            .Select(token => new BuyerReadItemDto(token.EntityId, token.TouristId))
+            .ToListAsync();
     }
 
     private static DateTime ToStartOfDay(DateOnly day) => day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
