@@ -1,7 +1,7 @@
+using Exploration.Application.LocationSearches;
 using Exploration.Application.Tours;
 using Exploration.Contracts;
 using Exploration.Domain.LocationSearches;
-using Exploration.Domain.Tours;
 using Payment.Contracts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -31,7 +31,7 @@ public sealed class TourBrowsingQueries
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
-        var area = ToSearchArea(criteria);
+        var area = SearchAreaMapping.ToSearchArea(criteria);
 
         if (!SearchesByPrice(criteria) && area is null)
         {
@@ -81,17 +81,6 @@ public sealed class TourBrowsingQueries
             .Select(id => ToPublishedTour(tours.Single(tour => tour.Id == id), prices, startLocations))
             .ToList();
         return new PageResult<PublishedTourDto>(items, matchingIds.Count);
-    }
-
-    // A chosen point builds the area, which rejects a radius that is missing or not greater than 0.
-    private static SearchArea? ToSearchArea(TourSearchCriteriaDto criteria)
-    {
-        if (criteria.Latitude is null || criteria.Longitude is null)
-        {
-            return null;
-        }
-
-        return new SearchArea(new Location(criteria.Latitude.Value, criteria.Longitude.Value), criteria.RadiusInKm ?? 0);
     }
 
     private static bool SearchesByPrice(TourSearchCriteriaDto criteria)

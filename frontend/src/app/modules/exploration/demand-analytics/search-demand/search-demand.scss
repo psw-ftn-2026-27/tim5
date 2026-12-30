@@ -1,0 +1,60 @@
+// Pages of the Exploration module use the module's own accent.
+:host {
+  --color-accent: var(--color-accent-exploration);
+  --color-accent-text: var(--color-accent-exploration-text);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.summary dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.summary dd {
+  font-size: var(--font-size-lg);
+  margin: 0;
+}
+
+// The whole row opens the zone's details.
+.zone {
+  cursor: pointer;
+}
+
+.zone:hover,
+.selected {
+  background: var(--color-bg);
+}
+
+.selected {
+  font-weight: bold;
+}
+
+// The outline is drawn inside the row, because the table wrapper would cut it off.
+.zone:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+// More searches give a stronger shade of the module's accent.
+.mark {
+  background: var(--color-accent);
+  border-radius: var(--radius);
+  display: block;
+  height: var(--space-4);
+  opacity: 0.3;
+  width: var(--space-6);
+}
+
+.mark--medium {
+  opacity: 0.6;
+}
+
+.mark--high {
+  opacity: 1;
+}

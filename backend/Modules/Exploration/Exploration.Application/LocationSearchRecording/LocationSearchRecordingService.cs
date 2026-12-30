@@ -1,7 +1,6 @@
 using Exploration.Application.LocationSearches;
 using Exploration.Application.TourBrowsing;
 using Exploration.Domain.LocationSearches;
-using Exploration.Domain.Tours;
 
 namespace Exploration.Application.LocationSearchRecording;
 
@@ -30,7 +29,7 @@ public sealed class LocationSearchRecordingService
         var search = LocationSearchRecorder.Record(
             lastSearch,
             explorerId,
-            ToSearchArea(criteria),
+            SearchAreaMapping.ToSearchArea(criteria),
             DateTime.UtcNow,
             criteria.Difficulties ?? [],
             criteria.Tags ?? [],
@@ -42,16 +41,6 @@ public sealed class LocationSearchRecordingService
             _locationSearchRepository.Add(search);
         }
         await _unitOfWork.SaveChangesAsync();
-    }
-
-    private static SearchArea? ToSearchArea(TourSearchCriteriaDto criteria)
-    {
-        if (criteria.Latitude is null || criteria.Longitude is null)
-        {
-            return null;
-        }
-
-        return new SearchArea(new Location(criteria.Latitude.Value, criteria.Longitude.Value), criteria.RadiusInKm ?? 0);
     }
 
     private static PriceRange? ToPriceRange(TourSearchCriteriaDto criteria)

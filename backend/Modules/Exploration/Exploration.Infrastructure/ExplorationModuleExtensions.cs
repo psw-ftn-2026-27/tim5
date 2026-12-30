@@ -1,4 +1,5 @@
 using Exploration.Application;
+using Exploration.Application.DemandAnalytics;
 using Exploration.Application.ExecutionHistory;
 using Exploration.Application.ImageViewing;
 using Exploration.Application.KeyPointAuthoring;
@@ -69,6 +70,7 @@ public static class ExplorationModuleExtensions
         services.AddScoped<TourReviewingService>();
         services.AddScoped<TourReviewingQueries>();
         services.AddScoped<LocationSearchRecordingService>();
+        services.AddScoped<DemandAnalyticsQueries>();
 
         services.AddScoped<IExplorationApi, ExplorationApi>();
 
