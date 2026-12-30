@@ -6,6 +6,7 @@ using Games.Application.TreasureHuntAttempts;
 using Games.Application.TreasureHuntPlaying;
 using Games.Application.TreasureHunts;
 using Games.Application.UploadedImages;
+using Games.Contracts;
 using Games.Domain.TreasureHuntAttempts;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -174,6 +175,19 @@ internal sealed class TreasureHuntAttemptReadRepository : ITreasureHuntAttemptRe
                 (attempt, hunt) => new { attempt.Badge, HuntId = hunt.Id, HuntName = hunt.Name })
             .OrderByDescending(row => row.Badge!.AwardedAt)
             .Select(row => new BadgeDto(null, null, row.Badge!.Place, row.HuntId, row.HuntName, row.Badge.AwardedAt))
+            .ToListAsync();
+    }
+
+    // Any attempt, in any state, means the user started the hunt; a completed one means they completed it.
+    public Task<List<HuntUsageDto>> GetUsageAsync(IReadOnlyCollection<Guid> huntIds)
+    {
+        return _dbContext.TreasureHuntAttempts
+            .Where(attempt => huntIds.Contains(attempt.HuntId))
+            .GroupBy(attempt => new { attempt.HuntId, attempt.UserId })
+            .Select(attempts => new HuntUsageDto(
+                attempts.Key.HuntId,
+                attempts.Key.UserId,
+                attempts.Any(attempt => attempt.Status == AttemptStatus.Completed)))
             .ToListAsync();
     }
 }
