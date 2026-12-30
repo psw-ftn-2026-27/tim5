@@ -1,0 +1,21 @@
+Privremena izmena kojom je dokazano da se pravilo napuštanja nalazi u četiri kopije.
+Uslov "aktivna izvedba je napuštena i ako je pokrenuta pre više od 30 dana" dodat je
+samo u domen (TourExecution.IsAbandonedAt). Rezultat dotnet test nad Exploration.Tests:
+Failed: 0, Passed: 298, Skipped: 0, Total: 298. Izmena je zatim vraćena (git checkout).
+
+Primena za ponavljanje dokaza (iz korena repozitorijuma):
+  git apply docs/analysis/nenadveselinovic4/prilozi/dokaz-30-dana.patch
+  dotnet test backend/Modules/Exploration/Exploration.Tests/Exploration.Tests.csproj
+  git checkout -- backend/Modules/Exploration/Exploration.Domain/TourExecutions/TourExecution.cs
+
+diff --git a/backend/Modules/Exploration/Exploration.Domain/TourExecutions/TourExecution.cs b/backend/Modules/Exploration/Exploration.Domain/TourExecutions/TourExecution.cs
+--- a/backend/Modules/Exploration/Exploration.Domain/TourExecutions/TourExecution.cs
++++ b/backend/Modules/Exploration/Exploration.Domain/TourExecutions/TourExecution.cs
+@@ -182,6 +182,6 @@ public sealed class TourExecution : AggregateRoot
+     public bool IsAbandonedAt(DateTime at)
+     {
+         return Status == TourExecutionStatus.Abandoned
+-            || (Status == TourExecutionStatus.Active && at - LastActivity > InactivityLimit);
++            || (Status == TourExecutionStatus.Active && (at - LastActivity > InactivityLimit || at - StartedAt > TimeSpan.FromDays(30)));
+     }
+
