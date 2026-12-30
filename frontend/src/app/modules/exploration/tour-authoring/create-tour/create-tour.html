@@ -1,67 +1,103 @@
 <div class="card card--narrow stack">
   <h1>Create tour</h1>
 
-  <form class="stack" (submit)="submit($event)">
-    <div class="field">
-      <label for="name">Name</label>
-      <input id="name" type="text" [formField]="form.name" />
-      @if (form.name().touched()) {
-        @for (message of form.name().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
-        }
+  @if (zoneDemand.isLoading()) {
+    <p class="meta">Loading the zone details...</p>
+  } @else if (zoneDemand.error()) {
+    <p class="error">{{ zoneDemandError() }}</p>
+    <p><a routerLink="/exploration/mine/demand">Back to search demand</a></p>
+  } @else if (zoneDemand.value(); as details) {
+    <section class="stack">
+      <h2>Zone</h2>
+      <p class="meta">Zone centre: {{ centreText(details.bounds) }}</p>
+      <app-map [pins]="pins()" />
+
+      <dl class="summary">
+        <div>
+          <dt>Suggested difficulty</dt>
+          <dd>{{ details.topDifficulties[0] ?? 'No suggestion' }}</dd>
+        </div>
+        <div>
+          <dt>Suggested tags</dt>
+          <dd>{{ details.topTags.join(', ') || 'No suggestion' }}</dd>
+        </div>
+      </dl>
+
+      @if (!formOpen()) {
+        <button class="button button--primary" type="button" (click)="useSuggestion(details)">
+          Use suggestion
+        </button>
       }
-    </div>
+    </section>
+  }
 
-    <div class="field">
-      <label for="description">Description</label>
-      <textarea id="description" rows="4" [formField]="form.description"></textarea>
-      @if (form.description().touched()) {
-        @for (message of form.description().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
+  @if (formOpen()) {
+    <form class="stack" (submit)="submit($event)">
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" type="text" [formField]="form.name" />
+        @if (form.name().touched()) {
+          @for (message of form.name().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
         }
-      }
-    </div>
+      </div>
 
-    <div class="field">
-      <label for="difficulty">Difficulty</label>
-      <select id="difficulty" [formField]="form.difficulty">
-        <option value="Easy">Easy</option>
-        <option value="Moderate">Moderate</option>
-        <option value="Hard">Hard</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label for="tags">Tags, separated by commas</label>
-      <input id="tags" type="text" [formField]="form.tags" />
-    </div>
-
-    <div class="field">
-      <label for="group-size-min">Min</label>
-      <input id="group-size-min" type="number" [formField]="form.groupSizeMin" />
-      @if (form.groupSizeMin().touched()) {
-        @for (message of form.groupSizeMin().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" rows="4" [formField]="form.description"></textarea>
+        @if (form.description().touched()) {
+          @for (message of form.description().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
         }
-      }
-    </div>
+      </div>
 
-    <div class="field">
-      <label for="group-size-max">Max</label>
-      <input id="group-size-max" type="number" [formField]="form.groupSizeMax" />
-      @if (form.groupSizeMax().touched()) {
-        @for (message of form.groupSizeMax().errors(); track $index) {
-          <p class="error">{{ message.message }}</p>
+      <div class="field">
+        <label for="difficulty">Difficulty</label>
+        <select id="difficulty" [formField]="form.difficulty">
+          <option value="Easy">Easy</option>
+          <option value="Moderate">Moderate</option>
+          <option value="Hard">Hard</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="tags">Tags, separated by commas</label>
+        <input id="tags" type="text" [formField]="form.tags" />
+      </div>
+
+      <div class="field">
+        <label for="group-size-min">Min</label>
+        <input id="group-size-min" type="number" [formField]="form.groupSizeMin" />
+        @if (form.groupSizeMin().touched()) {
+          @for (message of form.groupSizeMin().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
         }
+      </div>
+
+      <div class="field">
+        <label for="group-size-max">Max</label>
+        <input id="group-size-max" type="number" [formField]="form.groupSizeMax" />
+        @if (form.groupSizeMax().touched()) {
+          @for (message of form.groupSizeMax().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        }
+      </div>
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
       }
-    </div>
 
-    @if (error()) {
-      <p class="error">{{ error() }}</p>
-    }
-
-    <button class="button button--primary" type="submit" [disabled]="!form().valid() || pending()">
-      Create
-    </button>
-  </form>
+      <button
+        class="button button--primary"
+        type="submit"
+        [disabled]="!form().valid() || pending()"
+      >
+        Create
+      </button>
+    </form>
+  }
 </div>

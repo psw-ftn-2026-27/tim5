@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourAuthoring;
 using Exploration.Application.Tours;
+using Exploration.Domain.LocationSearches;
 using Exploration.Domain.Tours;
 using Exploration.Infrastructure.Persistence;
 using Exploration.Tests.Integration.Seeds;
@@ -13,6 +14,9 @@ namespace Exploration.Tests.Integration.TourAuthoring;
 
 public class TourAuthoringCommandTests : BaseIntegrationTest
 {
+    private static readonly Zone HighlightedZone = Zone.Containing(LocationSearchSeed.FirstWeekFirstSearchInTheSouthWest.Area.Center);
+    private static readonly Zone ZoneWithTooFewSearches = TourSeed.PublishedMidNovemberFarmsteads.StartZone()!;
+
     public TourAuthoringCommandTests(ExplorationApiFactory factory) : base(factory) { }
 
     [Fact]
@@ -34,6 +38,7 @@ public class TourAuthoringCommandTests : BaseIntegrationTest
         stored.Status.Should().Be(TourStatus.Draft);
         stored.TransportTimes.Should().BeEmpty();
         stored.RecommendedGroupSize.Should().Be(new GroupSize(2, 6));
+        stored.OriginZone.Should().BeNull();
     }
 
     [Fact]
@@ -69,6 +74,68 @@ public class TourAuthoringCommandTests : BaseIntegrationTest
         var request = new CreateTourDto("Nova tura", "Opis nove ture.", TourDifficulty.Easy, ["planina"], new GroupSizeDto(2, 6));
 
         var response = await client.PostAsJsonAsync("/api/exploration/tours", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Author_creates_a_draft_tour_from_a_highlighted_zone()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = RequestFromZone(HighlightedZone);
+        using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
+        var tourCountBefore = arrangeContext.Tours.Count();
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tours/from-zone", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var created = await response.Content.ReadFromJsonAsync<TourDto>(JsonOptions);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Count().Should().Be(tourCountBefore + 1);
+        var stored = assertContext.Tours.Single(tour => tour.Id == created!.Id);
+        stored.AuthorId.Should().Be(WellKnownUsers.Explorer);
+        stored.Name.Should().Be(request.Tour.Name);
+        stored.Description.Should().Be(request.Tour.Description);
+        stored.Difficulty.Should().Be(request.Tour.Difficulty);
+        stored.Tags.Should().Equal(request.Tour.Tags);
+        stored.RecommendedGroupSize.Should().Be(new GroupSize(2, 6));
+        stored.Status.Should().Be(TourStatus.Draft);
+        stored.OriginZone.Should().Be(HighlightedZone);
+    }
+
+    [Fact]
+    public async Task Tour_cannot_be_created_from_a_zone_with_too_few_searches()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Explorer, "explorer");
+        var request = RequestFromZone(ZoneWithTooFewSearches);
+        using var arrangeContext = Factory.CreateContext<ExplorationDbContext>();
+        var tourCountBefore = arrangeContext.Tours.Count();
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tours/from-zone", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var assertContext = Factory.CreateContext<ExplorationDbContext>();
+        assertContext.Tours.Count().Should().Be(tourCountBefore);
+    }
+
+    [Fact]
+    public async Task Anonymous_user_cannot_create_a_tour_from_a_zone()
+    {
+        var client = Factory.CreateClient();
+        var request = RequestFromZone(HighlightedZone);
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tours/from-zone", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Administrator_cannot_create_a_tour_from_a_zone()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.Administrator, "administrator");
+        var request = RequestFromZone(HighlightedZone);
+
+        var response = await client.PostAsJsonAsync("/api/exploration/tours/from-zone", request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -278,5 +345,11 @@ public class TourAuthoringCommandTests : BaseIntegrationTest
             request);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static CreateTourFromZoneDto RequestFromZone(Zone zone)
+    {
+        return new CreateTourFromZoneDto(zone.Row, zone.Column, new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 22),
+            new CreateTourDto("Nova tura", "Opis nove ture.", TourDifficulty.Hard, ["jezero"], new GroupSizeDto(2, 6)));
     }
 }

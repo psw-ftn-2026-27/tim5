@@ -141,6 +141,9 @@
       <section class="stack">
         <h2>Zone details</h2>
         <p class="meta">Zone centre: {{ centreText(zone.bounds) }}</p>
+        @if (createTourLink(); as link) {
+          <p><a class="button" [routerLink]="link">Create tour in this zone</a></p>
+        }
 
         @if (zoneDemand.isLoading()) {
           <p class="meta">Loading the zone details...</p>

@@ -153,6 +153,16 @@ export class SearchDemand {
     serverMessage(this.zoneDemand.error(), 'Could not load the zone details. Try again later.'),
   );
 
+  // Only a highlighted zone can start a tour. The period is the one its details are shown for.
+  protected readonly createTourLink = computed(() => {
+    const zone = this.selectedZone();
+    const criteria = this.criteria();
+    if (zone === null || criteria === null || zone.status !== 'Highlighted') {
+      return null;
+    }
+    return ['/exploration/create', zone.row, zone.column, criteria.from, criteria.to];
+  });
+
   protected show(event: Event): void {
     event.preventDefault();
     this.showAttempted.set(true);

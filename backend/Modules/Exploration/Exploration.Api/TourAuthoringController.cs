@@ -28,6 +28,12 @@ public sealed class TourAuthoringController : ControllerBase
         return await _authoringService.CreateAsync(User.GetUserId(), dto);
     }
 
+    [HttpPost("from-zone")]
+    public async Task<ActionResult<TourDto>> CreateFromZone(CreateTourFromZoneDto dto)
+    {
+        return await _authoringService.CreateFromZoneAsync(User.GetUserId(), dto);
+    }
+
     [HttpPost("{id:guid}/transport-times")]
     public async Task<ActionResult> AddTransportTime(Guid id, TransportTimeDto dto)
     {

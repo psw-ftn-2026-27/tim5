@@ -19,6 +19,7 @@ export const explorationRoutes: Routes = [
   { path: 'mine/:id', component: TourKeyPoints },
   { path: 'mine/:id/statistics', component: ExecutionStatistics },
   { path: 'create', component: CreateTour },
+  { path: 'create/:row/:column/:from/:to', component: CreateTour },
   { path: 'simulator', component: Simulator },
   { path: 'execution', component: ActiveTour },
   { path: 'history', component: ExecutionList },

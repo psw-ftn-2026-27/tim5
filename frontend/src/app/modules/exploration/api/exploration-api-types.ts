@@ -62,6 +62,15 @@ export interface CreateTourDto {
   recommendedGroupSize: GroupSizeDto;
 }
 
+// The zone is a square of the demand grid, and the period is the one it was highlighted in.
+export interface CreateTourFromZoneDto {
+  row: number;
+  column: number;
+  from: string;
+  to: string;
+  tour: CreateTourDto;
+}
+
 export interface LocationDto {
   latitude: number;
   longitude: number;
@@ -415,6 +424,7 @@ export interface ZoneCoverageDto {
 
 // Without a tour that covers the zone there is no coverage.
 export interface ZoneDemandDto {
+  bounds: GeoBoundsDto;
   searchCount: number;
   topTags: string[];
   topDifficulties: TourDifficulty[];
