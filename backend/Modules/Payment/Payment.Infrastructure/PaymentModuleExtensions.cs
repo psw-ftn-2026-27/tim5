@@ -30,6 +30,7 @@ using Payment.Application.EarningEntries;
 using Payment.Application.EarningsStatements;
 using Payment.Application.EarningsTracking;
 using Payment.Application.SalesReporting;
+using Payment.Application.UsageReporting;
 using Payment.Application.PayoutReviewing;
 using Payment.Application.StatementIssuing;
 using Payment.Contracts;
@@ -117,6 +118,8 @@ public static class PaymentModuleExtensions
         services.AddScoped<EarningsTrackingService>();
         services.AddScoped<EarningsTrackingQueries>();
         services.AddScoped<SalesReportingQueries>();
+        services.AddScoped<Payment.Domain.Usage.UsageSummarizer>();
+        services.AddScoped<UsageReportingQueries>();
         services.AddScoped<Payment.Domain.EarningsStatements.PayoutApprover>();
         services.AddScoped<PayoutReviewingService>();
         services.AddScoped<PayoutReviewingQueries>();

@@ -1,0 +1,97 @@
+<div class="stack">
+  <p><a routerLink="/payment">Back to Payment</a></p>
+  <h1>Usage</h1>
+
+  @if (overview.isLoading()) {
+    <p class="meta">Loading your usage overview...</p>
+  } @else if (overview.error()) {
+    <p class="error" role="alert">{{ overviewError() }}</p>
+  } @else if (overview.value(); as current) {
+    @if (current.products.length === 0) {
+      <p class="meta">You have not sold any product yet.</p>
+    } @else {
+      <section class="stack" aria-labelledby="usage-products-title">
+        <h2 id="usage-products-title">Tours and hunts</h2>
+        <div class="table-wrapper">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Buyers</th>
+                <th scope="col">Started</th>
+                <th scope="col">Completed</th>
+                <th scope="col">Price</th>
+                <th scope="col">Average rating</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (product of current.products; track product.productId) {
+                <tr>
+                  <td>{{ product.name }}</td>
+                  <td>{{ product.buyerCount }}</td>
+                  <td>{{ percentage(product.startedPercentage) }}%</td>
+                  <td>{{ percentage(product.completedPercentage) }}%</td>
+                  <td>{{ product.price }} EC</td>
+                  <td>
+                    @if (product.averageRating !== null) {
+                      {{ rating(product.averageRating) }}
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="stack" aria-labelledby="usage-bundles-title">
+        <h2 id="usage-bundles-title">Bundles</h2>
+        @if (current.bundles.length === 0) {
+          <p class="meta">You have not sold any bundle yet.</p>
+        } @else {
+          <div class="table-wrapper">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th scope="col">Bundle</th>
+                  <th scope="col">Buyers</th>
+                  <th scope="col">Completed all items</th>
+                  <th scope="col">Completed some items</th>
+                  <th scope="col">Completed no items</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (bundle of current.bundles; track bundle.bundleId) {
+                  <tr>
+                    <td>{{ bundle.name }}</td>
+                    <td>{{ bundle.buyerCount }}</td>
+                    <td>{{ bundle.completedAllCount }}</td>
+                    <td>{{ bundle.completedSomeCount }}</td>
+                    <td>{{ bundle.completedNoneCount }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+
+      <section class="stack" aria-labelledby="usage-highlighted-title">
+        <h2 id="usage-highlighted-title">Bought but not started</h2>
+        @if (current.highlightedProducts.length === 0) {
+          <p class="meta">No product is highlighted.</p>
+          <p class="meta">Only products with at least 5 buyers are highlighted.</p>
+        } @else {
+          <ul>
+            @for (product of current.highlightedProducts; track product.productId) {
+              <li>
+                <strong>{{ product.name }}</strong>: {{ percentage(product.notStartedPercentage) }}% of
+                {{ product.buyerCount }} buyers have not started it
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  }
+</div>

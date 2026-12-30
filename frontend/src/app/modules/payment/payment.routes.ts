@@ -15,6 +15,7 @@ import { PlatformCommission } from './commissioning/platform-commission/platform
 import { MyStatements } from './earnings-tracking/my-statements/my-statements';
 import { StatementDetails } from './earnings-tracking/statement-details/statement-details';
 import { SalesOverview } from './sales-reporting/sales-overview/sales-overview';
+import { UsageOverview } from './usage-reporting/usage-overview/usage-overview';
 import { PendingPayouts } from './payout-reviewing/pending-payouts/pending-payouts';
 import { PayoutStatement } from './payout-reviewing/payout-statement/payout-statement';
 
@@ -35,6 +36,7 @@ export const paymentRoutes: Routes = [
   { path: 'earnings', component: MyStatements },
   { path: 'earnings/:statementId', component: StatementDetails },
   { path: 'sales', component: SalesOverview },
+  { path: 'usage', component: UsageOverview },
   { path: 'payouts', component: PendingPayouts },
   { path: 'payouts/:statementId', component: PayoutStatement },
 ];

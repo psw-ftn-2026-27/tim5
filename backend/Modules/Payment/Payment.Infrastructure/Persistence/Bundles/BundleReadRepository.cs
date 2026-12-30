@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Payment.Application.BundleBrowsing;
 using Payment.Application.Bundles;
 using Payment.Application.Bundling;
+using Payment.Application.UsageReporting;
 using Payment.Domain.Bundles;
 
 namespace Payment.Infrastructure.Persistence.Bundles;
@@ -84,5 +85,16 @@ internal sealed class BundleReadRepository : IBundleReadRepository
                 bundle.Price,
                 bundle.ProductIds.Select(productId => new BundleProductDto(productId, productNames[productId])).ToList()))
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<UsageBundleReadItemDto>> GetUsageBundlesAsync(Guid ownerId)
+    {
+        var bundles = await _dbContext.Bundles
+            .Where(bundle => bundle.OwnerId == ownerId)
+            .OrderBy(bundle => bundle.Name)
+            .Select(bundle => new { bundle.Id, bundle.Name, bundle.ProductIds })
+            .ToListAsync();
+
+        return bundles.Select(bundle => new UsageBundleReadItemDto(bundle.Id, bundle.Name, bundle.ProductIds)).ToList();
     }
 }

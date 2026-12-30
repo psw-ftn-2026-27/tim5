@@ -3,6 +3,7 @@ using Payment.Application.Bundling;
 using Payment.Application.Discounting;
 using Payment.Application.Products;
 using Payment.Application.Listing;
+using Payment.Application.UsageReporting;
 
 namespace Payment.Infrastructure.Persistence.Products;
 
@@ -83,6 +84,15 @@ internal sealed class ProductReadRepository : IProductReadRepository
             .Where(product => !_dbContext.Bundles.Any(bundle => bundle.Id == product.EntityId))
             .OrderBy(product => product.Name)
             .Select(product => new BundleableProductDto(product.EntityId, product.Name, product.Price.Value))
+            .ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<UsageProductReadItemDto>> GetUsageProductsAsync(Guid ownerId)
+    {
+        return await _dbContext.Products
+            .Where(product => product.OwnerId == ownerId)
+            .OrderBy(product => product.Name)
+            .Select(product => new UsageProductReadItemDto(product.EntityId, product.Name, product.Price.Value))
             .ToListAsync();
     }
 }
