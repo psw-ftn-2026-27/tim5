@@ -1,9 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { EditReviewDto, UploadedImageDto, WriteReviewDto } from '../api/exploration-api-types';
+import {
+  EditReviewDto,
+  TourSearchCriteriaDto,
+  UploadedImageDto,
+  WriteReviewDto,
+} from '../api/exploration-api-types';
 
 const EXECUTIONS_URL = '/api/exploration/executions';
+const LOCATION_SEARCHES_URL = '/api/exploration/location-searches';
 const TOURS_URL = '/api/exploration/tours';
 const IMAGES_URL = '/api/exploration/images';
 
@@ -29,6 +35,11 @@ export class TourBrowsing {
   // Served by the backend's TourReviewing group, but run from the tour preview page.
   async editReview(tourId: string, dto: EditReviewDto): Promise<void> {
     await firstValueFrom(this.http.put<void>(`${TOURS_URL}/${tourId}/reviews/mine`, dto));
+  }
+
+  // Served by the backend's LocationSearchRecording group, but run from the tour list page.
+  async recordLocationSearch(criteria: TourSearchCriteriaDto): Promise<void> {
+    await firstValueFrom(this.http.post<void>(LOCATION_SEARCHES_URL, criteria));
   }
 
   async uploadImage(file: File): Promise<UploadedImageDto> {

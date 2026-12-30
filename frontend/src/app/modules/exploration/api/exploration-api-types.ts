@@ -121,6 +121,7 @@ export type TourSortOrder =
   | 'PriceAscending'
   | 'PriceDescending';
 
+// The location is chosen when both coordinates are given; without them the radius has no effect.
 export interface TourSearchCriteriaDto {
   name: string | null;
   difficulties: TourDifficulty[] | null;
@@ -129,9 +130,13 @@ export interface TourSearchCriteriaDto {
   minPrice: number | null;
   maxPrice: number | null;
   sort: TourSortOrder;
+  latitude: number | null;
+  longitude: number | null;
+  radiusInKm: number | null;
 }
 
 // Price comes from the Payment module: null means the tour is not for sale, 0 means it is free.
+// StartLocation is the location of the tour's first key point, where its map pin goes.
 export interface PublishedTourDto {
   id: string;
   authorId: string;
@@ -145,6 +150,7 @@ export interface PublishedTourDto {
   recommendedGroupSize: GroupSizeDto | null;
   transportTimes: TransportTimeDto[];
   price: number | null;
+  startLocation: LocationDto | null;
 }
 
 export interface TouristPositionDto {

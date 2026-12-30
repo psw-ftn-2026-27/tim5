@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Exploration.Application.TourBrowsing;
@@ -350,6 +351,28 @@ public class TourBrowsingQueryTests : BaseIntegrationTest
         var response = await client.GetAsync($"/api/exploration/tours/published/{TourSeed.PublishedMarshWithPublicSecret.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Location_search_finds_published_tours_starting_inside_the_circle_including_its_boundary_and_meeting_another_criterion()
+    {
+        var client = Factory.CreateClientFor(WellKnownUsers.SecondExplorer, "explorer");
+        var center = TourSeed.PublishedFortressWithSecrets.FirstKeyPoint()!.Location;
+        var onBoundary = TourSeed.PublishedVineyards.FirstKeyPoint()!.Location;
+        var radiusInKm = center.DistanceTo(onBoundary) / 1000;
+        var query = string.Create(CultureInfo.InvariantCulture,
+            $"latitude={center.Latitude}&longitude={center.Longitude}&radiusInKm={radiusInKm}&tags=grad&tags=vino");
+
+        var tours = await client.GetFromJsonAsync<PageResult<PublishedTourDto>>($"/api/exploration/tours/published?{query}", JsonOptions);
+
+        var expected = PublishedSeedTours()
+            .Where(tour => center.DistanceTo(tour.FirstKeyPoint()!.Location) / 1000 <= radiusInKm)
+            .Where(tour => tour.Tags.Contains("grad") || tour.Tags.Contains("vino"))
+            .ToList();
+        tours!.Items.Should().Contain(tour => tour.Id == TourSeed.PublishedVineyards.Id);
+        tours.Items.Select(tour => tour.Id).Should().BeEquivalentTo(expected.Select(tour => tour.Id));
+        tours.Items.Select(tour => tour.StartLocation).Should().BeEquivalentTo(expected.Select(tour =>
+            new LocationDto(tour.FirstKeyPoint()!.Location.Latitude, tour.FirstKeyPoint()!.Location.Longitude)));
     }
 
     public static TheoryData<Guid> UnpublishedTourIds()

@@ -1,5 +1,6 @@
 using Exploration.Application.TourBrowsing;
 using Exploration.Application.Tours;
+using Exploration.Domain.LocationSearches;
 using Exploration.Domain.Tours;
 using Microsoft.EntityFrameworkCore;
 using Shared.Domain;
@@ -29,13 +30,19 @@ internal sealed class TourSearchReadRepository : ITourSearchReadRepository
         return new PageResult<TourDto>(items, totalCount);
     }
 
-    public Task<List<Guid>> GetPublishedIdsAsync(TourSearchCriteriaDto criteria)
+    public async Task<List<Guid>> GetPublishedIdsAsync(TourSearchCriteriaDto criteria, SearchArea? area)
     {
         var published = _dbContext.Tours.Where(tour => tour.Status == TourStatus.Published);
-
-        return Sort(Filter(published, criteria), criteria.Sort)
+        var tourIds = await Sort(Filter(published, criteria), criteria.Sort)
             .Select(tour => tour.Id)
             .ToListAsync();
+        if (area is null)
+        {
+            return tourIds;
+        }
+
+        var insideIds = await GetIdsStartingInsideAsync(tourIds, area);
+        return tourIds.Where(insideIds.Contains).ToList();
     }
 
     public Task<List<TourDto>> GetByIdsAsync(IReadOnlyCollection<Guid> tourIds)
@@ -43,6 +50,24 @@ internal sealed class TourSearchReadRepository : ITourSearchReadRepository
         var tours = _dbContext.Tours.Where(tour => tourIds.Contains(tour.Id));
 
         return TourDtoProjection.ProjectToDtos(tours).ToListAsync();
+    }
+
+    // A tour starts inside the area when its first key point is no farther from the center than the
+    // radius, the boundary included. The distance is the domain's, so it is computed after loading.
+    private async Task<HashSet<Guid>> GetIdsStartingInsideAsync(List<Guid> tourIds, SearchArea area)
+    {
+        var starts = await _dbContext.Tours
+            .Where(tour => tourIds.Contains(tour.Id))
+            .SelectMany(tour => tour.KeyPoints
+                .OrderBy(keyPoint => keyPoint.Order)
+                .Take(1)
+                .Select(keyPoint => new { TourId = tour.Id, keyPoint.Location.Latitude, keyPoint.Location.Longitude }))
+            .ToListAsync();
+
+        return starts
+            .Where(start => area.Center.DistanceTo(new Location(start.Latitude, start.Longitude)) / 1000 <= area.RadiusInKm)
+            .Select(start => start.TourId)
+            .ToHashSet();
     }
 
     private static IQueryable<Tour> Filter(IQueryable<Tour> tours, TourSearchCriteriaDto criteria)

@@ -71,13 +71,37 @@
       </fieldset>
     </div>
 
+    <fieldset class="location stack">
+      <legend>Location</legend>
+      <p class="meta">Click the map to pick the point where the tours start.</p>
+      <app-map
+        [pins]="pins()"
+        [picking]="true"
+        [initialLocation]="location()"
+        [circle]="circle()"
+        (locationPicked)="location.set($event)"
+      />
+      <div class="toolbar">
+        <div class="field">
+          <label for="radius">Radius (km)</label>
+          <input id="radius" type="number" [formField]="form.radiusInKm" />
+          @for (message of form.radiusInKm().errors(); track $index) {
+            <p class="error">{{ message.message }}</p>
+          }
+        </div>
+        <button class="button" type="button" [disabled]="location() === null" (click)="clearLocation()">
+          Clear location
+        </button>
+      </div>
+    </fieldset>
+
     <button class="button button--primary" type="submit">Search</button>
   </form>
 
   @if (tours.isLoading()) {
     <p class="meta">Loading tours...</p>
   } @else if (tours.error()) {
-    <p class="error">Could not load tours. Log in and try again.</p>
+    <p class="error">{{ toursError() }}</p>
   } @else if (tours.hasValue()) {
     @if (tours.value().items.length === 0) {
       <p class="meta">No tours match your search.</p>

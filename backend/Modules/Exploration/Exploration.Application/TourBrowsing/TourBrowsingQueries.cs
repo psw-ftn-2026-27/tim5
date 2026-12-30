@@ -1,4 +1,7 @@
 using Exploration.Application.Tours;
+using Exploration.Contracts;
+using Exploration.Domain.LocationSearches;
+using Exploration.Domain.Tours;
 using Payment.Contracts;
 using Shared.Domain;
 using Shared.Domain.Exceptions;
@@ -9,15 +12,18 @@ public sealed class TourBrowsingQueries
 {
     private readonly ITourSearchReadRepository _tourSearchReadRepository;
     private readonly ITourPreviewReadRepository _tourPreviewReadRepository;
+    private readonly ITourReadRepository _tourReadRepository;
     private readonly IPaymentApi _paymentApi;
 
     public TourBrowsingQueries(
         ITourSearchReadRepository tourSearchReadRepository,
         ITourPreviewReadRepository tourPreviewReadRepository,
+        ITourReadRepository tourReadRepository,
         IPaymentApi paymentApi)
     {
         _tourSearchReadRepository = tourSearchReadRepository;
         _tourPreviewReadRepository = tourPreviewReadRepository;
+        _tourReadRepository = tourReadRepository;
         _paymentApi = paymentApi;
     }
 
@@ -25,12 +31,13 @@ public sealed class TourBrowsingQueries
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 100);
+        var area = ToSearchArea(criteria);
 
-        if (!SearchesByPrice(criteria))
+        if (!SearchesByPrice(criteria) && area is null)
         {
             return await GetPageThenPricesAsync(criteria, page, pageSize);
         }
-        return await GetPricesThenPageAsync(criteria, page, pageSize);
+        return await GetPricesThenPageAsync(criteria, area, page, pageSize);
     }
 
     // An archived tour stays visible to a tourist who bought it, so they can still start it. An execution
@@ -47,30 +54,44 @@ public sealed class TourBrowsingQueries
         return preview;
     }
 
-    // Nothing in the search depends on price, so prices are needed only for the shown page.
+    // Nothing in the search depends on price or location, so prices are needed only for the shown page.
     private async Task<PageResult<PublishedTourDto>> GetPageThenPricesAsync(TourSearchCriteriaDto criteria, int page, int pageSize)
     {
         var tours = await _tourSearchReadRepository.GetPublishedAsync(criteria, page, pageSize);
-        var prices = await _paymentApi.GetTourPricesAsync(tours.Items.Select(tour => tour.Id).ToList());
+        var pageIds = tours.Items.Select(tour => tour.Id).ToList();
+        var prices = await _paymentApi.GetTourPricesAsync(pageIds);
+        var startLocations = await _tourReadRepository.GetStartLocationsAsync(pageIds);
 
-        var items = tours.Items.Select(tour => ToPublishedTour(tour, prices)).ToList();
+        var items = tours.Items.Select(tour => ToPublishedTour(tour, prices, startLocations)).ToList();
         return new PageResult<PublishedTourDto>(items, tours.TotalCount);
     }
 
-    // Price filtering and sorting cover every matching tour, so the page is cut only after them.
-    private async Task<PageResult<PublishedTourDto>> GetPricesThenPageAsync(TourSearchCriteriaDto criteria, int page, int pageSize)
+    // Price and location filtering and price sorting cover every matching tour, so the page is cut only after them.
+    private async Task<PageResult<PublishedTourDto>> GetPricesThenPageAsync(TourSearchCriteriaDto criteria, SearchArea? area, int page, int pageSize)
     {
-        var tourIds = await _tourSearchReadRepository.GetPublishedIdsAsync(criteria);
+        var tourIds = await _tourSearchReadRepository.GetPublishedIdsAsync(criteria, area);
         var prices = await _paymentApi.GetTourPricesAsync(tourIds);
 
         var matchingIds = SortByPrice(FilterByPrice(tourIds, prices, criteria), prices, criteria.Sort);
         var pageIds = matchingIds.Skip((page - 1) * pageSize).Take(pageSize).ToList();
         var tours = await _tourSearchReadRepository.GetByIdsAsync(pageIds);
+        var startLocations = await _tourReadRepository.GetStartLocationsAsync(pageIds);
 
         var items = pageIds
-            .Select(id => ToPublishedTour(tours.Single(tour => tour.Id == id), prices))
+            .Select(id => ToPublishedTour(tours.Single(tour => tour.Id == id), prices, startLocations))
             .ToList();
         return new PageResult<PublishedTourDto>(items, matchingIds.Count);
+    }
+
+    // A chosen point builds the area, which rejects a radius that is missing or not greater than 0.
+    private static SearchArea? ToSearchArea(TourSearchCriteriaDto criteria)
+    {
+        if (criteria.Latitude is null || criteria.Longitude is null)
+        {
+            return null;
+        }
+
+        return new SearchArea(new Location(criteria.Latitude.Value, criteria.Longitude.Value), criteria.RadiusInKm ?? 0);
     }
 
     private static bool SearchesByPrice(TourSearchCriteriaDto criteria)
@@ -110,9 +131,10 @@ public sealed class TourBrowsingQueries
         };
     }
 
-    private static PublishedTourDto ToPublishedTour(TourDto tour, IReadOnlyDictionary<Guid, int> prices)
+    private static PublishedTourDto ToPublishedTour(TourDto tour, IReadOnlyDictionary<Guid, int> prices, List<TourStartLocation> startLocations)
     {
         int? price = prices.TryGetValue(tour.Id, out var amount) ? amount : null;
+        var start = startLocations.FirstOrDefault(location => location.TourId == tour.Id);
 
         return new PublishedTourDto(
             tour.Id,
@@ -126,6 +148,7 @@ public sealed class TourBrowsingQueries
             tour.ArchivedAt,
             tour.RecommendedGroupSize,
             tour.TransportTimes,
-            price);
+            price,
+            start is null ? null : new LocationDto(start.Latitude, start.Longitude));
     }
 }
